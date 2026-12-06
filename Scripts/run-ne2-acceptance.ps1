@@ -1,0 +1,139 @@
+param(
+    [int]$TimeoutSeconds = 300
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot -Parent
+[xml]$project = Get-Content -LiteralPath (Join-Path $repo 'NewEra2.csproj') -Raw -Encoding utf8
+$game = [IO.Path]::GetFullPath((Join-Path $repo ([string]$project.Project.PropertyGroup.GameRootRelative)))
+$exe = Join-Path $game 'worldbox.exe'
+if (!(Test-Path -LiteralPath $exe)) { throw "Missing test game: $exe" }
+if (Get-Process worldbox -ErrorAction SilentlyContinue) { throw 'Close existing WorldBox instance before running validation.' }
+
+# Phase 2: Build check first
+$buildArgs = @('build', (Join-Path $repo 'NewEra2.csproj'), '-c', 'Debug', '--nologo')
+if (Test-Path -LiteralPath (Join-Path $repo 'obj\project.assets.json')) { $buildArgs += '--no-restore' }
+& dotnet @buildArgs
+if ($LASTEXITCODE -ne 0) { throw 'NewEra2 Debug build failed.' }
+
+$modsRoot = Join-Path $game 'mods'
+$existing1x = Join-Path $modsRoot 'NewEra'
+$backupRoot = Join-Path $repo 'bin\tmp-1x-backup'
+$backup1x = Join-Path $backupRoot 'NewEra'
+$targetMod = Join-Path $modsRoot 'NewEra2'
+
+$runId = [Guid]::NewGuid().ToString('N')
+$reportDir = Join-Path $repo 'bin\acceptance'
+New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+$report = Join-Path $reportDir "ne2-2.2-$runId.tsv"
+$log = Join-Path $reportDir "ne2-2.2-$runId.log"
+
+$backedUp1x = $false
+$process = $null
+try {
+    # Isolate NewEra2 from 1.x test copy by temporarily moving 1.x outside mods/ (restored in finally)
+    if (Test-Path -LiteralPath $existing1x) {
+        if (Test-Path -LiteralPath $backup1x) { throw "Stale 1.x backup already exists at $backup1x; resolve before continuing." }
+        New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+        Move-Item -LiteralPath $existing1x -Destination $backup1x
+        $backedUp1x = $true
+    }
+
+    if (Test-Path -LiteralPath $targetMod) { Remove-Item -LiteralPath $targetMod -Recurse -Force }
+    New-Item -ItemType Directory -Path $targetMod -Force | Out-Null
+
+    foreach ($item in @('Source', 'Locales', 'mod.json', 'default_config.json', 'icon.png')) {
+        $src = Join-Path $repo $item
+        if (Test-Path -LiteralPath $src) {
+            Copy-Item -LiteralPath $src -Destination $targetMod -Recurse -Force
+        }
+    }
+
+    $targetSource = Join-Path $targetMod 'Source'
+    foreach ($file in Get-ChildItem -LiteralPath $targetSource -Filter '*.cs' -File -Recurse) {
+        $text = [IO.File]::ReadAllText($file.FullName)
+        [IO.File]::WriteAllText($file.FullName, "#define NE2_TESTS`n" + $text, [Text.UTF8Encoding]::new($false))
+    }
+
+    $argsList = "-ne2-acceptance-report `"$report`" -logFile `"$log`" -screen-fullscreen 0 -screen-width 1280 -screen-height 800"
+    $process = Start-Process -FilePath $exe -WorkingDirectory $game -WindowStyle Hidden -PassThru -ArgumentList $argsList
+
+    if (!('Ne2AcceptanceWindow' -as [type])) {
+        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class Ne2AcceptanceWindow { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command); }'
+    }
+
+    $restoredWindow = $false
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while (!(Test-Path -LiteralPath $report)) {
+        $process.Refresh()
+        if ($process.HasExited) { break }
+        if (!$restoredWindow -and $process.MainWindowHandle -ne [IntPtr]::Zero) {
+            $null = [Ne2AcceptanceWindow]::ShowWindow($process.MainWindowHandle, 9)
+            $restoredWindow = $true
+        }
+        if ((Get-Date) -gt $deadline) { throw "NewEra2 acceptance probe timed out. See $log" }
+        Start-Sleep -Milliseconds 500
+    }
+
+    if (!(Test-Path -LiteralPath $report)) {
+        throw "Game exited before writing acceptance report. See $log"
+    }
+
+    $results = Get-Content -LiteralPath $report -Encoding utf8
+    $results | Write-Output
+    if (!$results -or ($results | Where-Object { $_ -notmatch '^(PASS|INFO)\t' })) {
+        throw "Acceptance probe reported failures. See $report and $log"
+    }
+
+    if ($results[-1] -notmatch '^(PASS|INFO)\tpersistence/clans-reload\t') {
+        throw "Acceptance report is missing the final 2.2 reload check. See $report and $log"
+    }
+
+    Add-Type -AssemblyName System.Drawing
+    foreach ($suffix in @(
+        '.tab-cz.png', '.tree-cz.png', '.tree-en.png',
+        '.kingdom-tab-cz.png', '.kingdom-admin-cz.png', '.kingdom-civil-cz.png', '.kingdom-noble-cz.png',
+        '.kingdom-academy-cz.png', '.kingdom-library-cz.png', '.kingdom-admin-en.png',
+        '.city-technology-cz.png', '.city-books-cz.png', '.book-tooltip-cz.png',
+        '.clan-tab-cz.png', '.clan-affairs-cz.png', '.clan-affairs-en.png'
+    )) {
+        $shot = [IO.Path]::ChangeExtension($report, $suffix)
+        if (!(Test-Path -LiteralPath $shot)) { throw "Missing screenshot: $shot" }
+        $bmp = [Drawing.Bitmap]::FromFile($shot)
+        try {
+            $lit = 0
+            for ($x = 0; $x -lt $bmp.Width; $x += 32) {
+                for ($y = 0; $y -lt $bmp.Height; $y += 32) {
+                    $p = $bmp.GetPixel($x, $y)
+                    if (($p.R + $p.G + $p.B) -gt 15) { $lit++ }
+                }
+            }
+            if ($lit -lt 10) { throw "Screenshot appears blank: $shot" }
+        }
+        finally { $bmp.Dispose() }
+    }
+
+    Write-Output "NE2_ACCEPTANCE_OK"
+    Write-Output "Report: $report"
+    Write-Output "Log: $log"
+}
+finally {
+    if ($process -ne $null) {
+        try {
+            $process.Refresh()
+            if (!$process.HasExited) {
+                $null = $process.CloseMainWindow()
+                if (!$process.WaitForExit(3000)) { $process.Kill() }
+            }
+        }
+        finally { $process.Dispose() }
+    }
+
+    if (Test-Path -LiteralPath $targetMod) {
+        Remove-Item -LiteralPath $targetMod -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    if ($backedUp1x -and (Test-Path -LiteralPath $backup1x)) {
+        Move-Item -LiteralPath $backup1x -Destination $existing1x
+        Remove-Item -LiteralPath $backupRoot -Force -ErrorAction SilentlyContinue
+    }
+}

@@ -1,0 +1,359 @@
+﻿key,en
+ne2_civ_tree_window,Civilization Tree
+ne2_kingdom_departments,Kingdom Management
+ne2.tab.name,New Era 2.0 · Civ Tree
+ne2.tab.desc,Inspect the fog-of-war Civilization Tree and parallel node progress for this culture.
+ne2.ui.civ_tree_title,Civilization Tree
+ne2.ui.open_civ_tree,View Civilization Tree
+ne2.ui.none,None
+ne2.ui.row_completed,Completed
+ne2.ui.row_parallel,Parallel
+ne2.ui.row_dominant,Dominant
+ne2.ui.row_core_pop,Core Thinkers
+ne2.ui.row_core_int,Core INT
+ne2.ui.req_category,Requires
+ne2.ui.silhouette_core,Unknown Core
+ne2.ui.silhouette_node,Unknown Branch
+ne2.ui.silhouette_hint,Prerequisites incomplete. Reveals and advances in parallel once prerequisites finish.
+ne2.ui.detail_completed,Status: Completed (never regresses)
+ne2.ui.detail_progress,Progress: {0} / {1} (Last year +{2})
+ne2.domain.origin,Origin
+ne2.domain.agriculture,Agriculture
+ne2.domain.metallurgy,Metallurgy
+ne2.domain.civic,Civic
+ne2.domain.knowledge,Knowledge
+ne2.domain.military,Military
+ne2.domain.maritime,Maritime
+ne2.domain.core,Core
+ne2_civ_civ_root_spark_name,Spark of Civilization
+ne2_civ_civ_root_spark_desc,The unique origin of all civilizational evolution revealing the pioneer horizon.
+ne2_civ_civ_foraging_camps_name,Foraging Camps
+ne2_civ_civ_foraging_camps_desc,Stable campfires lay the groundwork for cleared land and settlement.
+ne2_civ_civ_land_clearing_name,Slash and Burn
+ne2_civ_civ_land_clearing_desc,Clearing brush and preparing soil for intentional cultivation.
+ne2_civ_civ_early_farming_name,Early Farming
+ne2_civ_civ_early_farming_desc,Sustained grain cultivation supporting Bronze Civilization.
+ne2_civ_civ_coastal_foraging_name,Coastal Foraging
+ne2_civ_civ_coastal_foraging_desc,Early shoreline gathering and fishing traditions.
+ne2_civ_civ_primitive_rafts_name,Primitive Rafts
+ne2_civ_civ_primitive_rafts_desc,Lashing timber rafts for river crossings and coastal travel.
+ne2_civ_civ_stone_knapping_name,Stone Knapping
+ne2_civ_civ_stone_knapping_desc,Shaping durable stone tools as the foundation of craftsmanship.
+ne2_civ_civ_kiln_firing_name,Refractory Kilns
+ne2_civ_civ_kiln_firing_desc,High-temperature clay firing paving the way for ore smelting.
+ne2_civ_civ_ore_smelting_name,Crude Smelting
+ne2_civ_civ_ore_smelting_desc,Extracting raw metal from ore in early furnaces.
+ne2_civ_civ_bronze_alloying_name,Bronze Alloying
+ne2_civ_civ_bronze_alloying_desc,Mastering alloy proportions leading into Bronze Civilization.
+ne2_civ_civ_oral_tradition_name,Oral Tradition
+ne2_civ_civ_oral_tradition_desc,Passing collective memory across generations through speech.
+ne2_civ_civ_proto_language_name,Structured Language
+ne2_civ_civ_proto_language_desc,Shared linguistic convention enabling complex cooperation.
+ne2_civ_civ_tribal_councils_name,Tribal Councils
+ne2_civ_civ_tribal_councils_desc,Early inter-settlement mediation and shared decision-making.
+ne2_civ_civ_core_bronze_age_name,Bronze Civilization
+ne2_civ_civ_core_bronze_age_desc,Core Milestone: gates Bronze Kingdom Development and reveals the path to Silver Civilization.
+ne2_civ_civ_irrigation_works_name,Irrigation Canals
+ne2_civ_civ_irrigation_works_desc,Channeling water to stabilize agricultural yields.
+ne2_civ_civ_plow_cultivation_name,Plow Cultivation
+ne2_civ_civ_plow_cultivation_desc,Deep tillage expanding arable output for Silver Civilization.
+ne2_civ_civ_keel_ships_name,Keeled Ships
+ne2_civ_civ_keel_ships_desc,Reinforced hull frames enabling reliable coastal voyages.
+ne2_civ_civ_iron_prospecting_name,Iron Prospecting
+ne2_civ_civ_iron_prospecting_desc,Locating iron-bearing veins and extraction techniques.
+ne2_civ_civ_bloomery_smelting_name,Bloomery Smelting
+ne2_civ_civ_bloomery_smelting_desc,Producing workable iron blooms through controlled furnace heat.
+ne2_civ_civ_iron_forging_name,Iron Forging
+ne2_civ_civ_iron_forging_desc,Mature ironworking required for Silver Civilization.
+ne2_civ_civ_writing_script_name,Writing Script
+ne2_civ_civ_writing_script_desc,Fixing speech into script for records and archives.
+ne2_civ_civ_archival_records_name,Archival Records
+ne2_civ_civ_archival_records_desc,Systematically cataloguing laws and crafts and chronicles.
+ne2_civ_civ_organized_levy_name,Organized Levy
+ne2_civ_civ_organized_levy_desc,Structured muster and formation replacing loose warbands.
+ne2_civ_civ_core_silver_age_name,Silver Civilization
+ne2_civ_civ_core_silver_age_desc,Core Milestone: gates Silver Kingdom Development and reveals the path to Gold Civilization.
+ne2_civ_civ_crop_rotation_name,Crop Rotation
+ne2_civ_civ_crop_rotation_desc,Restoring soil fertility to sustain large empire populations.
+ne2_civ_civ_ocean_navigation_name,Ocean Navigation
+ne2_civ_civ_ocean_navigation_desc,Celestial and current charting for deep-sea voyages.
+ne2_civ_civ_blast_furnace_name,Blast Furnace
+ne2_civ_civ_blast_furnace_desc,High-draft smelting paving the way for steel production.
+ne2_civ_civ_steel_refining_name,Steel Refining
+ne2_civ_civ_steel_refining_desc,Advanced steelmaking required for Gold Civilization.
+ne2_civ_civ_formal_academies_name,Formal Academies
+ne2_civ_civ_formal_academies_desc,Institutionalized scholarship and organized education.
+ne2_civ_civ_state_bureaucracy_name,State Bureaucracy
+ne2_civ_civ_state_bureaucracy_desc,Codified administrative hierarchy for Gold Civilization.
+ne2_civ_civ_military_doctrine_name,Military Doctrine
+ne2_civ_civ_military_doctrine_desc,Formalized strategy and logistics and officer training.
+ne2_civ_civ_core_gold_age_name,Gold Civilization
+ne2_civ_civ_core_gold_age_desc,Core Milestone: gates Gold Kingdom Development and marks the classical apex.
+ne2.ui.vacant,Vacant
+ne2.ui.vacant_fallback,Vacant
+ne2.ui.yes,Yes
+ne2.ui.no,No
+ne2.kingdom.tab_name,Kingdom Management
+ne2.kingdom.tab_desc,Inspect the Admin Center and Capital Academy and Royal Library.
+ne2.kingdom.window_title,Kingdom Management
+ne2.kingdom.open_departments,View Departments
+ne2.kingdom.row_chief_admin,Chief Administrator
+ne2.kingdom.row_capital,Capital
+ne2.kingdom.row_culture,Culture
+ne2.kingdom.row_scale,Cities / Pop
+ne2.kingdom.row_direction_policy,Direction Policy
+ne2.dept.admin_center,Admin Center
+ne2.dept.admin_center_desc,Oversees Kingdom Development and Civil Affairs and Noble Politics.
+ne2.dept.capital_academy,Capital Academy
+ne2.dept.capital_academy_desc,Guides research focus and improves scholarly outcomes.
+ne2.dept.royal_library,Royal Library
+ne2.dept.royal_library_desc,Copies regional works into the capital archive and shares them across the realm.
+ne2.dept.row_status,Status
+ne2.admin.sub_development,Development
+ne2.admin.sub_civil_affairs,Civil Affairs
+ne2.admin.sub_noble_politics,Noble Politics
+ne2.dev.row_civ_source,Culture
+ne2.dev.row_unlocked,Owned Nodes
+ne2.dev.branch_research,Research Dev
+ne2.dev.branch_tech,Tech Dev
+ne2.dev.branch_manage,Management Dev
+ne2.dev.branch_livelihood,Livelihood Dev
+ne2.dev.branch_bonus,Bonus Dev
+ne2.civil.row_war_state,War Status
+ne2.civil.row_mobilization,Mobilization
+ne2.noble.row_appointment,Appointment Route
+ne2.noble.row_ennoblement,Ennoblement Rule
+ne2.noble.row_clan_count,Clans
+ne2.noble.row_avg_loyalty,Outer Loyalty
+ne2.noble.capital_only,Capital Only
+ne2.academy.row_chief,Chief Scientist
+ne2.academy.row_direction,Research Focus
+ne2.academy.row_dir_exp_mult,Focus Bonus
+ne2.academy.row_tech_gain_mult,Tech Bonus
+ne2.library.row_capital_buildings,Capital Libraries
+ne2.library.row_chief,Chief Cultural Officer
+ne2.library.row_integration_mult,Copy Speed
+ne2.library.row_spread_mult,Spread Speed
+ne2.library.row_loss_mitigation,Archive Safety
+ne2.library.row_recorded_books,Archived Works
+ne2.library.row_active_integrations,Copying Now
+ne2.library.row_culture_dominant,Culture Dominant
+ne2.status.established,Established
+ne2.status.not_established,Below Threshold
+ne2.status.no_capital_library,No Capital Library
+ne2.status.locked,Locked (Few Cities)
+ne2.status.at_war,At War
+ne2.status.at_peace,At Peace
+ne2.status.pending_1_3,Pending
+ne2.policy.balanced,Balanced (Even)
+ne2.mob.peacetime,Peacetime
+ne2.mob.active_default,Standard Levy
+ne2.appoint.royal_first,Royal First
+ne2.appoint.clan_recommend,Clan Recommendation
+ne2.appoint.merit_exam,Merit Exam
+ne2.ennoble.none,No Ennoblement
+ne2.ennoble.on_appoint,On Appointment
+ne2.ennoble.on_tenure,After Tenure
+ne2.dev.row_efficiency,Admin Efficiency
+ne2.dev.branch_complete,All Complete
+ne2.dev.waiting_civ,Pending
+ne2.noble.row_loyalty_mod,Loyalty Mod
+ne2.noble.switch_appointment,Appointment Route
+ne2.noble.switch_ennoblement,Ennoblement Rule
+ne2.civil.switch_policy,Direction Policy
+ne2.civil.switch_policy_locked,Direction Policy (Unlocks at 3 Cities)
+ne2.civil.switch_mobilization,Wartime Mobilization
+ne2.civil.switch_mobilization_peace,Wartime Mobilization (Active at War)
+ne2.policy.science,Scholarship (Research/Tech)
+ne2.policy.industry,Industry (Tech/Livelihood)
+ne2.policy.governance,Governance (Manage/Livelihood)
+ne2.policy.military,Martial (Bonus/Tech)
+ne2.policy.short_balanced,Balanced
+ne2.policy.short_science,Science
+ne2.policy.short_industry,Industry
+ne2.policy.short_governance,Civic
+ne2.policy.short_military,Martial
+ne2.mob.total_war,Total War
+ne2.mob.war_economy,War Economy
+ne2.mob.home_defense,Home Defense
+ne2.mob.short_standard,Standard
+ne2.mob.short_total_war,Total War
+ne2.mob.short_war_economy,War Econ
+ne2.mob.short_home_defense,Defense
+ne2_kdev_kdev_res_pioneer_name,Early Inquiry
+ne2_kdev_kdev_res_bronze_name,Bronze Scholarship
+ne2_kdev_kdev_res_silver_name,Silver Academies
+ne2_kdev_kdev_res_gold_name,Gold Research Order
+ne2_kdev_kdev_tech_pioneer_name,Basic Crafts
+ne2_kdev_kdev_tech_bronze_name,Bronze Workshops
+ne2_kdev_kdev_tech_silver_name,Silver Metallurgy
+ne2_kdev_kdev_tech_gold_name,Gold Precision Guilds
+ne2_kdev_kdev_mgt_pioneer_name,Settlement Charter
+ne2_kdev_kdev_mgt_bronze_name,Bronze Chancellery
+ne2_kdev_kdev_mgt_silver_name,Silver Provinces
+ne2_kdev_kdev_mgt_gold_name,Gold Bureaucracy
+ne2_kdev_kdev_liv_pioneer_name,Communal Wells
+ne2_kdev_kdev_liv_bronze_name,Bronze Granaries
+ne2_kdev_kdev_liv_silver_name,Silver Infirmaries
+ne2_kdev_kdev_liv_gold_name,Gold Civic Welfare
+ne2_kdev_kdev_bon_pioneer_name,Shared Purpose
+ne2_kdev_kdev_bon_bronze_name,Bronze Cohesion
+ne2_kdev_kdev_bon_silver_name,Silver Prestige
+ne2_kdev_kdev_bon_gold_name,Gold Golden Age
+ne2.dev.row_current_node,Current Dev
+ne2.dev.slot_empty,No Active Topic
+ne2.dev.row_last_gain,Last Year XP
+ne2.dev.row_core_pop,Core Population
+ne2.tier.pioneer,Pioneer Era
+ne2.tier.bronze,Bronze Era
+ne2.tier.silver,Silver Era
+ne2.tier.gold,Gold Era
+ne2_kdev_kdev_res_pioneer_desc,Establishes early kingdom scholarship for a modest research speed bonus.
+ne2_kdev_kdev_res_bronze_desc,Organizes Bronze era texts and apprenticeships to accelerate research.
+ne2_kdev_kdev_res_silver_desc,Organizes Silver academies and prepares the Academic System.
+ne2_kdev_kdev_res_gold_desc,Builds a mature Gold era research order for major realm-wide research gains.
+ne2_kdev_kdev_tech_pioneer_desc,Kingdom development prerequisite for Pioneer city craft technologies.
+ne2_kdev_kdev_tech_bronze_desc,Kingdom development prerequisite for Bronze workshops and smelting technologies.
+ne2_kdev_kdev_tech_silver_desc,Kingdom development prerequisite for Silver ironworking and engineering technologies.
+ne2_kdev_kdev_tech_gold_desc,Kingdom development prerequisite for Gold steelmaking and advanced crafts.
+ne2_kdev_kdev_mgt_pioneer_desc,Sets early settlement governance rules for a modest administrative efficiency bonus.
+ne2_kdev_kdev_mgt_bronze_desc,Establishes Bronze chancelleries boosting administrative efficiency and loyalty.
+ne2_kdev_kdev_mgt_silver_desc,Institutes Silver provincial administration for large settlements.
+ne2_kdev_kdev_mgt_gold_desc,Codifies Gold bureaucracy for strong realm governance and provincial stability.
+ne2_kdev_kdev_liv_pioneer_desc,Constructs communal wells to modestly improve civic stability.
+ne2_kdev_kdev_liv_bronze_desc,Builds Bronze granaries to stabilize provincial loyalty.
+ne2_kdev_kdev_liv_silver_desc,Establishes Silver infirmaries and public sanitation across cities.
+ne2_kdev_kdev_liv_gold_desc,Enacts Gold civic welfare programs for high provincial loyalty.
+ne2_kdev_kdev_bon_pioneer_desc,Unites early settlements with balanced research and administrative bonuses.
+ne2_kdev_kdev_bon_bronze_desc,Establishes Bronze rites and cohesion boosting overall kingdom output.
+ne2_kdev_kdev_bon_silver_desc,Projects Silver imperial prestige across governance and research.
+ne2_kdev_kdev_bon_gold_desc,Marks a classical Gold apex with high research and administrative gains.
+ne2_kdev_tag_research,Research
+ne2_kdev_tag_ideology,Ideology
+ne2_kdev_tag_knowledge,Knowledge
+ne2_kdev_tag_inheritance,Inheritance
+ne2_kdev_tag_smelting,Smelting
+ne2_kdev_tag_mining,Mining
+ne2_kdev_tag_craft,Craft
+ne2_kdev_tag_blueprint,Blueprint
+ne2_kdev_tag_administration,Administration
+ne2_kdev_tag_diplomacy,Diplomacy
+ne2_kdev_tag_military,Military
+ne2_kdev_tag_war,War
+ne2_kdev_tag_lifestyle,Lifestyle
+ne2_kdev_tag_culture,Culture
+ne2_kdev_tag_settlement,Settlement
+ne2_kdev_tag_agriculture,Agriculture
+ne2_kdev_tag_construction,Construction
+ne2_kdev_tag_engineering,Engineering
+ne2_kdev_path_housing,Housing Path
+ne2_kdev_path_agriculture,Agriculture Path
+ne2_kdev_path_fishing,Fishing Path
+ne2_kdev_path_mining,Mining Path
+ne2_kdev_path_metallurgy,Metallurgy Path
+ne2_kdev_path_civic,Civic Path
+ne2_kdev_path_military,Military Path
+ne2_kdev_path_roads,Roads Path
+ne2_kdev_path_knowledge,Knowledge Path
+ne2_kdev_path_culture,Culture Path
+ne2_kdev_path_ruling,Ruling Path
+ne2_kdev_path_biology,Public Welfare Path
+ne2_kdev_path_academy_mastery,Academy Mastery
+ne2_kdev_path_blacksmith_mastery,Blacksmith Mastery
+ne2_kdev_path_war_mastery,War Mastery
+ne2_kdev_path_hegemony_mastery,Hegemony Mastery
+ne2.city_technology.tab_name,City Technology
+ne2.city_technology.tab_desc,View active city research projects and effective technologies.
+ne2.city_technology.annual_experience,Annual experience
+ne2.city_technology.research,Research
+ne2.city_technology.no_slots,No research slots
+ne2.city_technology.project,Project
+ne2.city_technology.idle,Idle
+ne2.city_technology.known,Active technologies
+ne2.city_technology.none_known,None yet
+ne2.city_technology.source_local,Local practice
+ne2.city_technology.source_scattered,Kingdom spread
+ne2.status.academy_expanded,Expanded Academy
+ne2.academy.city_overview_title,City Research Overview
+ne2.academy.capital_tag,Capital
+ne2.academy.active_techs,Active
+ne2.library.integrations_title,Parallel Copying Queue
+ne2_codex_tools_name,Tools Codex
+book_type_ne2_tech_book,Technology Treatise
+book_type_info_ne2_tech_book,A treatise recording local craft techniques or engineering blueprints.
+book_type_ne2_codex_book,Grand Codex
+book_type_info_ne2_codex_book,A multi-volume codex consolidating related blueprints and craft standards.
+book_type_ne2_dev_compendium,Development Compendium
+book_type_info_ne2_dev_compendium,A kingdom compendium appending institutional and technical volumes along one path.
+ne2.book.compendium_suffix,Compendium
+ne2.book.local_shelf_title,Local Shelf
+ne2.book.scattered_shelf_title,Spread Shelf
+ne2.book.shelf_local,Local Authored Book
+ne2.book.shelf_royal,Royal Archive Copy
+ne2.book.shelf_compendium,Kingdom Development Compendium
+ne2.book.shelf_scattered,Spread Copy
+ne2.book.volumes_header,Recorded Volumes
+ne2_tech_tech_local_crafts_name,Local Crafts
+ne2_tech_tech_field_tools_name,Field Tools
+ne2_tech_tech_metal_tools_name,Metal Tools
+ne2_tech_tech_ore_processing_name,Ore Processing
+ne2_kdev_dev_academy_system_name,Academic System
+ne2_kdev_dev_academy_system_desc,Large cities can research two projects at once.
+
+ne2.clan.tab_name,Clan Affairs
+ne2.clan.tab_desc,View clan seat treasury private school capacity expansion and influence.
+ne2.clan.window_title,Clan Affairs
+ne2.clan.open_affairs,Open Clan Affairs
+ne2.clan.row_chief,Clan Chief
+ne2.clan.row_seat,Clan Seat
+ne2.clan.row_scale,Clan Scale
+ne2.clan.row_treasury,Clan Treasury
+ne2.clan.row_influence,Clan Influence
+ne2.clan.row_focus,School Focus
+ne2.clan.distressed,Distressed
+ne2.clan.school_inactive,School Inactive
+ne2.clan.income_short,In
+ne2.clan.upkeep_short,Upkeep
+ne2.clan.focus_header,Private School Curriculum
+ne2.clan.affairs_header,Clan Management Affairs
+ne2.clan.affair_effect,Active Effect
+ne2.clan.next_preview,Tier 1 Preview
+ne2.clan.max_tier,Max Tier
+ne2.clan.state_unbuilt,Not Built
+ne2.clan.state_paused,Paused
+ne2.clan.state_suspended,Suspended
+ne2.clan.btn_priority_off,Prioritize
+ne2.clan.btn_priority_on,* Prioritized
+ne2.clan.btn_pause,Pause Affair
+ne2.clan.btn_resume,Resume Affair
+ne2.clan.eff_tutor,Tutoring
+ne2.clan.eff_cap,Member Cap
+ne2.clan.eff_inf,Influence
+ne2.clan.affair.private_school,Private School
+ne2.clan.affair.private_school_desc,Tutors young clan members annually to cultivate attributes and experience.
+ne2.clan.affair.clan_hall,Ancestral Hall
+ne2.clan.affair.clan_hall_desc,Expands the maximum member capacity of the clan beyond the base limit.
+ne2.clan.affair.clan_influence,House Prestige
+ne2.clan.affair.clan_influence_desc,Builds clan influence to strengthen recommendation weight and seat stability.
+ne2.clan.focus.balanced,Balanced Study
+ne2.clan.focus.short_balanced,Balanced
+ne2.clan.focus.balanced_desc,Cultivates all four core attributes evenly.
+ne2.clan.focus.scholarship,Scholarship
+ne2.clan.focus.short_scholarship,Scholarship
+ne2.clan.focus.scholarship_desc,Focuses cultivation on intelligence and research aptitude.
+ne2.clan.focus.governance,Governance
+ne2.clan.focus.short_governance,Governance
+ne2.clan.focus.governance_desc,Focuses cultivation on stewardship and administration.
+ne2.clan.focus.diplomacy,Diplomacy
+ne2.clan.focus.short_diplomacy,Diplomacy
+ne2.clan.focus.diplomacy_desc,Requires Tier 2 School: focuses cultivation on diplomacy.
+ne2.clan.focus.martial,Martial Arts
+ne2.clan.focus.short_martial,Martial
+ne2.clan.focus.martial_desc,Requires Tier 2 School: focuses cultivation on warfare.
+
+ne2.ui.mode_locked,Locked · Click to Release
+ne2.kingdom.mode_king_auto,King Autonomous
+ne2.clan.mode_chief_auto,Chief Autonomous
+ne2.clan.state_ai_paused,Chief Austerity
+ne2.clan.btn_priority_auto,Chief Priority
+ne2.clan.btn_priority_locked,* Locked Priority

@@ -1,0 +1,8 @@
+{
+    "name": "新纪元 2.0",
+    "author": "玄子",
+    "version": "2.0.0-alpha.1",
+    "description": "New Era 2.0 文明演进与王国治理架构重构（开发中，与 1.x 独立隔离）。",
+    "GUID": "NEWERA2",
+    "iconPath": "icon.png"
+}

@@ -1,0 +1,91 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net48</TargetFramework>
+        <LangVersion>12</LangVersion>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>disable</Nullable>
+        <OutputType>Library</OutputType>
+        <RootNamespace>NewEra2</RootNamespace>
+        <AssemblyName>NewEra2</AssemblyName>
+        <DisableHandlePackageFileConflicts>true</DisableHandlePackageFileConflicts>
+        <GameRootRelative>..\..\OWL启动器\OWL_worldboxGameLuncher\gameversion\0.51.2</GameRootRelative>
+        <GameRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(GameRootRelative)'))\</GameRoot>
+        <GameManagedPath>$(GameRoot)worldbox_Data\Managed\</GameManagedPath>
+        <NmlPath>$(GameRoot)worldbox_Data\StreamingAssets\mods\</NmlPath>
+        <FrameworkPathOverride>$(GameManagedPath)</FrameworkPathOverride>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <DefineConstants>$(DefineConstants);NE2_TESTS</DefineConstants>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+        <Reference Include="UnityEngine.ScreenCaptureModule">
+            <HintPath>$(GameManagedPath)UnityEngine.ScreenCaptureModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+        <Compile Remove="Source\Tests\**\*.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Content Include="mod.json"/>
+        <Content Include="default_config.json"/>
+        <Content Include="icon.png"/>
+        <Content Include="Locales\**\*"/>
+        <Content Include="GameResources\**\*"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Reference Include="Newtonsoft.Json">
+            <HintPath>$(GameManagedPath)Newtonsoft.Json.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="SQLite">
+            <HintPath>$(GameManagedPath)SQLite.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Assembly-CSharp">
+            <HintPath>$(NmlPath)NML\Assembly-CSharp-Publicized.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="0Harmony">
+            <HintPath>$(NmlPath)NML\Assemblies\0Harmony.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="NeoModLoader">
+            <HintPath>$(NmlPath)NeoModLoader.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="netstandard">
+            <HintPath>$(GameManagedPath)netstandard.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine">
+            <HintPath>$(GameManagedPath)UnityEngine.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.CoreModule">
+            <HintPath>$(GameManagedPath)UnityEngine.CoreModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.InputLegacyModule">
+            <HintPath>$(GameManagedPath)UnityEngine.InputLegacyModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.TextRenderingModule">
+            <HintPath>$(GameManagedPath)UnityEngine.TextRenderingModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.UI">
+            <HintPath>$(GameManagedPath)UnityEngine.UI.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.UIModule">
+            <HintPath>$(GameManagedPath)UnityEngine.UIModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+</Project>

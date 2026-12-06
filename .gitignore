@@ -1,0 +1,9 @@
+bin/
+obj/
+.GameSource/
+*.user
+*.suo
+.vs/
+.DS_Store
+Thumbs.db
+desktop.ini

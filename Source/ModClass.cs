@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using NeoModLoader.api;
+using NewEra2.Books;
+using NewEra2.CityResearch;
+using NewEra2.Civilization;
+using NewEra2.Clans;
+using NewEra2.Const;
+using NewEra2.Core;
+using NewEra2.KingdomManagement;
+
+namespace NewEra2
+{
+    /// <summary>
+    /// New Era 2.0 entry point (clean independent codebase isolated from 1.x).
+    /// </summary>
+    public class ModClass : BasicMod<ModClass>
+    {
+        public CivNodeLibrary CivNodeLibrary { get; private set; }
+        public CivTreeManager CivTreeManager { get; private set; }
+        public ICivExperienceProvider CivExperienceProvider { get; private set; }
+        public CivTreeSystem CivTreeSystem { get; private set; }
+        public KingdomDevLibrary KingdomDevLibrary { get; private set; }
+        public KingdomAdminManager KingdomAdminManager { get; private set; }
+        public KingdomAdminSystem KingdomAdminSystem { get; private set; }
+        public KingdomInstitutionsSystem KingdomInstitutions { get; private set; }
+        public KingdomDepartmentRegistry KingdomDepartments { get; private set; }
+        public IKingdomDepartmentProvider KingdomDepartmentProvider { get; private set; }
+        public NodeLibrary Nodes { get; private set; }
+        public CityTechnologyLibrary CityTechnologies { get; private set; }
+        public CityTechnologySystem CityTechnologySystem { get; private set; }
+        public ICityBooks CityBooks { get; private set; }
+        public ClanAffairLibrary ClanAffairLibrary { get; private set; }
+        public ClanAffairsManager ClanAffairsManager { get; private set; }
+        public ClanAffairsSystem ClanAffairsSystem { get; private set; }
+        public Ne2YearlyDriver YearlyDriver { get; private set; }
+
+        private float _civXpFactor = 1f;
+        private float _divineGuidanceFactor = 1f;
+
+        protected override void OnModLoad()
+        {
+            Ne2BookTypes.Init();
+            ClanAffairsSystem.ApplyVanillaBaseline();
+
+            CivNodeLibrary = new CivNodeLibrary { id = "ne2_civ_nodes" };
+            CivNodeLibrary.Init();
+
+            CivTreeManager = new CivTreeManager(CivNodeLibrary);
+            CivTreeSystem = new CivTreeSystem(CivNodeLibrary, CivTreeManager, new DefaultCivExperienceProvider());
+
+            KingdomDevLibrary = new KingdomDevLibrary();
+            KingdomDevLibrary.Init();
+            KingdomAdminManager = new KingdomAdminManager();
+            KingdomAdminSystem = new KingdomAdminSystem(KingdomDevLibrary, KingdomAdminManager, CivTreeManager);
+
+            KingdomDepartments = new KingdomDepartmentRegistry();
+            KingdomDepartmentProvider = new DefaultKingdomDepartmentProvider();
+
+            ClanAffairLibrary = new ClanAffairLibrary();
+            ClanAffairLibrary.InitDefaults();
+            ClanAffairsManager = new ClanAffairsManager();
+            ClanAffairsSystem = new ClanAffairsSystem(ClanAffairLibrary, ClanAffairsManager, KingdomAdminManager);
+            KingdomAdminSystem.AttachClanSystem(ClanAffairsSystem);
+            KingdomAdminSystem.OnCommonerChiefEligibleForEnnoblement += ClanAffairsSystem.HandleCommonerChiefEnnoblement;
+
+            InitializeCityResearch();
+
+            YearlyDriver = new Ne2YearlyDriver();
+            YearlyDriver.Register(CityTechnologySystem.PrepareCultureFeedback);
+            YearlyDriver.Register(CivTreeSystem.ProcessYear);
+            YearlyDriver.Register(ClanAffairsSystem.ProcessYear);
+            YearlyDriver.Register(KingdomAdminSystem.ProcessYear);
+            YearlyDriver.Register(CityTechnologySystem.ProcessYear);
+            YearlyDriver.Register(KingdomInstitutions.ProcessYear);
+
+            Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), Ne2Const.HarmonyId);
+
+#if NE2_TESTS
+            Tests.CivTreeValidation.RunAll(CivNodeLibrary);
+            Tests.KingdomPanelsValidation.RunAll(KingdomDepartments);
+            Tests.KingdomAdminValidation.RunAll(KingdomDevLibrary);
+            Tests.NodeLibraryValidation.RunAll(Nodes);
+            Tests.ClanSystemValidation.RunAll(ClanAffairLibrary);
+            Tests.Ne2AcceptanceProbe.RunIfRequested();
+#endif
+
+            LogInfo($"NewEra2 loaded: {CivNodeLibrary.list.Count} civ nodes, {KingdomDevLibrary.List.Count} kingdom dev nodes, {KingdomDepartments.Departments.Count} kingdom departments.");
+        }
+
+        private void InitializeCityResearch()
+        {
+            Nodes = new NodeLibrary();
+            foreach (var node in CivNodeLibrary.list)
+                Nodes.Add(node.id, NodeSystemKind.Civilization, node, node.Requirements);
+            foreach (var node in KingdomDevLibrary.List)
+            {
+                var requirements = new List<string>(node.requirement_ids);
+                if (!string.IsNullOrEmpty(node.required_civ_node_id)) requirements.Add(node.required_civ_node_id);
+                Nodes.Add(node.id, NodeSystemKind.Development, node, requirements);
+            }
+            foreach (var department in KingdomDepartments.Departments)
+                Nodes.Add(department.Id, NodeSystemKind.Management, department, Array.Empty<string>());
+            CityTechnologies = new CityTechnologyLibrary(Nodes);
+            RegisterCityTechnologies(CityTechnologies);
+            Nodes.LinkAssets();
+
+            CityBooks = CreateCityBooks();
+            KingdomInstitutions = new KingdomInstitutionsSystem(
+                KingdomAdminManager, KingdomAdminSystem, KingdomDevLibrary, CityBooks);
+            KingdomAdminSystem.AttachInstitutions(KingdomInstitutions);
+
+            CityTechnologySystem = new CityTechnologySystem(CityTechnologies, KingdomAdminSystem,
+                KingdomDevLibrary, CivTreeManager, CityBooks);
+            CityTechnologySystem.AttachInstitutions(KingdomInstitutions);
+            CityTechnologySystem.SetResearchRateProvider(KingdomInstitutions.GetCityResearchDirectionMultiplier);
+            KingdomInstitutions.AttachCityTechnologySystem(CityTechnologySystem);
+
+            CivExperienceProvider = new KingdomCivExperienceProvider(KingdomAdminManager, KingdomInstitutions);
+            CivTreeSystem.SetExperienceProvider(CivExperienceProvider);
+            CivTreeSystem.SetFeedbackProvider(CityTechnologySystem.GetCultureFeedback);
+            KingdomAdminSystem.OnKingdomDevCompleted += (kingdom, node) =>
+                CityBooks.QueueDevelopment(kingdom.capital, node.path_id, node.id, 3);
+        }
+
+        protected virtual void RegisterCityTechnologies(CityTechnologyLibrary library) => library.AddDefaults();
+
+        protected virtual ICityBooks CreateCityBooks() => new NativeCityBooks();
+
+        public void SetKingdomDepartmentProvider(IKingdomDepartmentProvider provider)
+        {
+            if (provider != null) KingdomDepartmentProvider = provider;
+        }
+
+        private void Update()
+        {
+#if NE2_TESTS
+            Tests.Ne2AcceptanceProbe.Update();
+#endif
+            YearlyDriver?.Update();
+        }
+
+        internal void OnWorldStart()
+        {
+            ClanAffairsSystem.ApplyVanillaBaseline();
+            CivTreeManager?.Clear();
+            KingdomAdminManager?.Clear();
+            KingdomInstitutions?.Clear();
+            CityTechnologySystem?.Clear();
+            CityBooks?.Clear();
+            ClanAffairsManager?.Clear();
+            YearlyDriver?.Reset();
+        }
+
+        internal void OnWorldClear()
+        {
+            CivTreeManager?.Clear();
+            KingdomAdminManager?.Clear();
+            KingdomInstitutions?.Clear();
+            CityTechnologySystem?.Clear();
+            CityBooks?.Clear();
+            ClanAffairsManager?.Clear();
+            YearlyDriver?.Reset();
+        }
+
+        public float GetCivXpFactor() => _civXpFactor;
+        public float GetDivineGuidanceFactor() => _divineGuidanceFactor;
+
+        public void SetConfigFactors(float civXpFactor, float divineGuidanceFactor)
+        {
+            _civXpFactor = civXpFactor > 0f ? civXpFactor : 1f;
+            _divineGuidanceFactor = divineGuidanceFactor > 0f ? divineGuidanceFactor : 1f;
+        }
+    }
+}
