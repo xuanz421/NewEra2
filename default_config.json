@@ -1,6 +1,7 @@
 {
     "Default": [
         {"Id":"NE2_CIV_XP_FACTOR","Type":"SLIDER","FloatVal":1,"MinFloatVal":0.1,"MaxFloatVal":10},
-        {"Id":"NE2_DIVINE_GUIDANCE","Type":"SLIDER","FloatVal":1,"MinFloatVal":0.1,"MaxFloatVal":10}
+        {"Id":"NE2_DIVINE_GUIDANCE","Type":"SLIDER","FloatVal":1,"MinFloatVal":0.1,"MaxFloatVal":10},
+        {"Id":"NE2_DISABLE_IMMORTALITY","Type":"SWITCH","BoolVal":false}
     ]
 }

@@ -969,7 +969,52 @@ namespace NewEra2.KingdomManagement
         }
 
         public Dictionary<CivDomain, float> CollectDomainBaseXp(Culture culture, int totalPopulation)
-            => _baseline.CollectDomainBaseXp(culture, totalPopulation);
+        {
+            var careerSys = ModClass.I?.CareerSystem;
+            if (careerSys == null || culture == null || culture.isRekt() || totalPopulation <= 0
+                || !careerSys.TryGetCultureDomainCareerXp(culture, out var careerTotals))
+            {
+                return _baseline.CollectDomainBaseXp(culture, totalPopulation);
+            }
+
+            float anyCareerSum = 0f;
+            for (int i = 0; i < careerTotals.Length; i++) anyCareerSum += careerTotals[i];
+            if (anyCareerSum <= 0.01f)
+            {
+                return _baseline.CollectDomainBaseXp(culture, totalPopulation);
+            }
+
+            // 1. Universal population micro-floor so no unlockable node deadlocks at 0 XP
+            float floor = DefaultCivExperienceProvider.BasePopulationFloorScale * (float)Math.Log(totalPopulation + 2d);
+            var xp = new Dictionary<CivDomain, float>
+            {
+                [CivDomain.Origin] = floor,
+                [CivDomain.Agriculture] = floor + careerTotals[(int)CivDomain.Agriculture],
+                [CivDomain.Metallurgy] = floor + careerTotals[(int)CivDomain.Metallurgy],
+                [CivDomain.Civic] = floor + careerTotals[(int)CivDomain.Civic],
+                [CivDomain.Knowledge] = floor + careerTotals[(int)CivDomain.Knowledge],
+                [CivDomain.Military] = floor + careerTotals[(int)CivDomain.Military],
+                [CivDomain.Maritime] = floor + careerTotals[(int)CivDomain.Maritime],
+                [CivDomain.Core] = floor
+            };
+
+            // 2. Micro resource-output experience (strictly bounded)
+            int storedFood = 0;
+            int storedMetals = 0;
+            if (World.world?.cities != null)
+            {
+                foreach (var city in World.world.cities.list)
+                {
+                    if (city == null || city.isRekt() || city.culture != culture) continue;
+                    storedFood += city.getResourcesAmount("wheat") + city.getResourcesAmount("bread") + city.getResourcesAmount("fish");
+                    storedMetals += city.getResourcesAmount("common_metals") + city.getResourcesAmount("stone");
+                }
+            }
+
+            xp[CivDomain.Agriculture] += Math.Min(6f, storedFood * 0.02f);
+            xp[CivDomain.Metallurgy] += Math.Min(6f, storedMetals * 0.03f);
+            return xp;
+        }
 
         public float GetDivineGuidanceMultiplier(Culture culture, CivNodeAsset node)
             => _baseline.GetDivineGuidanceMultiplier(culture, node);

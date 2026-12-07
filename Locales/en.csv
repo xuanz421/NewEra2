@@ -357,3 +357,39 @@ ne2.clan.mode_chief_auto,Chief Autonomous
 ne2.clan.state_ai_paused,Chief Austerity
 ne2.clan.btn_priority_auto,Chief Priority
 ne2.clan.btn_priority_locked,* Locked Priority
+
+NE2_DISABLE_IMMORTALITY,Disable Immortality Traits
+NE2_DISABLE_IMMORTALITY Description,Blocks sapient units from gaining immortality and strips active immortality annually.
+ne2.career.tab_name,Unit Career
+ne2.career.tab_desc,View this unit's profession rank proficiency longevity pace and career switch history.
+ne2.career.row_current,Current Career
+ne2.career.row_rank,Career Rank
+ne2.career.row_tenure,Career Tenure
+ne2.career.row_lifespan_rate,Lifespan & Pace
+ne2.career.row_switch_timer,Next Career Review
+ne2.career.row_switch_history,Switch History
+ne2.career.row_bonuses,Career Stat Bonuses
+ne2.career.years_unit,yr
+ne2.career.eff_short,Eff
+ne2.career.unassigned_youth,Youth
+ne2.career.unassigned_adult,Unassigned
+ne2.career.rank.intern,Intern
+ne2.career.rank.regular,Regular
+ne2.career.rank.senior,Senior
+ne2.career.rank.elite,Elite
+ne2.career.farmer,Farmer
+ne2.career.farmer_desc,Harvests crops and natural yields while building health and stamina.
+ne2.career.fisher,Fisher
+ne2.career.fisher_desc,Works coastal docks and fishing catches while building stamina and health.
+ne2.career.miner,Miner
+ne2.career.miner_desc,Extracts ore and stone from mines and deposits while building health and strength.
+ne2.career.smith,Blacksmith
+ne2.career.smith_desc,Forges weapons and armor while improving city equipment crafting quality.
+ne2.career.builder,Builder
+ne2.career.builder_desc,Constructs buildings and civic works while building stamina and stewardship.
+ne2.career.soldier,Soldier
+ne2.career.soldier_desc,Serves in warfare and combat while honing martial skill health and attack.
+ne2.career.official,Official
+ne2.career.official_desc,Governs cities and state institutions while honing stewardship and diplomacy.
+ne2.career.scholar,Scholar
+ne2.career.scholar_desc,Authors treatises and conducts research while honing intelligence and culture.

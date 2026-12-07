@@ -25,8 +25,8 @@ $targetMod = Join-Path $modsRoot 'NewEra2'
 $runId = [Guid]::NewGuid().ToString('N')
 $reportDir = Join-Path $repo 'bin\acceptance'
 New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
-$report = Join-Path $reportDir "ne2-2.2-$runId.tsv"
-$log = Join-Path $reportDir "ne2-2.2-$runId.log"
+$report = Join-Path $reportDir "ne2-2.3-$runId.tsv"
+$log = Join-Path $reportDir "ne2-2.3-$runId.log"
 
 $backedUp1x = $false
 $process = $null
@@ -85,8 +85,8 @@ try {
         throw "Acceptance probe reported failures. See $report and $log"
     }
 
-    if ($results[-1] -notmatch '^(PASS|INFO)\tpersistence/clans-reload\t') {
-        throw "Acceptance report is missing the final 2.2 reload check. See $report and $log"
+    if ($results[-1] -notmatch '^(PASS|INFO)\tpersistence/careers-reload\t') {
+        throw "Acceptance report is missing the final 2.3 reload check. See $report and $log"
     }
 
     Add-Type -AssemblyName System.Drawing
@@ -95,7 +95,8 @@ try {
         '.kingdom-tab-cz.png', '.kingdom-admin-cz.png', '.kingdom-civil-cz.png', '.kingdom-noble-cz.png',
         '.kingdom-academy-cz.png', '.kingdom-library-cz.png', '.kingdom-admin-en.png',
         '.city-technology-cz.png', '.city-books-cz.png', '.book-tooltip-cz.png',
-        '.clan-tab-cz.png', '.clan-affairs-cz.png', '.clan-affairs-en.png'
+        '.clan-tab-cz.png', '.clan-affairs-cz.png', '.clan-affairs-en.png',
+        '.unit-career-cz.png', '.unit-career-en.png'
     )) {
         $shot = [IO.Path]::ChangeExtension($report, $suffix)
         if (!(Test-Path -LiteralPath $shot)) { throw "Missing screenshot: $shot" }

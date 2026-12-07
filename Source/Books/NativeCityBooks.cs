@@ -645,6 +645,10 @@ namespace NewEra2.Books
             book.data.path_icon = asset != null ? asset.getNewIconPath() : string.Empty;
 
             var author = ResolveAuthorActor(hostCity, record.Kind, record.Source);
+            if (section == BookSection.Local && author != null && ModClass.I?.CareerSystem != null)
+            {
+                ModClass.I.CareerSystem.RecordActivity(author, ModClass.I.CareerLibrary.ChScholar, 4);
+            }
             book.data.author_id = author?.getID() ?? -1L;
             book.data.author_name = author != null ? author.getName() : (hostCity.name ?? "Royal Scriptorium");
             book.data.author_clan_id = author?.clan != null && !author.clan.isRekt() ? author.clan.getID() : -1L;

@@ -51,5 +51,8 @@ namespace NewEra2.Const
         public const string DataClanDecisionYear = "ne2_clan_dec_yr";
         public const string DataClanAffairs = "ne2_clan_affairs";
         public const string DataClanOriginNote = "ne2_clan_origin_note";
+
+        // Plan 2.3 Individual Career compact persistence key (single key on Actor.data)
+        public const string DataUnitCareer = "ne2_career";
     }
 }

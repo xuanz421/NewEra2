@@ -4,6 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using NeoModLoader.api;
 using NewEra2.Books;
+using NewEra2.Careers;
 using NewEra2.CityResearch;
 using NewEra2.Civilization;
 using NewEra2.Clans;
@@ -35,6 +36,9 @@ namespace NewEra2
         public ClanAffairLibrary ClanAffairLibrary { get; private set; }
         public ClanAffairsManager ClanAffairsManager { get; private set; }
         public ClanAffairsSystem ClanAffairsSystem { get; private set; }
+        public CareerLifespanRules CareerLifespanRules { get; private set; }
+        public CareerLibrary CareerLibrary { get; private set; }
+        public CareerSystem CareerSystem { get; private set; }
         public Ne2YearlyDriver YearlyDriver { get; private set; }
 
         private float _civXpFactor = 1f;
@@ -44,6 +48,12 @@ namespace NewEra2
         {
             Ne2BookTypes.Init();
             ClanAffairsSystem.ApplyVanillaBaseline();
+
+            CareerLifespanRules = new CareerLifespanRules();
+            CareerLifespanRules.InitDefaults();
+            CareerLifespanRules.ApplyToVanillaActorAssets();
+            CareerLibrary = new CareerLibrary();
+            CareerLibrary.InitDefaults();
 
             CivNodeLibrary = new CivNodeLibrary { id = "ne2_civ_nodes" };
             CivNodeLibrary.Init();
@@ -66,10 +76,14 @@ namespace NewEra2
             KingdomAdminSystem.AttachClanSystem(ClanAffairsSystem);
             KingdomAdminSystem.OnCommonerChiefEligibleForEnnoblement += ClanAffairsSystem.HandleCommonerChiefEnnoblement;
 
+            CareerSystem = new CareerSystem(CareerLibrary, CareerLifespanRules, KingdomAdminManager);
+            SyncFromModConfig();
+
             InitializeCityResearch();
 
             YearlyDriver = new Ne2YearlyDriver();
             YearlyDriver.Register(CityTechnologySystem.PrepareCultureFeedback);
+            YearlyDriver.Register(CareerSystem.ProcessYear);
             YearlyDriver.Register(CivTreeSystem.ProcessYear);
             YearlyDriver.Register(ClanAffairsSystem.ProcessYear);
             YearlyDriver.Register(KingdomAdminSystem.ProcessYear);
@@ -84,6 +98,7 @@ namespace NewEra2
             Tests.KingdomAdminValidation.RunAll(KingdomDevLibrary);
             Tests.NodeLibraryValidation.RunAll(Nodes);
             Tests.ClanSystemValidation.RunAll(ClanAffairLibrary);
+            Tests.CareerSystemValidation.RunAll(CareerLibrary, CareerLifespanRules);
             Tests.Ne2AcceptanceProbe.RunIfRequested();
 #endif
 
@@ -145,12 +160,15 @@ namespace NewEra2
         internal void OnWorldStart()
         {
             ClanAffairsSystem.ApplyVanillaBaseline();
+            CareerLifespanRules?.ApplyToVanillaActorAssets();
+            SyncFromModConfig();
             CivTreeManager?.Clear();
             KingdomAdminManager?.Clear();
             KingdomInstitutions?.Clear();
             CityTechnologySystem?.Clear();
             CityBooks?.Clear();
             ClanAffairsManager?.Clear();
+            CareerSystem?.Clear();
             YearlyDriver?.Reset();
         }
 
@@ -162,6 +180,7 @@ namespace NewEra2
             CityTechnologySystem?.Clear();
             CityBooks?.Clear();
             ClanAffairsManager?.Clear();
+            CareerSystem?.Clear();
             YearlyDriver?.Reset();
         }
 
@@ -172,6 +191,33 @@ namespace NewEra2
         {
             _civXpFactor = civXpFactor > 0f ? civXpFactor : 1f;
             _divineGuidanceFactor = divineGuidanceFactor > 0f ? divineGuidanceFactor : 1f;
+        }
+
+        public void SetDisableImmortality(bool disableImmortality)
+        {
+            if (CareerSystem != null)
+                CareerSystem.DisableImmortality = disableImmortality;
+        }
+
+        public void SyncFromModConfig()
+        {
+            try
+            {
+                var cfg = GetConfig();
+                if (cfg == null) return;
+                var group = cfg["Default"];
+                if (group == null) return;
+                if (group.ContainsKey("NE2_CIV_XP_FACTOR"))
+                    _civXpFactor = group["NE2_CIV_XP_FACTOR"].FloatVal > 0f ? group["NE2_CIV_XP_FACTOR"].FloatVal : 1f;
+                if (group.ContainsKey("NE2_DIVINE_GUIDANCE"))
+                    _divineGuidanceFactor = group["NE2_DIVINE_GUIDANCE"].FloatVal > 0f ? group["NE2_DIVINE_GUIDANCE"].FloatVal : 1f;
+                if (group.ContainsKey("NE2_DISABLE_IMMORTALITY") && CareerSystem != null)
+                    CareerSystem.DisableImmortality = group["NE2_DISABLE_IMMORTALITY"].BoolVal;
+            }
+            catch
+            {
+                // Ignore when running outside NML config lifecycle
+            }
         }
     }
 }

@@ -88,6 +88,13 @@ namespace NewEra2.Tests
             OpenClanAffairsEn,
             CaptureClanAffairsEn,
             WaitClanAffairsEn,
+            CheckCareers,
+            OpenUnitCareerCz,
+            CaptureUnitCareerCz,
+            WaitUnitCareerCz,
+            OpenUnitCareerEn,
+            CaptureUnitCareerEn,
+            WaitUnitCareerEn,
             SaveWorld,
             WaitReload,
             VerifyReload,
@@ -151,6 +158,8 @@ namespace NewEra2.Tests
             _clanTabCzPath = Path.ChangeExtension(_reportPath, ".clan-tab-cz.png");
             _clanAffairsCzPath = Path.ChangeExtension(_reportPath, ".clan-affairs-cz.png");
             _clanAffairsEnPath = Path.ChangeExtension(_reportPath, ".clan-affairs-en.png");
+            _unitCareerCzPath = Path.ChangeExtension(_reportPath, ".unit-career-cz.png");
+            _unitCareerEnPath = Path.ChangeExtension(_reportPath, ".unit-career-en.png");
             _savePath = Path.ChangeExtension(_reportPath, ".save");
 
             _enabled = true;
@@ -238,7 +247,14 @@ namespace NewEra2.Tests
                     case Stage.WaitClanAffairsCz: StepWaitCapture(_clanAffairsCzPath, "ui/clan-affairs-cz", Stage.OpenClanAffairsEn); break;
                     case Stage.OpenClanAffairsEn: StepOpenClanAffairsWindow("en", Stage.CaptureClanAffairsEn); break;
                     case Stage.CaptureClanAffairsEn: StepCapture(_clanAffairsEnPath, Stage.WaitClanAffairsEn); break;
-                    case Stage.WaitClanAffairsEn: StepWaitCapture(_clanAffairsEnPath, "ui/clan-affairs-en", Stage.SaveWorld); break;
+                    case Stage.WaitClanAffairsEn: StepWaitCapture(_clanAffairsEnPath, "ui/clan-affairs-en", Stage.CheckCareers); break;
+                    case Stage.CheckCareers: StepCheckCareers(); break;
+                    case Stage.OpenUnitCareerCz: StepOpenUnitCareerWindow("cz", Stage.CaptureUnitCareerCz); break;
+                    case Stage.CaptureUnitCareerCz: StepCapture(_unitCareerCzPath, Stage.WaitUnitCareerCz); break;
+                    case Stage.WaitUnitCareerCz: StepWaitCapture(_unitCareerCzPath, "ui/unit-career-cz", Stage.OpenUnitCareerEn); break;
+                    case Stage.OpenUnitCareerEn: StepOpenUnitCareerWindow("en", Stage.CaptureUnitCareerEn); break;
+                    case Stage.CaptureUnitCareerEn: StepCapture(_unitCareerEnPath, Stage.WaitUnitCareerEn); break;
+                    case Stage.WaitUnitCareerEn: StepWaitCapture(_unitCareerEnPath, "ui/unit-career-en", Stage.SaveWorld); break;
                     case Stage.SaveWorld: StepSaveWorld(); break;
                     case Stage.WaitReload: StepWaitLoading(Stage.VerifyReload); break;
                     case Stage.VerifyReload: StepVerifyReload(); break;
@@ -651,6 +667,7 @@ namespace NewEra2.Tests
             RememberInstitutions();
             RememberNativeBooks();
             RememberClans();
+            RememberCareers();
             SaveManager.saveWorldToDirectory(_savePath, pCompress: false, pCheckFolder: false);
             bool saved = File.Exists(Path.Combine(_savePath, SaveManager.name_main_data_non_zip));
             Add(saved ? "PASS" : "FAIL", "persistence/save", "Saved world to " + _savePath);
@@ -702,6 +719,7 @@ namespace NewEra2.Tests
             VerifyInstitutionsReload();
             VerifyNativeBooksReload();
             VerifyClansReload();
+            VerifyCareersReload();
             WriteReportAndQuit();
         }
 
