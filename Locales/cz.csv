@@ -1,4 +1,4 @@
-﻿key,cz
+key,cz
 ne2_civ_tree_window,文明树
 ne2_kingdom_departments,王国管理系统
 ne2.tab.name,新纪元 2.0 · 文明树
@@ -73,8 +73,8 @@ ne2_civ_civ_organized_levy_name,常备军阵
 ne2_civ_civ_organized_levy_desc,由松散部族武装转向有编制的城邦兵役与战阵。
 ne2_civ_civ_core_silver_age_name,白银文明
 ne2_civ_civ_core_silver_age_desc,核心文明节点：解锁白银阶段王国发展前置，并揭示通往黄金文明的全部轮廓。
-ne2_civ_civ_crop_rotation_name,轮作肥田
-ne2_civ_civ_crop_rotation_desc,周期轮作维持地力，支撑大型帝国人口增长。
+ne2_civ_civ_crop_rotation_name,深耕轮作
+ne2_civ_civ_crop_rotation_desc,轮换休耕，并借助风力与水力加工收成。
 ne2_civ_civ_ocean_navigation_name,远洋星图
 ne2_civ_civ_ocean_navigation_desc,结合星象与海流测绘开辟远洋航线。
 ne2_civ_civ_blast_furnace_name,高炉鼓风
@@ -89,6 +89,220 @@ ne2_civ_civ_military_doctrine_name,兵法操典
 ne2_civ_civ_military_doctrine_desc,总结战役经验形成系统化的军事理论与训练操典。
 ne2_civ_civ_core_gold_age_name,黄金文明
 ne2_civ_civ_core_gold_age_desc,核心文明节点：解锁黄金阶段王国发展前置，标志古典文明迈向鼎盛。
+ne2_civ_civ_shelter_weaving_name,编茅搭棚
+ne2_civ_civ_shelter_weaving_desc,编束茅草枝叶搭设遮蔽风雨的简陋棚居。
+ne2_civ_civ_hearth_ash_floor_name,火塘夯地
+ne2_civ_civ_hearth_ash_floor_desc,居所中央围石蓄火，拍实地面防潮驱兽。
+ne2_civ_civ_timber_framing_name,伐木构架
+ne2_civ_civ_timber_framing_desc,将木料整治成柱梁，用榫接与绑扎撑起稳固屋架。
+ne2_civ_civ_campfire_lore_name,篝火口传
+ne2_civ_civ_campfire_lore_desc,围坐营火传述先祖迁徙与生存歌谣。
+ne2_civ_civ_totem_taboo_name,图腾禁约
+ne2_civ_civ_totem_taboo_desc,奉立部族徽记与互不侵夺的朴素禁约。
+ne2_civ_civ_kinship_council_name,氏族议事
+ne2_civ_civ_kinship_council_desc,族中长老议定公共事务与聚落秩序。
+ne2_civ_civ_palisade_ditch_name,木栅环壕
+ne2_civ_civ_palisade_ditch_desc,沿聚落外缘掘沟树栅，划定定居村落防卫边界。
+ne2_civ_civ_core_timber_hearth_name,木构聚落
+ne2_civ_civ_core_timber_hearth_desc,木屋与公共场地逐渐连成常住聚落。
+ne2_civ_civ_flint_knapping_name,砾石打制
+ne2_civ_civ_flint_knapping_desc,敲击燧石与硬岩剥离锋利石片制刃。
+ne2_civ_civ_polished_stone_name,磨石穿孔
+ne2_civ_civ_polished_stone_desc,以砂石砥砺石斧石锛并钻孔绑柄。
+ne2_civ_civ_stone_dressing_name,选石开料
+ne2_civ_civ_stone_dressing_desc,掌握露头石料楔裂与整形。
+ne2_civ_civ_kiln_pottery_name,捏土烧陶
+ne2_civ_civ_kiln_pottery_desc,淘洗黏土塑坯入窑，掌握封泥控火经验。
+ne2_civ_civ_charcoal_kiln_name,闷炭蓄温
+ne2_civ_civ_charcoal_kiln_desc,伐薪覆土闷烧木炭，获得高于薪柴的稳定炉温。
+ne2_civ_civ_malachite_smelt_name,孔雀石熔炼
+ne2_civ_civ_malachite_smelt_desc,以木炭烈火从绿铜矿石中还原红铜液。
+ne2_civ_civ_core_stone_copper_name,采石炼铜
+ne2_civ_civ_core_stone_copper_desc,石料从采场运来，红铜从炉中炼出，百工开始使用新的材料。
+ne2_civ_civ_wild_foraging_name,采摘围猎
+ne2_civ_civ_wild_foraging_desc,顺应寒暑物候采敛野谷并结队围猎。
+ne2_civ_civ_seed_keeping_name,辨谷留种
+ne2_civ_civ_seed_keeping_desc,甄别耐储饱满禾穗留作来春良种。
+ne2_civ_civ_slash_burn_fields_name,辟土垦殖
+ne2_civ_civ_slash_burn_fields_desc,清理林莽，整平田土，扩大谷物种植地。
+ne2_civ_civ_spring_clearing_name,澄泉涤饮
+ne2_civ_civ_spring_clearing_desc,疏浚聚落旁山泉浅泽，分设饮水与浣洗水口。
+ne2_civ_civ_ditch_wells_name,凿井引渠
+ne2_civ_civ_ditch_wells_desc,聚落引水润田并凿井汲取净水。
+ne2_civ_civ_earthen_cellar_name,陶瓮窖藏
+ne2_civ_civ_earthen_cellar_desc,掘筑干燥地窖并以陶瓮封存余粮度过荒冬。
+ne2_civ_civ_core_farming_water_name,引水农耕
+ne2_civ_civ_core_farming_water_desc,饮水与灌溉日渐稳定，农耕聚落得以扎根。
+ne2_civ_civ_shoal_fishing_name,浅滩涉渔
+ne2_civ_civ_shoal_fishing_desc,摸索潮汐鱼汛，持叉编篓在浅滩捕捞鱼贝。
+ne2_civ_civ_reed_cordage_name,搓绳编筏
+ne2_civ_civ_reed_cordage_desc,沤麻搓绳捆扎浮木芦苇，试渡近岸风浪。
+ne2_civ_civ_dugout_canoes_name,刳木造舟
+ne2_civ_civ_dugout_canoes_desc,掏空整段树干制成独木舟，让渔人载具入水。
+ne2_civ_civ_core_coastal_craft_name,舟楫渔港
+ne2_civ_civ_core_coastal_craft_desc,避风泊地逐渐发展为近海渔村与舟船停靠处。
+ne2_civ_civ_tin_alloying_name,锡铜配比
+ne2_civ_civ_tin_alloying_desc,摸索红铜与锡铅合炼比例，兼顾熔流与刃口刚性。
+ne2_civ_civ_clay_molds_name,澄泥制范
+ne2_civ_civ_clay_molds_desc,淘澄细泥阴干焙烧内外陶范，精准预留浇口。
+ne2_civ_civ_piece_mold_cast_name,合范铸造
+ne2_civ_civ_piece_mold_cast_desc,掌握复合陶范浇铸成器。
+ne2_civ_civ_war_drums_banners_name,金鼓旌旗
+ne2_civ_civ_war_drums_banners_desc,以旗帜辨识部伍方位，借鼓角声号统一进退节律。
+ne2_civ_civ_shield_ranks_name,执盾列阵
+ne2_civ_civ_shield_ranks_desc,持盾士兵操练协同进退，使队列在交战时保持严整。
+ne2_civ_civ_arsenal_tally_name,武库敛藏
+ne2_civ_civ_arsenal_tally_desc,将铸成戈矛甲盾收归公室武库，战时按籍授甲。
+ne2_civ_civ_core_bronze_arms_name,青铜军备
+ne2_civ_civ_core_bronze_arms_desc,青铜铸造、武库与列阵操练逐渐汇成有组织的军备。
+ne2_civ_civ_spoken_lexicon_name,成系语汇
+ne2_civ_civ_spoken_lexicon_desc,形成结构清晰的口语词法。
+ne2_civ_civ_tally_knots_name,结绳契刻
+ne2_civ_civ_tally_knots_desc,以绳结大小与木骨刻齿记认谷畜数目及期约。
+ne2_civ_civ_oracle_pictographs_name,象形贞卜
+ne2_civ_civ_oracle_pictographs_desc,将日月山川与占卜辞命摹画为定型象形字样。
+ne2_civ_civ_written_script_name,书契文字
+ne2_civ_civ_written_script_desc,形成可成篇传抄的书面文字。
+ne2_civ_civ_guest_gift_etiquette_name,宾礼贽见
+ne2_civ_civ_guest_gift_etiquette_desc,邻邑往来执玉帛皮币相见，确立通好修睦的宾客仪节。
+ne2_civ_civ_ancestral_rites_name,祭礼盟誓
+ne2_civ_civ_ancestral_rites_desc,确立宗庙祭仪与盟誓信约。
+ne2_civ_civ_core_script_rites_name,书契礼约
+ne2_civ_civ_core_script_rites_desc,以成文书契保存约定，以共同礼俗维系盟誓。
+ne2_civ_civ_plumb_leveling_name,水准绳墨
+ne2_civ_civ_plumb_leveling_desc,引水取平、弹墨定线，校正大型营建基址方正。
+ne2_civ_civ_rammed_earth_name,版筑夯垣
+ne2_civ_civ_rammed_earth_desc,夹版填土层层夯筑高台与城垣。
+ne2_civ_civ_brick_tile_kiln_name,砖瓦窑作
+ne2_civ_civ_brick_tile_kiln_desc,规模化烧制青砖陶瓦并砌筑防火承重墙体。
+ne2_civ_civ_shell_bullion_barter_name,贝币质剂
+ne2_civ_civ_shell_bullion_barter_desc,以海贝铜块充当交换媒介，立券约互通百工余缺。
+ne2_civ_civ_weights_market_name,度量互市
+ne2_civ_civ_weights_market_desc,统一斗斛权衡，形成城中固定市肆秩序。
+ne2_civ_civ_drainage_culverts_name,陶管暗渠
+ne2_civ_civ_drainage_culverts_desc,在街巷下铺设陶管石沟排走积潦污水，支撑稠密城居。
+ne2_civ_civ_core_walled_polis_name,砖石城邑
+ne2_civ_civ_core_walled_polis_desc,城郭与固定坊市使更稠密的城邑得以成形。
+ne2_civ_civ_caulked_planks_name,捻缝船板
+ne2_civ_civ_caulked_planks_desc,以麻丝桐油捻塞船板拼缝，抵御外海波涛渗漏。
+ne2_civ_civ_keel_shipwright_name,龙骨船身
+ne2_civ_civ_keel_shipwright_desc,确立贯穿首尾的龙骨肋材结构以造海船。
+ne2_civ_civ_monsoon_tides_name,候风辨潮
+ne2_civ_civ_monsoon_tides_desc,记认沿岸礁屿水文与季风涨落，开辟稳妥海道。
+ne2_civ_civ_wind_rigging_name,张帆远航
+ne2_civ_civ_wind_rigging_desc,驾驭多桅风帆往来远海商港。
+ne2_civ_civ_core_ocean_trade_name,风帆海贸
+ne2_civ_civ_core_ocean_trade_desc,龙骨船与风帆串联各处商港，海路成为交换货物的通途。
+ne2_civ_civ_deep_veins_name,矿脉勘辨
+ne2_civ_civ_deep_veins_desc,依循山石植物表征探寻深处富铁矿与银铅伴生脉。
+ne2_civ_civ_timbered_shafts_name,竖井支护
+ne2_civ_civ_timbered_shafts_desc,架设木框支护深井巷道并引风排渗，深入岩腹采矿。
+ne2_civ_civ_bloomery_iron_name,块炼还原
+ne2_civ_civ_bloomery_iron_desc,在竖式块炼炉中以木炭还原海绵铁块。
+ne2_civ_civ_quench_forging_name,锻打渗碳
+ne2_civ_civ_quench_forging_desc,反复折叠锻打排渣淬硬。
+ne2_civ_civ_core_iron_forging_name,熟铁矿冶
+ne2_civ_civ_core_iron_forging_desc,深井矿冶与块炼熟铁逐渐形成稳定工序。
+ne2_civ_civ_gnomon_solstice_name,圭表测影
+ne2_civ_civ_gnomon_solstice_desc,立表测度日中晷影长短，测定冬夏二至与岁实。
+ne2_civ_civ_solar_calendar_name,观象授时
+ne2_civ_civ_solar_calendar_desc,颁行四时节气历象指导春耕秋敛。
+ne2_civ_civ_green_manure_mulch_name,沤肥培土
+ne2_civ_civ_green_manure_mulch_desc,收集草木灰粪沤熟还田，改良熟土肥力与保水度。
+ne2_civ_civ_materia_medica_name,百草辨证
+ne2_civ_civ_materia_medica_desc,尝辨草木金石寒热药性，汇录汤散膏丹医案。
+ne2_civ_civ_pulse_acupuncture_name,脉诊针石
+ne2_civ_civ_pulse_acupuncture_desc,切脉察色辨识表里病机，辅以砭石汤熨救治沉疴。
+ne2_civ_civ_epidemic_wards_name,辟疫医方
+ne2_civ_civ_epidemic_wards_desc,建立疫病隔离与洁净医护常规。
+ne2_civ_civ_core_agronomy_med_name,农政医理
+ne2_civ_civ_core_agronomy_med_desc,历算农政与本草医方形成可以传授的学问。
+ne2_civ_civ_scroll_binding_name,简帛装帧
+ne2_civ_civ_scroll_binding_desc,杀青编简、裁帛成卷，使长篇著述得以稳固庋藏。
+ne2_civ_civ_ink_pulp_making_name,松烟楮纸
+ne2_civ_civ_ink_pulp_making_desc,烧烟制墨、沤皮抄纸，显著降低书契传抄工本。
+ne2_civ_civ_private_tutoring_name,乡塾讲学
+ne2_civ_civ_private_tutoring_desc,典籍由官府走向民间书塾传习。
+ne2_civ_civ_annals_compilation_name,史志编年
+ne2_civ_civ_annals_compilation_desc,设史官按年编录国史、谱系与山川方志。
+ne2_civ_civ_core_scholarship_name,典籍格致
+ne2_civ_civ_core_scholarship_desc,典籍逐渐有了稳定馆藏，书塾成为求知与传习之地。
+ne2_civ_civ_seal_tallies_name,符节官印
+ne2_civ_civ_seal_tallies_desc,铸造官署印信与虎符竹节，杜绝政令征发伪冒。
+ne2_civ_civ_census_registers_name,黄籍计帐
+ne2_civ_civ_census_registers_desc,逐户编造丁口田亩清册，作为国家征课与授田凭据。
+ne2_civ_civ_codified_statutes_name,成文律典
+ne2_civ_civ_codified_statutes_desc,颁布公开成文法典以定刑名权责。
+ne2_civ_civ_border_translators_name,象胥译语
+ne2_civ_civ_border_translators_desc,设通译官习辨四方殊言异俗，沟通远近邦国文书。
+ne2_civ_civ_envoy_protocol_name,行人邦交
+ne2_civ_civ_envoy_protocol_desc,确立使节持节出使与属城怀柔仪制。
+ne2_civ_civ_core_bureaucracy_name,律令郡县
+ne2_civ_civ_core_bureaucracy_desc,郡县以名籍与成文律令行事，官署依统一规制治民。
+ne2_civ_civ_camp_logistics_name,营垒辎重
+ne2_civ_civ_camp_logistics_desc,规范行军结营、粮秣车运与前哨斥候警戒。
+ne2_civ_civ_beacon_relays_name,烽燧传警
+ne2_civ_civ_beacon_relays_desc,沿要隘高地布设烟墩烽台，昼举烟、夜举火瞬息传警。
+ne2_civ_civ_tactical_treatises_name,兵阴阳略
+ne2_civ_civ_tactical_treatises_desc,将战阵经验升华为用兵操典。
+ne2_civ_civ_masonry_bastions_name,石垣谯楼
+ne2_civ_civ_masonry_bastions_desc,修筑包砖石垣与高耸敌台瞭望工事。
+ne2_civ_civ_core_fort_warfare_name,兵学筑垒
+ne2_civ_civ_core_fort_warfare_desc,守城工事与兵学操典逐渐发展为成套的防务经验。
+ne2_civ_civ_sea_charts_name,海图针路
+ne2_civ_civ_sea_charts_desc,绘制远洋岛礁水深图谱并标定航向针路。
+ne2_civ_civ_star_compass_name,牵星定航
+ne2_civ_civ_star_compass_desc,远海舟师观星校针，在望不见陆地时依旧能够定航。
+ne2_civ_civ_blast_bellows_name,高炉鼓风
+ne2_civ_civ_blast_bellows_desc,架设水排皮囊连续强力鼓风，突破生铁熔融炉温。
+ne2_civ_civ_geared_machinery_name,轮轴机巧
+ne2_civ_civ_geared_machinery_desc,掌握齿轮连杆与滑轮传动。
+ne2_civ_civ_standardized_molds_name,考工物勒
+ne2_civ_civ_standardized_molds_desc,勒刻工师名款并统一构件公差，实现器械精造。
+ne2_civ_civ_cofusion_quenching_name,灌钢淬火
+ne2_civ_civ_cofusion_quenching_desc,以生熟铁合炼均匀控碳，油水双淬炼就精钢。
+ne2_civ_civ_core_steel_craft_name,百炼精钢
+ne2_civ_civ_core_steel_craft_desc,炉温控制与精细炼制相互配合，铸就更可靠的钢材。
+ne2_civ_civ_armillary_optics_name,浑仪推步
+ne2_civ_civ_armillary_optics_desc,铸造铜仪测算日月交食与几何数理，穷究天地度数。
+ne2_civ_civ_natural_philosophy_name,格物穷理
+ne2_civ_civ_natural_philosophy_desc,考辨万物性理与医药格致。
+ne2_civ_civ_canon_collation_name,校雠目录
+ne2_civ_civ_canon_collation_desc,汇聚天下藏书比勘讹误，创立部类目录使学脉井然。
+ne2_civ_civ_hundred_schools_name,百家争鸣
+ne2_civ_civ_hundred_schools_desc,诸学并立辩难。
+ne2_civ_civ_core_grand_canon_name,盛世学统
+ne2_civ_civ_core_grand_canon_desc,历代典籍汇聚成部，诸家论说在校录与传习中延续。
+ne2_civ_civ_imperial_highways_name,驰道邮传
+ne2_civ_civ_imperial_highways_desc,修筑辐射四境的干道驿站，使政令奏报朝发夕至。
+ne2_civ_civ_provincial_prefects_name,郡国考绩
+ne2_civ_civ_provincial_prefects_desc,建立中枢对郡县官署的岁考与统筹调度。
+ne2_civ_civ_tributary_ceremonial_name,万邦朝仪
+ne2_civ_civ_tributary_ceremonial_desc,制定远近邦国聘问盟会与都会礼宾宏制。
+ne2_civ_civ_grand_arsenal_supply_name,武库漕运
+ne2_civ_civ_grand_arsenal_supply_desc,贯通水陆粮道与国家武库调拨，支撑远征军需。
+ne2_civ_civ_grand_strategy_name,庙算兵韬
+ne2_civ_civ_grand_strategy_desc,融汇国力筹策与征伐方略。
+ne2_civ_civ_core_imperium_name,帝国都会
+ne2_civ_civ_core_imperium_desc,都会中枢统筹各地郡县与官署，协调礼制、政务与军备。
+ne2_civ_civ_spec_divine_forge_name,神铸百炼
+ne2_civ_civ_spec_divine_forge_desc,锻匠世代传习火候、配料与锤炼之法。
+ne2_civ_civ_spec_runic_enchant_name,秘银铭纹
+ne2_civ_civ_spec_runic_enchant_desc,工匠在稀有金属表面刻下细密纹样，传承铭纹工艺。
+ne2_civ_civ_spec_arcane_staves_name,秘器灵杖
+ne2_civ_civ_spec_arcane_staves_desc,学者保存制杖技艺，使秘器的制作与使用得以传承。
+ne2_civ_civ_spec_wondrous_mech_name,奇械天工
+ne2_civ_civ_spec_wondrous_mech_desc,百工改良轮轴、齿轮与连杆，用机巧承担繁重工程。
+ne2_civ_civ_spec_lineage_canon_name,万世学脉
+ne2_civ_civ_spec_lineage_canon_desc,士人校书授徒，使数代积累的典籍与学说流传下去。
+ne2_civ_civ_spec_iron_legion_name,铁血军魂
+ne2_civ_civ_spec_iron_legion_desc,军伍经年训练，在远行与战阵中仍能保持严整纪律。
+ne2_civ_civ_spec_bastion_guard_name,金汤筑垒
+ne2_civ_civ_spec_bastion_guard_desc,守城者积累营垒、城防与驻守经验，使重镇更易坚守。
+ne2_civ_civ_spec_hegemony_name,四海霸权
+ne2_civ_civ_spec_hegemony_desc,强盛的王都统筹远近郡县，也以礼仪和使节往来列国。
+ne2_civ_civ_spec_prosperity_name,生生丰饶
+ne2_civ_civ_spec_prosperity_desc,田作与渔获支持稠密聚居，各处民生渐趋丰足。
 ne2.ui.vacant,空缺
 ne2.ui.vacant_fallback,空缺
 ne2.ui.yes,是
@@ -233,30 +447,30 @@ ne2_kdev_tag_ideology,思想
 ne2_kdev_tag_knowledge,知识
 ne2_kdev_tag_inheritance,传承
 ne2_kdev_tag_smelting,冶炼
-ne2_kdev_tag_mining,采矿
+ne2_kdev_tag_mining,矿业
 ne2_kdev_tag_craft,工艺
 ne2_kdev_tag_blueprint,图纸
-ne2_kdev_tag_administration,行政
+ne2_kdev_tag_administration,治政
 ne2_kdev_tag_diplomacy,外交
-ne2_kdev_tag_military,军事
+ne2_kdev_tag_military,军武
 ne2_kdev_tag_war,战争
 ne2_kdev_tag_lifestyle,民生
 ne2_kdev_tag_culture,文化
 ne2_kdev_tag_settlement,聚落
-ne2_kdev_tag_agriculture,农业
+ne2_kdev_tag_agriculture,农耕
 ne2_kdev_tag_construction,营造
 ne2_kdev_tag_engineering,工程
-ne2_kdev_path_housing,居所路径
-ne2_kdev_path_agriculture,农业路径
-ne2_kdev_path_fishing,渔业路径
-ne2_kdev_path_mining,采矿路径
-ne2_kdev_path_metallurgy,冶炼路径
-ne2_kdev_path_civic,市政路径
-ne2_kdev_path_military,军事路径
-ne2_kdev_path_roads,道路路径
-ne2_kdev_path_knowledge,知识路径
-ne2_kdev_path_culture,文化路径
-ne2_kdev_path_ruling,治国路径
+ne2_kdev_path_housing,居所途径
+ne2_kdev_path_agriculture,农耕途径
+ne2_kdev_path_fishing,渔业途径
+ne2_kdev_path_mining,矿业途径
+ne2_kdev_path_metallurgy,铸造途径
+ne2_kdev_path_civic,市政途径
+ne2_kdev_path_military,军武途径
+ne2_kdev_path_roads,道路途径
+ne2_kdev_path_knowledge,知识途径
+ne2_kdev_path_culture,礼俗途径
+ne2_kdev_path_ruling,治道途径
 ne2_kdev_path_biology,民生医养路径
 ne2_kdev_path_academy_mastery,学院专精
 ne2_kdev_path_blacksmith_mastery,锻造专精
@@ -298,8 +512,7 @@ ne2_tech_tech_field_tools_name,农具
 ne2_tech_tech_metal_tools_name,金属工具
 ne2_tech_tech_ore_processing_name,矿石加工
 ne2_kdev_dev_academy_system_name,格致学制
-ne2_kdev_dev_academy_system_desc,人口达标的城市可以同时研究两项科技。
-
+ne2_kdev_dev_academy_system_desc,国民智力 +1；开放算学书与兵书著述；解锁首都科学院与城市第 2 科研槽资格。
 ne2.clan.tab_name,氏族事务
 ne2.clan.tab_desc,查看该氏族的据点资财、私塾培养、规模扩容与门第影响力。
 ne2.clan.window_title,氏族事务
@@ -350,14 +563,12 @@ ne2.clan.focus.diplomacy_desc,私塾二阶解锁：着重培养子弟外交折�
 ne2.clan.focus.martial,兵略武备
 ne2.clan.focus.short_martial,兵略武备
 ne2.clan.focus.martial_desc,私塾二阶解锁：着重培养子弟兵略统御之才。
-
 ne2.ui.mode_locked,神意锁定 · 再点交还
 ne2.kingdom.mode_king_auto,国王自主
 ne2.clan.mode_chief_auto,族长自主
 ne2.clan.state_ai_paused,族长省资
 ne2.clan.btn_priority_auto,族长重心
 ne2.clan.btn_priority_locked,★ 锁定扩建
-
 NE2_DISABLE_IMMORTALITY,禁用角色与氏族长生特质
 NE2_DISABLE_IMMORTALITY Description,启用后阻止智慧单位获取长生特质并在年度结算中移除现有长生效果。
 ne2.career.tab_name,个体职业
@@ -393,3 +604,622 @@ ne2.career.official,执政官
 ne2.career.official_desc,治理城邦统筹政务并磨砺管理与折冲之才。
 ne2.career.scholar,学者
 ne2.career.scholar_desc,著书立说钻研格物并精进智力与文化底蕴。
+ne2_tag_agriculture,农耕
+ne2_tag_maritime,航海
+ne2_kdev_tag_maritime,航海
+ne2_tag_mining,矿业
+ne2_tag_smelting,冶炼
+ne2_tag_craft,工艺
+ne2_tag_construction,营造
+ne2_tag_engineering,工程
+ne2_tag_settlement,聚落
+ne2_tag_hygiene,医卫
+ne2_kdev_tag_hygiene,医卫
+ne2_tag_knowledge,知识
+ne2_tag_inheritance,传承
+ne2_tag_culture,文化
+ne2_tag_administration,治政
+ne2_tag_diplomacy,外交
+ne2_tag_military,军武
+ne2_tag_war,战争
+ne2_tag_lifestyle,民生
+ne2.ui.row_era,文化时代
+ne2.ui.row_top_tags,主导标签乘区
+ne2.ui.spec_gate_era,时代门槛：{0} / {1}
+ne2.ui.spec_gate_tags,标签乘区：+{0}% / +{1}%（主标签 +{2}% / +{3}%）
+ne2.ui.spec_gate_cost,动态经验需求：{0}
+ne2.era.level_0,草创未晋
+ne2.era.level_1,第一纪元
+ne2.era.level_2,第二纪元
+ne2.era.level_3,第三纪元
+ne2.era.level_4,第四纪元
+ne2.era_title.agriculture.1,丰稔纪元
+ne2.era_title.agriculture.2,沃野纪元
+ne2.era_title.agriculture.3,嘉禾纪元
+ne2.era_title.maritime.1,扬帆纪元
+ne2.era_title.maritime.2,沧海纪元
+ne2.era_title.maritime.3,远洋纪元
+ne2.era_title.mining.1,开矿纪元
+ne2.era_title.mining.2,金石纪元
+ne2.era_title.mining.3,岩脉纪元
+ne2.era_title.smelting.1,洪炉纪元
+ne2.era_title.smelting.2,百炼纪元
+ne2.era_title.smelting.3,熔金纪元
+ne2.era_title.craft.1,百工纪元
+ne2.era_title.craft.2,巧作纪元
+ne2.era_title.craft.3,考工纪元
+ne2.era_title.construction.1,大兴土木纪元
+ne2.era_title.construction.2,广厦纪元
+ne2.era_title.construction.3,筑城纪元
+ne2.era_title.engineering.1,机巧纪元
+ne2.era_title.engineering.2,天工纪元
+ne2.era_title.engineering.3,轮轴纪元
+ne2.era_title.settlement.1,城邦纪元
+ne2.era_title.settlement.2,都会纪元
+ne2.era_title.settlement.3,聚邑纪元
+ne2.era_title.hygiene.1,本草纪元
+ne2.era_title.hygiene.2,济世纪元
+ne2.era_title.hygiene.3,康宁纪元
+ne2.era_title.knowledge.1,格致纪元
+ne2.era_title.knowledge.2,启智纪元
+ne2.era_title.knowledge.3,博学纪元
+ne2.era_title.inheritance.1,典籍纪元
+ne2.era_title.inheritance.2,学脉纪元
+ne2.era_title.inheritance.3,金匮纪元
+ne2.era_title.culture.1,礼乐纪元
+ne2.era_title.culture.2,人文纪元
+ne2.era_title.culture.3,雅颂纪元
+ne2.era_title.administration.1,律令纪元
+ne2.era_title.administration.2,郡县纪元
+ne2.era_title.administration.3,明政纪元
+ne2.era_title.diplomacy.1,邦交纪元
+ne2.era_title.diplomacy.2,盟会纪元
+ne2.era_title.diplomacy.3,怀远纪元
+ne2.era_title.military.1,讲武纪元
+ne2.era_title.military.2,锐士纪元
+ne2.era_title.military.3,兵韬纪元
+ne2.era_title.war.1,征伐纪元
+ne2.era_title.war.2,铁血纪元
+ne2.era_title.war.3,烽火纪元
+ne2.era_title.lifestyle.1,安居纪元
+ne2.era_title.lifestyle.2,熙和纪元
+ne2.era_title.lifestyle.3,阜盛纪元
+ne2.era_title.dual.iron_blood.1,铁血洪炉纪元
+ne2.era_title.dual.iron_blood.2,兵冶盛世
+ne2.era_title.dual.forge_craft.1,神铸百工纪元
+ne2.era_title.dual.forge_craft.2,巧冶盛世
+ne2.era_title.dual.deep_furnace.1,深矿烈炉纪元
+ne2.era_title.dual.deep_furnace.2,矿冶大兴纪元
+ne2.era_title.dual.grand_canon.1,盛世学统纪元
+ne2.era_title.dual.grand_canon.2,百代文脉纪元
+ne2.era_title.dual.sage_rites.1,礼学昌明纪元
+ne2.era_title.dual.sage_rites.2,文教大兴纪元
+ne2.era_title.dual.fertile_herb.1,农医济世纪元
+ne2.era_title.dual.fertile_herb.2,生养丰稔纪元
+ne2.era_title.dual.plenty_hearth.1,沃野安居纪元
+ne2.era_title.dual.plenty_hearth.2,丰邑盛世
+ne2.era_title.dual.wind_trade.1,海贸通商纪元
+ne2.era_title.dual.wind_trade.2,万帆聘问纪元
+ne2.era_title.dual.keel_compass.1,龙骨星航纪元
+ne2.era_title.dual.keel_compass.2,远航巧造纪元
+ne2.era_title.dual.walled_polis.1,砖石城邑纪元
+ne2.era_title.dual.walled_polis.2,城郭兴盛纪元
+ne2.era_title.dual.grand_works.1,巨构天工纪元
+ne2.era_title.dual.grand_works.2,营造巧械纪元
+ne2.era_title.dual.imperial_order.1,王道律令纪元
+ne2.era_title.dual.imperial_order.2,万邦朝仪纪元
+ne2.era_title.dual.prefect_realm.1,郡国大治纪元
+ne2.era_title.dual.prefect_realm.2,都会明政纪元
+ne2.era_title.dual.marshal_banners.1,旌旗征伐纪元
+ne2.era_title.dual.marshal_banners.2,铁骑扬威纪元
+ne2.era_title.dual.stone_bastion.1,金汤筑垒纪元
+ne2.era_title.dual.stone_bastion.2,坚城守御纪元
+ne2.era_title.balanced.1,启明纪元
+ne2.era_title.balanced.2,兴盛纪元
+ne2.era_title.balanced.3,鼎盛纪元
+ne2.era_title.balanced.4,黄金盛世
+ne2_kdev_path_hygiene,医卫途径
+ne2_kdev_path_mastery_forge,神铸专精
+ne2_kdev_path_mastery_enchant,铭纹专精
+ne2_kdev_path_mastery_arcane,秘法专精
+ne2_kdev_path_mastery_machinery,奇械专精
+ne2_kdev_path_mastery_academy,学统专精
+ne2_kdev_path_mastery_legion,军团专精
+ne2_kdev_path_mastery_bastion,御守专精
+ne2_kdev_path_mastery_hegemony,霸权专精
+ne2_kdev_path_mastery_prosperity,丰饶专精
+ne2_kdev_dev_tent_plan_name,帐篷图纸
+ne2_kdev_dev_tent_plan_desc,[图纸] 所属城市可搭建遮风避雨的帐篷。
+ne2_kdev_dev_house_1_plan_name,一级房屋图纸
+ne2_kdev_dev_house_1_plan_desc,[图纸] 所属城市可研发一级木屋建造与帐篷升级。
+ne2_kdev_dev_house_2_plan_name,二级房屋图纸
+ne2_kdev_dev_house_2_plan_desc,[图纸] 所属城市可研发二级梁架民居升级。
+ne2_kdev_dev_house_3_plan_name,三级房屋图纸
+ne2_kdev_dev_house_3_plan_desc,[图纸] 所属城市可研发三级防火石屋升级。
+ne2_kdev_dev_house_4_plan_name,四级房屋图纸
+ne2_kdev_dev_house_4_plan_desc,[图纸] 所属城市可研发四级青砖瓦舍升级。
+ne2_kdev_dev_dense_quarters_name,街坊规划
+ne2_kdev_dev_dense_quarters_desc,优化城中街巷布局，所属城市每区块额外提升房屋容量上限。
+ne2_kdev_dev_house_5_plan_name,五级房屋图纸
+ne2_kdev_dev_house_5_plan_desc,[图纸] 所属城市可研发五级广厦宅邸升级。
+ne2_kdev_dev_house_6_plan_name,六级房屋图纸
+ne2_kdev_dev_house_6_plan_desc,[图纸] 所属城市可研发六级金石华厦升级。
+ne2_kdev_dev_camp_well_plan_name,营火与水井图纸
+ne2_kdev_dev_camp_well_plan_desc,[图纸] 所属城市可搭建营火与开凿水井。
+ne2_kdev_dev_hall_1_plan_name,一级市政厅图纸
+ne2_kdev_dev_hall_1_plan_desc,[图纸] 所属城市可研发一级市政厅建造。
+ne2_kdev_dev_statue_plan_name,雕像图纸
+ne2_kdev_dev_statue_plan_desc,[图纸] 所属城市可研发先贤雕像建造。
+ne2_kdev_dev_hall_2_plan_name,二级市政厅图纸
+ne2_kdev_dev_hall_2_plan_desc,[图纸] 所属城市可研发二级市政厅升级。
+ne2_kdev_dev_market_plan_name,市场图纸
+ne2_kdev_dev_market_plan_desc,[图纸] 所属城市可研发市场建造。
+ne2_kdev_dev_temple_plan_name,神庙图纸
+ne2_kdev_dev_temple_plan_desc,[图纸] 所属城市可研发神庙建造。
+ne2_kdev_dev_public_works_name,官办营造
+ne2_kdev_dev_public_works_desc,规范全国营造工序，国民每次施工额外增加 1 点建造进度。
+ne2_kdev_dev_hall_3_plan_name,三级市政厅图纸
+ne2_kdev_dev_hall_3_plan_desc,[图纸] 所属城市可研发三级市政厅升级。
+ne2_kdev_dev_farmland_plan_name,农田开垦图纸
+ne2_kdev_dev_farmland_plan_desc,[图纸] 所属城市可建造基础风车并开辟农田。
+ne2_kdev_dev_seed_selection_name,选种垦殖
+ne2_kdev_dev_seed_selection_desc,国民收获小麦时，有 5% 概率额外获得 1 份小麦。
+ne2_kdev_dev_grain_tallies_name,仓谷记数
+ne2_kdev_dev_grain_tallies_desc,国民管理 +1；所属城市可研发分仓储粮。
+ne2_kdev_dev_windmill_2_plan_name,改良风车图纸
+ne2_kdev_dev_windmill_2_plan_desc,[图纸] 所属城市可研发升级风车；升级风车田地收获小麦时额外 10% 概率多得 1 份。
+ne2_kdev_dev_ever_normal_granary_name,常平仓制
+ne2_kdev_dev_ever_normal_granary_desc,统筹粮秣储备，提升农田采收转化效率并缓和灾年饥荒。
+ne2_kdev_dev_fishing_craft_name,近岸捕鱼
+ne2_kdev_dev_fishing_craft_desc,掌握近岸捕鱼技艺。
+ne2_kdev_dev_port_1_plan_name,初级渔港图纸
+ne2_kdev_dev_port_1_plan_desc,[图纸] 所属沿海城市可研发捕鱼港口建造。
+ne2_kdev_dev_fishing_nets_name,编网技艺
+ne2_kdev_dev_fishing_nets_desc,国民成功捕鱼时，有 5% 概率额外获得 1 条鱼。
+ne2_kdev_dev_harbor_charter_name,船坞港务
+ne2_kdev_dev_harbor_charter_desc,规范港口船坞修造，为大型商贸港口奠基。
+ne2_kdev_dev_port_2_plan_name,商贸港口图纸
+ne2_kdev_dev_port_2_plan_desc,[图纸] 所属沿海城市可研发高级港口升级，建造贸易船与运输船。
+ne2_kdev_dev_quarrying_name,采石技艺
+ne2_kdev_dev_quarrying_desc,掌握石料开采与整修，为矿井、雕像与石器营造奠基。
+ne2_kdev_dev_mine_plan_name,矿井图纸
+ne2_kdev_dev_mine_plan_desc,[图纸] 所属城市可研发矿井建造。
+ne2_kdev_dev_copper_picks_name,铜制采掘具
+ne2_kdev_dev_copper_picks_desc,矿井生成矿物时，有 5% 概率额外生成一处矿物。
+ne2_kdev_dev_bronze_picks_name,青铜采掘具
+ne2_kdev_dev_bronze_picks_desc,矿井额外生成矿物的概率提高至 8%。
+ne2_kdev_dev_iron_survey_name,富矿勘采
+ne2_kdev_dev_iron_survey_desc,国民成功采收金属矿物时，额外获得 1 份普通金属。
+ne2_kdev_dev_ore_grading_name,矿石辨品
+ne2_kdev_dev_ore_grading_desc,采收普通金属矿时有 5% 概率多得 1 份；所属城市可研发矿石拣场。
+ne2_kdev_dev_iron_picks_name,黑铁采掘具
+ne2_kdev_dev_iron_picks_desc,矿井额外生成矿物的概率提高至 12%。
+ne2_kdev_dev_steel_picks_name,钢铁采掘具
+ne2_kdev_dev_steel_picks_desc,矿井额外生成矿物的概率提高至 15%。
+ne2_kdev_dev_wood_wpn_plan_name,木材武器图纸
+ne2_kdev_dev_wood_wpn_plan_desc,[图纸] 所属城市可制作木材武器。
+ne2_kdev_dev_hide_bone_plan_name,皮骨制具图纸
+ne2_kdev_dev_hide_bone_plan_desc,[图纸] 所属城市可制作皮质护甲与骨制戒指、护符。
+ne2_kdev_dev_stone_wpn_plan_name,石材武器图纸
+ne2_kdev_dev_stone_wpn_plan_desc,[图纸] 所属城市可研发石材武器制作。
+ne2_kdev_dev_copper_smelt_craft_name,粗铜冶铸
+ne2_kdev_dev_copper_smelt_craft_desc,所属城市可研发粗铜饰品铸造。
+ne2_kdev_dev_copper_arms_plan_name,粗铜兵甲图纸
+ne2_kdev_dev_copper_arms_plan_desc,[图纸] 所属城市可研发粗铜武器与粗铜护甲制作。
+ne2_kdev_dev_bronze_smelt_craft_name,青铜合铸
+ne2_kdev_dev_bronze_smelt_craft_desc,所属城市可研发青铜饰品铸造与风箱助燃手艺。
+ne2_kdev_dev_bronze_arms_plan_name,青铜兵甲图纸
+ne2_kdev_dev_bronze_arms_plan_desc,[图纸] 所属城市可研发青铜武器与青铜护甲制作。
+ne2_kdev_dev_silver_plan_name,银器图纸
+ne2_kdev_dev_silver_plan_desc,[图纸] 所属城市可研发银器工艺与银制装备打造。
+ne2_kdev_dev_iron_smelt_craft_name,黑铁锻铸
+ne2_kdev_dev_iron_smelt_craft_desc,所属城市可研发黑铁饰品铸造与淬火修缮手艺。
+ne2_kdev_dev_iron_arms_plan_name,黑铁兵甲图纸
+ne2_kdev_dev_iron_arms_plan_desc,[图纸] 所属城市可研发黑铁武器与黑铁护甲制作。
+ne2_kdev_dev_steel_smelt_craft_name,百炼钢铸
+ne2_kdev_dev_steel_smelt_craft_desc,所属城市可研发钢铁饰品铸造与精工打磨手艺。
+ne2_kdev_dev_steel_arms_plan_name,钢铁兵甲图纸
+ne2_kdev_dev_steel_arms_plan_desc,[图纸] 所属城市可研发钢铁武器与钢铁护甲制作。
+ne2_kdev_dev_road_build_name,道路建设
+ne2_kdev_dev_road_build_desc,掌握道路修筑，为后续驿路强化与驿务奠基。
+ne2_kdev_dev_road_1_name,夯土驿路
+ne2_kdev_dev_road_1_desc,国民在道路上的移动速度倍率提高至 1.55。
+ne2_kdev_dev_road_2_name,石板官道
+ne2_kdev_dev_road_2_desc,国民在道路上的移动速度倍率提高至 1.60。
+ne2_kdev_dev_road_3_name,帝国驰道
+ne2_kdev_dev_road_3_desc,国民在道路上的移动速度倍率提高至 1.65。
+ne2_kdev_dev_writing_lib_plan_name,文字与图书馆图纸
+ne2_kdev_dev_writing_lib_plan_desc,[图纸] 允许国民创作叙事寓言书籍；所属城市可研发图书馆建造与缮写装帧。
+ne2_kdev_dev_scholarship_name,蒙学书塾
+ne2_kdev_dev_scholarship_desc,开放治政、经世与外交手册著述；著书为研究提供年度上限内的经验反哺。
+ne2_kdev_dev_attentive_read_name,专注阅读
+ne2_kdev_dev_attentive_read_desc,国民阅读书籍获得的角色经验翻倍。
+ne2_kdev_dev_chronicles_name,方志史馆
+ne2_kdev_dev_chronicles_desc,开放史书与博物书著述；皇家图书馆抄录集成效率提升。
+ne2_kdev_dev_reading_lovers_name,崇文乐读
+ne2_kdev_dev_reading_lovers_desc,国民阅读典籍造成的负幸福转为正幸福。
+ne2_kdev_dev_fast_learners_name,博闻强识
+ne2_kdev_dev_fast_learners_desc,国民获取的角色经验翻倍。
+ne2_kdev_dev_compendiums_name,皇家类书编修
+ne2_kdev_dev_compendiums_desc,强化合集本与大典抄录维护，压低古籍日常丢包概率。
+ne2_kdev_dev_chieftain_rule_name,首领议事
+ne2_kdev_dev_chieftain_rule_desc,行政效率 +5%，确立首都基础政务秩序。
+ne2_kdev_dev_tax_census_name,户籍赋役册
+ne2_kdev_dev_tax_census_desc,登记户籍与税赋；开放赋税档位管理制度。
+ne2_kdev_dev_royal_genealogy_name,王族谱牒
+ne2_kdev_dev_royal_genealogy_desc,确立王族谱系；开放尊长/幼子继承与门阀举荐任官。
+ne2_kdev_dev_civil_office_name,郡县官署
+ne2_kdev_dev_civil_office_desc,行政效率 +10%，城主空缺优先选任高管理人选；开放国策方向（满城数门槛）、科举择贤与军工动员。
+ne2_kdev_dev_legal_code_name,律令法典
+ne2_kdev_dev_legal_code_desc,全国忠诚 +3，消除异性别君主忠诚惩罚；开放尚武/尚贤继位、男女皆兵与 40% 战时征兵。
+ne2_kdev_dev_diplomacy_envoy_name,邦交抚远礼
+ne2_kdev_dev_diplomacy_envoy_desc,国民外交 +1，新占领属城前 5 年留存 1/4 贡金并获忠诚安抚；开放地方联络与异俗安抚政令。
+ne2_kdev_dev_royal_chancery_name,中枢文书阁
+ne2_kdev_dev_royal_chancery_desc,行政效率 +12%、新课题成本 -5%，王室绝嗣时由城主平稳推举新王；开放地方巡察与 65% 全国动员。
+ne2_kdev_dev_barracks_plan_name,兵营图纸
+ne2_kdev_dev_barracks_plan_desc,[图纸] 所属城市可研发兵营建造。
+ne2_kdev_dev_muster_roll_name,兵役名册
+ne2_kdev_dev_muster_roll_desc,平时常备兵额上限提升至 20%；开放征兵性别改革与坚壁守土战时动员。
+ne2_kdev_dev_fitness_name,尚武强身
+ne2_kdev_dev_fitness_desc,国民生命上限 +10。
+ne2_kdev_dev_training_plan_name,训练场图纸
+ne2_kdev_dev_training_plan_desc,[图纸] 所属城市可研发训练场建造与营伍操典。
+ne2_kdev_dev_annual_drill_name,岁时军训
+ne2_kdev_dev_annual_drill_desc,国民每年有 5% 概率永久增加 2 点生命上限；军队容量基础倍率 +5%。
+ne2_kdev_dev_watchtower_plan_name,守望塔图纸
+ne2_kdev_dev_watchtower_plan_desc,[图纸] 所属城市可研发守望塔建造与城防联警。
+ne2_kdev_dev_officer_corps_name,将校讲武
+ne2_kdev_dev_officer_corps_desc,国民护甲 +1、军事 +1。
+ne2_kdev_dev_training_pot_name,百战潜能
+ne2_kdev_dev_training_pot_desc,国民每次升级时额外提升 1 级。
+ne2_kdev_dev_clan_totem_name,氏族图腾
+ne2_kdev_dev_clan_totem_desc,凝聚族群认同，全国忠诚 +2。
+ne2_kdev_dev_expertise_talk_name,切磋交流
+ne2_kdev_dev_expertise_talk_desc,国民在交流谈话中，双方各获得 10 点角色经验。
+ne2_kdev_dev_true_roots_name,文化正统
+ne2_kdev_dev_true_roots_desc,国民不易转变文化、宗教与语言，并显著抑制境内文化与语言分裂倾向。
+ne2_kdev_dev_clean_drinking_name,饮水卫生
+ne2_kdev_dev_clean_drinking_desc,国民寿命 +3 年；所属城市可研发净水管理。
+ne2_kdev_dev_public_hygiene_name,公共防疫
+ne2_kdev_dev_public_hygiene_desc,国民寿命再 +3 年；所属城市可研发防疫医馆。
+ne2_kdev_dev_herbal_care_name,本草调护
+ne2_kdev_dev_herbal_care_desc,缩短居民中毒与疾病等不良状态的持续时间。
+ne2_kdev_dev_spec_weaponsmith_name,武器锻造大师
+ne2_kdev_dev_spec_weaponsmith_desc,承接原版 weaponsmith_mastery：国民打造武器时额外增加 5 次词条修饰尝试。
+ne2_kdev_dev_spec_armorsmith_name,护甲锻造大师
+ne2_kdev_dev_spec_armorsmith_desc,承接原版 armorsmith_mastery：国民打造护甲与饰品时额外增加 5 次词条修饰尝试。
+ne2_kdev_dev_spec_adamantine_smelt_name,精金熔铸
+ne2_kdev_dev_spec_adamantine_smelt_desc,国民采得精金矿时有 10% 概率额外多得 1 份；所属城市可研发宗师锻炉与精金铸造。
+ne2_kdev_dev_spec_adamantine_arms_plan_name,精金兵甲图纸
+ne2_kdev_dev_spec_adamantine_arms_plan_desc,[图纸] 所属城市可研发精金武器与精金护甲制作。
+ne2_kdev_dev_spec_mythril_smelt_name,秘银冶铸
+ne2_kdev_dev_spec_mythril_smelt_desc,国民采得秘银与宝石时有 10% 概率额外多得 1 份；所属城市可研发秘银铸造与铭纹工坊。
+ne2_kdev_dev_spec_mythril_arms_plan_name,秘银兵甲图纸
+ne2_kdev_dev_spec_mythril_arms_plan_desc,[图纸] 所属城市可研发秘银武器与秘银护甲制作。
+ne2_kdev_dev_spec_edge_runes_name,锋刃铭纹
+ne2_kdev_dev_spec_edge_runes_desc,新造武器提高力量与暴击词条出现权重；所属城市可研发刃具刻印。
+ne2_kdev_dev_spec_ward_runes_name,护甲铭纹
+ne2_kdev_dev_spec_ward_runes_desc,新造头盔、胸甲与靴子提高防护词条出现权重；所属城市可研发甲片刻印。
+ne2_kdev_dev_spec_arcane_sanctum_name,秘器总纲
+ne2_kdev_dev_spec_arcane_sanctum_desc,确立灵材镶嵌与秘器制式；所属城市可筹备秘器工坊。
+ne2_kdev_dev_spec_druid_staff_plan_name,德鲁伊之杖图纸
+ne2_kdev_dev_spec_druid_staff_plan_desc,[图纸] 承接 craft_druid_staff（I 档配额：每工坊城 3 把 / 全国上限 12 把），所属城市可研发生木杖艺。
+ne2_kdev_dev_spec_doctor_staff_plan_name,医师法杖图纸
+ne2_kdev_dev_spec_doctor_staff_plan_desc,[图纸] 承接 craft_doctor_staff（I 档配额：每工坊城 3 把 / 全国上限 12 把），所属城市可研发医杖制作。
+ne2_kdev_dev_spec_white_staff_plan_name,神圣法杖图纸
+ne2_kdev_dev_spec_white_staff_plan_desc,[图纸] 承接 craft_white_staff（I 档配额：每工坊城 3 把 / 全国上限 12 把），所属城市可研发圣杖制作。
+ne2_kdev_dev_spec_evil_staff_plan_name,邪恶法杖图纸
+ne2_kdev_dev_spec_evil_staff_plan_desc,[图纸] 承接 craft_evil_staff（I 档配额：每工坊城 3 把 / 全国上限 12 把），所属城市可研发邪杖制作。
+ne2_kdev_dev_spec_necro_staff_plan_name,死灵法杖图纸
+ne2_kdev_dev_spec_necro_staff_plan_desc,[图纸] 承接 craft_necro_staff（I 档配额：每工坊城 3 把 / 全国上限 12 把），所属城市可研发死灵杖艺。
+ne2_kdev_dev_spec_flame_weapon_plan_name,烈焰兵刃图纸
+ne2_kdev_dev_spec_flame_weapon_plan_desc,[图纸] 承接 craft_flame_weapon（火焰剑/锤，I 档配额：每工坊城 3 把 / 全国上限 12 把），所属城市可研发龙鳞锻造。
+ne2_kdev_dev_spec_ice_weapon_plan_name,寒霜战锤图纸
+ne2_kdev_dev_spec_ice_weapon_plan_desc,[图纸] 承接 craft_ice_weapon（寒冰锤，I 档配额：每工坊城 3 把 / 全国上限 12 把），所属城市可研发霜锤锻造。
+ne2_kdev_dev_spec_heavy_rigging_name,重型起重机巧
+ne2_kdev_dev_spec_heavy_rigging_desc,全国公建与高阶石构施工额外 +1 进度；所属城市可筹备精密机坊与巨型起重架。
+ne2_kdev_dev_spec_shotgun_plan_name,火器军械图纸
+ne2_kdev_dev_spec_shotgun_plan_desc,[图纸] 承接 craft_shotgun（II 档皇家火器配额：每机坊城 2 把 / 全国上限 6 把），所属城市可研发火器军械装配。
+ne2_kdev_dev_spec_blaster_plan_name,异星重器图纸
+ne2_kdev_dev_spec_blaster_plan_desc,[图纸] 承接 craft_blaster（III 档镇国孤品配额：全国上限 1~2 把），所属城市可研发异星奇械装配。
+ne2_kdev_dev_spec_ancestors_know_name,家学渊源
+ne2_kdev_dev_spec_ancestors_know_desc,承接原版 ancestors_knowledge：新生儿可继承父母最擅长的部分核心能力。
+ne2_kdev_dev_spec_grand_lectures_name,书院讲会
+ne2_kdev_dev_spec_grand_lectures_desc,著书反哺研究经验增加 50%，国民读完典籍额外提供年度上限内的微量科研与文化反哺。
+ne2_kdev_dev_spec_immortal_archives_name,金匮石室
+ne2_kdev_dev_spec_immortal_archives_desc,皇家图书馆抄录集成耗时缩短 25%，日常丢包与首都陷落残卷散佚率再减半；所属城市可研发石室藏书阁。
+ne2_kdev_dev_spec_veteran_corps_name,百战劲旅
+ne2_kdev_dev_spec_veteran_corps_desc,国民伤害 +2、护甲 +1、暴击率 +5%；所属城市可研发讲武重营。
+ne2_kdev_dev_spec_martial_fervor_name,铁律征伐
+ne2_kdev_dev_spec_martial_fervor_desc,国民军事 +3、军队容量基础倍率再 +10%，外交 -1。
+ne2_kdev_dev_spec_tower_expansion_name,重镇增戍
+ne2_kdev_dev_spec_tower_expansion_desc,每座城市守望塔上限 +1，围城时每座守望塔额外贡献 2 点守方点数；所属城市可研发金城联防。
+ne2_kdev_dev_spec_frontier_wards_name,边镇军屯
+ne2_kdev_dev_spec_frontier_wards_desc,建有守望塔的非首都属城忠诚 +4，施行地方巡察时额外抵消首都距离忠诚惩罚。
+ne2_kdev_dev_spec_join_or_die_name,威服归附
+ne2_kdev_dev_spec_join_or_die_desc,承接原版 join_or_die：攻击生命不高于 30% 的合格敌方智慧单位时，有 30% 概率直接招降归附本国。
+ne2_kdev_dev_spec_grand_dominion_name,天朝怀柔
+ne2_kdev_dev_spec_grand_dominion_desc,王国直辖城市上限再 +2，所有非首都属城忠诚常驻 +5。
+ne2_kdev_dev_spec_kin_nurseries_name,合族育幼
+ne2_kdev_dev_spec_kin_nurseries_desc,国民后代数量上限 offspring +1，提升家族繁衍与幼年存续能力。
+ne2_kdev_dev_spec_bountiful_realm_name,山海丰饶
+ne2_kdev_dev_spec_bountiful_realm_desc,全国小麦收割与捕鱼额外产出概率各 +10%，灾年饥荒生命损耗减半；所属城市可研发丰裕义仓。
+ne2_mgt_group_direction_policy,国策方向
+ne2_mgt_group_tax_regime,赋税档位
+ne2_mgt_group_conscription_rule,兵役资格
+ne2_mgt_group_wartime_mobilization,战时动员
+ne2_mgt_group_appointment_route,任官路线
+ne2_mgt_group_ennoblement_rule,首席立族
+ne2_mgt_group_succession_law,王位继承
+ne2_mgt_group_provincial_edict,属地政令
+ne2_mgt_mgt_dir_balanced_name,中庸
+ne2_mgt_mgt_dir_balanced_desc,默认平均分配研究方向。
+ne2_mgt_mgt_dir_knowledge_name,崇文格致
+ne2_mgt_mgt_dir_knowledge_desc,按知识与传承标签加权科学院与发展方向。
+ne2_mgt_mgt_dir_industry_name,劝课百工
+ne2_mgt_mgt_dir_industry_desc,按农矿冶建工标签加权发展与科研方向。
+ne2_mgt_mgt_dir_governance_name,修明吏治
+ne2_mgt_mgt_dir_governance_desc,按治政外交聚落标签加权发展与科研方向。
+ne2_mgt_mgt_dir_military_name,厉兵秣马
+ne2_mgt_mgt_dir_military_desc,按军武与战争标签加权发展与科研方向。
+ne2_mgt_mgt_tax_standard_name,常制征课
+ne2_mgt_mgt_tax_standard_desc,沿用王国原版地方税与贡率传统。
+ne2_mgt_mgt_tax_low_name,轻徭薄赋
+ne2_mgt_mgt_tax_low_desc,地方税与贡率降至 20%，全国忠诚 +4。
+ne2_mgt_mgt_tax_high_name,重敛充库
+ne2_mgt_mgt_tax_high_desc,地方税与贡率升至 70%，全国忠诚 -5。
+ne2_mgt_mgt_con_tradition_name,沿袭旧俗
+ne2_mgt_mgt_con_tradition_desc,按本国文化原版兵役传统征召士兵。
+ne2_mgt_mgt_con_male_name,男性入伍
+ne2_mgt_mgt_con_male_desc,仅限成年男性应征入伍。
+ne2_mgt_mgt_con_female_name,女性入伍
+ne2_mgt_mgt_con_female_desc,仅限成年女性应征入伍。
+ne2_mgt_mgt_con_universal_name,男女皆兵
+ne2_mgt_mgt_con_universal_desc,男女成年国民均可应征入伍。
+ne2_mgt_mgt_mob_standard_name,常规征发
+ne2_mgt_mgt_mob_standard_desc,战时保持常规兵役与政务节奏。
+ne2_mgt_mgt_mob_home_defense_name,坚壁守土
+ne2_mgt_mgt_mob_home_defense_desc,非首都属城忠诚 +3，偏向城防与民生建设。
+ne2_mgt_mgt_mob_war_economy_name,军工优先
+ne2_mgt_mgt_mob_war_economy_desc,工矿铸造发展加权，全国忠诚 -2。
+ne2_mgt_mgt_mob_levy_40_name,战时征兵
+ne2_mgt_mgt_mob_levy_40_desc,战时兵额上限提至 40%，全国忠诚 -2。
+ne2_mgt_mgt_mob_levy_65_name,全国动员
+ne2_mgt_mgt_mob_levy_65_desc,战时兵额上限提至 65%，全国忠诚 -4。
+ne2_mgt_mgt_app_royal_name,宗室优先
+ne2_mgt_mgt_app_royal_desc,优先任用王室氏族，忠诚 +4、效率 ×0.95。
+ne2_mgt_mgt_app_clan_name,门阀举荐
+ne2_mgt_mgt_app_clan_desc,按门阀影响力举荐首席，忠诚 +2、效率 ×1.00。
+ne2_mgt_mgt_app_merit_name,科举择贤
+ne2_mgt_mgt_app_merit_desc,不拘门第唯才是举，忠诚 -4、效率 ×1.15。
+ne2_mgt_mgt_enn_none_name,不设新贵
+ne2_mgt_mgt_enn_none_desc,平民担任首席时不创立新氏族。
+ne2_mgt_mgt_enn_appoint_name,上任立族
+ne2_mgt_mgt_enn_appoint_desc,平民获任首席时即创立新氏族。
+ne2_mgt_mgt_enn_tenure_name,年满立族
+ne2_mgt_mgt_enn_tenure_desc,平民首席任职满十年后创立新氏族。
+ne2_mgt_mgt_suc_tradition_name,沿袭旧俗
+ne2_mgt_mgt_suc_tradition_desc,按本国文化原版王位继承传统推举嗣君。
+ne2_mgt_mgt_suc_oldest_name,尊长继位
+ne2_mgt_mgt_suc_oldest_desc,王室成员中按年长者优先继位。
+ne2_mgt_mgt_suc_youngest_name,幼子继位
+ne2_mgt_mgt_suc_youngest_desc,王室成员中按年幼者优先继位。
+ne2_mgt_mgt_suc_martial_name,尚武继位
+ne2_mgt_mgt_suc_martial_desc,王室成员中按军事能力最高者优先继位。
+ne2_mgt_mgt_suc_merit_name,尚贤继位
+ne2_mgt_mgt_suc_merit_desc,王室成员中综合外交、治政与声望择优继位。
+ne2_mgt_mgt_prov_none_name,常规治理
+ne2_mgt_mgt_prov_none_desc,不颁布额外属地政令。
+ne2_mgt_mgt_prov_liaison_name,地方联络
+ne2_mgt_mgt_prov_liaison_desc,派遣使者维系郡县，非首都忠诚 +4。
+ne2_mgt_mgt_prov_harmony_name,异俗安抚
+ne2_mgt_mgt_prov_harmony_desc,抵消属城因异文化与异语言产生的忠诚惩罚。
+ne2_mgt_mgt_prov_inspect_name,地方巡察
+ne2_mgt_mgt_prov_inspect_desc,抵消首都距离忠诚惩罚 1/4，配合边镇与驿务进一步减免。
+ne2.mob.short_levy_40,战时征兵
+ne2_codex_housing_name,营建大典·居所
+ne2_codex_civic_name,城邑大典·公建
+ne2_codex_works_name,百工大典·营作
+ne2_codex_military_name,武备大典·城防
+ne2_codex_forging_name,百锻大典·兵甲
+ne2_codex_relics_name,神工秘典·奇珍
+ne2_tech_tech_shelter_name,基础居所
+ne2_tech_tech_shelter_desc,允许本城建造基础帐篷居所。
+ne2_tech_tech_well_name,水井
+ne2_tech_tech_well_desc,允许本城建设水井。
+ne2_tech_tech_farmland_name,农地建设
+ne2_tech_tech_farmland_desc,允许本城建设基础风车并开辟农田。
+ne2_tech_tech_wood_weapons_name,木制武器
+ne2_tech_tech_wood_weapons_desc,允许本城制作木材武器。
+ne2_tech_tech_hide_bone_gear_name,皮骨制具
+ne2_tech_tech_hide_bone_gear_desc,允许本城制作皮质护甲与骨制戒指、护符。
+ne2_tech_tech_house_1_name,一级房屋
+ne2_tech_tech_house_1_desc,允许建造一级木屋并升级帐篷
+ne2_tech_tech_house_2_name,二级房屋
+ne2_tech_tech_house_2_desc,允许升级至二级梁架民居
+ne2_tech_tech_house_3_name,三级房屋
+ne2_tech_tech_house_3_desc,允许升级至三级防火石屋
+ne2_tech_tech_house_4_name,四级房屋
+ne2_tech_tech_house_4_desc,允许升级至四级青砖瓦舍
+ne2_tech_tech_house_5_name,五级房屋
+ne2_tech_tech_house_5_desc,允许升级至五级广厦宅邸
+ne2_tech_tech_house_6_name,六级房屋
+ne2_tech_tech_house_6_desc,允许升级至六级金石华厦
+ne2_tech_tech_hall_1_name,一级市政厅
+ne2_tech_tech_hall_1_desc,允许建设一级市政厅
+ne2_tech_tech_statue_name,雕像
+ne2_tech_tech_statue_desc,允许建设先贤雕像
+ne2_tech_tech_hall_2_name,二级市政厅
+ne2_tech_tech_hall_2_desc,允许升级至二级市政厅
+ne2_tech_tech_library_name,图书馆
+ne2_tech_tech_library_desc,允许建设图书馆（开启本城写书与收书）
+ne2_tech_tech_market_name,市场
+ne2_tech_tech_market_desc,允许建设市场
+ne2_tech_tech_temple_name,神庙
+ne2_tech_tech_temple_desc,允许建设神庙
+ne2_tech_tech_hall_3_name,三级市政厅
+ne2_tech_tech_hall_3_desc,允许升级至三级市政厅
+ne2_tech_tech_windmill_2_name,风车改进
+ne2_tech_tech_windmill_2_desc,允许升级风车
+ne2_tech_tech_port_1_name,一级港口
+ne2_tech_tech_port_1_desc,允许建设初级渔港（需沿海）
+ne2_tech_tech_port_2_name,二级港口
+ne2_tech_tech_port_2_desc,允许升级高级商港（需沿海）
+ne2_tech_tech_mine_name,矿井
+ne2_tech_tech_mine_desc,允许建设矿井
+ne2_tech_tech_barracks_name,兵营
+ne2_tech_tech_barracks_desc,允许建设兵营
+ne2_tech_tech_training_yard_name,训练场
+ne2_tech_tech_training_yard_desc,允许建设训练场
+ne2_tech_tech_watchtower_name,守望塔
+ne2_tech_tech_watchtower_desc,允许建设守望塔
+ne2_tech_tech_stone_weapons_name,石制武器
+ne2_tech_tech_stone_weapons_desc,允许制作石材武器
+ne2_tech_tech_copper_casting_name,粗铜铸造
+ne2_tech_tech_copper_casting_desc,允许铸造粗铜饰品
+ne2_tech_tech_copper_weapons_name,粗铜武器
+ne2_tech_tech_copper_weapons_desc,允许制作粗铜武器
+ne2_tech_tech_copper_armor_name,粗铜护甲
+ne2_tech_tech_copper_armor_desc,允许制作粗铜护甲
+ne2_tech_tech_bronze_casting_name,青铜铸造
+ne2_tech_tech_bronze_casting_desc,允许铸造青铜饰品
+ne2_tech_tech_bronze_weapons_name,青铜武器
+ne2_tech_tech_bronze_weapons_desc,允许制作青铜武器
+ne2_tech_tech_bronze_armor_name,青铜护甲
+ne2_tech_tech_bronze_armor_desc,允许制作青铜护甲
+ne2_tech_tech_silver_working_name,银器工艺
+ne2_tech_tech_silver_working_desc,允许制作银制饰品与装备，且制作银器时多尝试一次装备词条
+ne2_tech_tech_iron_casting_name,黑铁铸造
+ne2_tech_tech_iron_casting_desc,允许铸造黑铁饰品
+ne2_tech_tech_iron_weapons_name,黑铁武器
+ne2_tech_tech_iron_weapons_desc,允许制作黑铁武器
+ne2_tech_tech_iron_armor_name,黑铁护甲
+ne2_tech_tech_iron_armor_desc,允许制作黑铁护甲
+ne2_tech_tech_steel_casting_name,钢铁铸造
+ne2_tech_tech_steel_casting_desc,允许铸造钢铁饰品
+ne2_tech_tech_steel_weapons_name,钢铁武器
+ne2_tech_tech_steel_weapons_desc,允许制作钢铁武器
+ne2_tech_tech_steel_armor_name,钢铁护甲
+ne2_tech_tech_steel_armor_desc,允许制作钢铁护甲
+ne2_tech_tech_spec_adamantine_casting_name,精金铸造
+ne2_tech_tech_spec_adamantine_casting_desc,允许铸造精金戒指与护符
+ne2_tech_tech_spec_adamantine_weapons_name,精金武器
+ne2_tech_tech_spec_adamantine_weapons_desc,允许制作精金武器
+ne2_tech_tech_spec_adamantine_armor_name,精金护甲
+ne2_tech_tech_spec_adamantine_armor_desc,允许制作精金头盔、胸甲与靴子
+ne2_tech_tech_spec_mythril_casting_name,秘银铸造
+ne2_tech_tech_spec_mythril_casting_desc,允许铸造秘银饰品，且制作秘银装备多尝试 1 次词条
+ne2_tech_tech_spec_mythril_weapons_name,秘银武器
+ne2_tech_tech_spec_mythril_weapons_desc,允许制作秘银武器
+ne2_tech_tech_spec_mythril_armor_name,秘银护甲
+ne2_tech_tech_spec_mythril_armor_desc,允许制作秘银头盔、胸甲与靴子
+ne2_tech_tech_spec_druid_staff_name,生木杖艺
+ne2_tech_tech_spec_druid_staff_desc,在 I 档配额内允许制作德鲁伊之杖
+ne2_tech_tech_spec_doctor_staff_name,医杖制作
+ne2_tech_tech_spec_doctor_staff_desc,在 I 档配额内允许制作医师法杖
+ne2_tech_tech_spec_white_staff_name,圣杖制作
+ne2_tech_tech_spec_white_staff_desc,在 I 档配额内允许制作神圣法杖
+ne2_tech_tech_spec_evil_staff_name,邪杖制作
+ne2_tech_tech_spec_evil_staff_desc,在 I 档配额内允许制作邪恶法杖
+ne2_tech_tech_spec_necro_staff_name,死灵杖艺
+ne2_tech_tech_spec_necro_staff_desc,在 I 档配额内允许制作死灵法杖
+ne2_tech_tech_spec_flame_weapon_name,龙鳞锻造
+ne2_tech_tech_spec_flame_weapon_desc,在 I 档配额内允许制作火焰剑与火焰锤
+ne2_tech_tech_spec_ice_weapon_name,霜锤锻造
+ne2_tech_tech_spec_ice_weapon_desc,在 I 档配额内允许制作寒冰锤
+ne2_tech_tech_spec_shotgun_craft_name,火器军械装配
+ne2_tech_tech_spec_shotgun_craft_desc,在 II 档皇家火器配额内允许制作霰弹枪
+ne2_tech_tech_spec_blaster_craft_name,异星奇械装配
+ne2_tech_tech_spec_blaster_craft_desc,在 III 档镇国孤品配额内允许制作异星爆能枪
+ne2_tech_tech_carpentry_joinery_name,榫卯木作
+ne2_tech_tech_carpentry_joinery_desc,本城新建或升级木构民居时，每次施工额外增加 1 点进度。
+ne2_tech_tech_stone_masonry_name,泥瓦石工
+ne2_tech_tech_stone_masonry_desc,本城升级石构民居完工时，有 20% 概率回收 1 份石料。
+ne2_tech_tech_public_builders_name,公建工班
+ne2_tech_tech_public_builders_desc,工人在本城新建市政厅、图书馆或神庙时，每次施工额外增加 1 点进度。
+ne2_tech_tech_sanitation_name,街巷清扫
+ne2_tech_tech_sanitation_desc,整理水井周边与公共区域清洁流程，为净水管理奠基。
+ne2_tech_tech_clean_water_name,净水管理
+ne2_tech_tech_clean_water_desc,改善饮水卫生，本城居民生命上限 +5。
+ne2_tech_tech_public_health_name,防疫医馆
+ne2_tech_tech_public_health_desc,建立本城日常防疫管理，本城居民寿命 +3。
+ne2_tech_tech_market_stalls_name,坊市行会
+ne2_tech_tech_market_stalls_desc,规范集市商摊秩序，提升本城商贸流转活跃度并为驿务奠基。
+ne2_tech_tech_relay_service_name,驿务
+ne2_tech_tech_relay_service_desc,王国施行地方巡察时，有完工市场且连通首都的属城额外抵消距离惩罚。
+ne2_tech_tech_field_ditches_name,田间沟渠
+ne2_tech_tech_field_ditches_desc,整理田间沟渠与农地边界，为轮作整理奠基。
+ne2_tech_tech_crop_schedule_name,轮作整理
+ne2_tech_tech_crop_schedule_desc,记录农地轮作与季节安排，为农务精耕奠基。
+ne2_tech_tech_farm_management_name,农务精耕
+ne2_tech_tech_farm_management_desc,本城收割小麦时，有 10% 概率额外获得 1 份小麦。
+ne2_tech_tech_grain_stores_name,分仓储粮
+ne2_tech_tech_grain_stores_desc,本城收割小麦时另有 5% 概率直接收入工人背包。
+ne2_tech_tech_dock_ops_name,船坞作业
+ne2_tech_tech_dock_ops_desc,整理港口装卸与出航作业，为远海渔捞奠基。
+ne2_tech_tech_fishery_management_name,远海渔捞
+ne2_tech_tech_fishery_management_desc,本城捕鱼时，有 10% 概率额外获得 1 条鱼。
+ne2_tech_tech_mine_timbering_name,矿道支护
+ne2_tech_tech_mine_timbering_desc,本城矿井生成矿物时，额外增加 5% 概率多生成一处矿物。
+ne2_tech_tech_ore_yard_name,矿石拣场
+ne2_tech_tech_ore_yard_desc,本城采出普通金属矿时额外增加 5% 增产概率。
+ne2_tech_tech_bellows_draft_name,风箱助燃
+ne2_tech_tech_bellows_draft_desc,本城打造青铜及更高阶金属装备时，提高优质词条出现率。
+ne2_tech_tech_forge_tempering_name,淬火修缮
+ne2_tech_tech_forge_tempering_desc,本城兵营修理装备满 2 金减 1 金，打造铁/钢装备额外多尝试 1 次词条。
+ne2_tech_tech_fine_polishing_name,精工打磨
+ne2_tech_tech_fine_polishing_desc,本城打造钢铁装备时，再额外多尝试 1 次装备词条。
+ne2_tech_tech_drill_manual_name,营伍操典
+ne2_tech_tech_drill_manual_desc,改进本城训练场操练规程，新征召士兵获得初始战斗经验。
+ne2_tech_tech_garrison_watch_name,城防联警
+ne2_tech_tech_garrison_watch_desc,围城时，本城每座守望塔额外贡献 2 点守方点数。
+ne2_tech_tech_book_scribing_name,缮写装帧
+ne2_tech_tech_book_scribing_desc,本城图书馆将活态科技撰写成自研书的耗时缩短 25%。
+ne2_tech_tech_technical_archives_name,技术档案
+ne2_tech_tech_technical_archives_desc,整理本城技术档案，城市年度科研经验 +10%。
+ne2_tech_tech_research_coord_name,研究协作
+ne2_tech_tech_research_coord_desc,优化本城研究流程，后续新课题所需经验 -5%。
+ne2_tech_tech_spec_master_forge_name,宗师锻炉
+ne2_tech_tech_spec_master_forge_desc,本城兵营修缮装备费用再减 1 金（最低 1 金），并作为精金铸造前置。
+ne2_tech_tech_spec_rune_workshop_name,铭纹工坊
+ne2_tech_tech_spec_rune_workshop_desc,筹备灵银符文镌刻台，为刃具与甲片刻印奠基。
+ne2_tech_tech_spec_edge_inscribe_name,刃具刻印
+ne2_tech_tech_spec_edge_inscribe_desc,本城打造武器时进一步放大力量与暴击词条权重，并额外多尝试 1 次词条。
+ne2_tech_tech_spec_ward_inscribe_name,甲片刻印
+ne2_tech_tech_spec_ward_inscribe_desc,本城打造护甲时进一步放大防护词条权重，并额外多尝试 1 次词条。
+ne2_tech_tech_spec_arcane_workshop_name,秘器工坊
+ne2_tech_tech_spec_arcane_workshop_desc,筹备灵木宝石导魔工坊，为本城七类法杖与元素神兵制造提供前置与配额基数。
+ne2_tech_tech_spec_mech_workshop_name,精密机坊
+ne2_tech_tech_spec_mech_workshop_desc,校准精密机簧与耐压管件，为巨型起重架及限额奇械火器装配奠基。
+ne2_tech_tech_spec_crane_rigging_name,巨型起重架
+ne2_tech_tech_spec_crane_rigging_desc,本城新建公建每次施工再 +1 进度，石构民居升级完工有 25% 概率回收 1 份木石。
+ne2_tech_tech_spec_stone_vault_name,石室藏书阁
+ne2_tech_tech_spec_stone_vault_desc,本城年度科研经验再 +15%，且本城自研典籍撰写耗时再缩短 25%。
+ne2_tech_tech_spec_elite_arsenal_name,讲武重营
+ne2_tech_tech_spec_elite_arsenal_desc,本城新征召士兵获得双倍初始战斗经验，本城驻军生命上限 +10。
+ne2_tech_tech_spec_fortress_walls_name,金城联防
+ne2_tech_tech_spec_fortress_walls_desc,本城军民在城界内交战时护甲额外 +2，守望塔围城守方贡献再 +1。
+ne2_tech_tech_spec_granary_haven_name,丰裕义仓
+ne2_tech_tech_spec_granary_haven_desc,本城居民生命上限 +8、寿命 +3，农渔采收直入工人背包概率翻倍。
+ne2.loyalty.governance,王国治政与制度
+ne2_worldlog_civ_core,$subject$ 点亮了核心文明节点【$node$】！
+ne2_worldlog_era_advance,$subject$ 晋入第 $era$ 纪元【$title$】！
+ne2_history_ledger,演进史册
+ne2.history.window_title,新纪元 · 演进史册
+ne2.history.open_ledger,查看演进史册
+ne2.history.filter_all,全部
+ne2.history.filter_civ,文明树
+ne2.history.filter_dev,王国发展
+ne2.history.filter_mgt,王国管理
+ne2.history.filter_tech,城市科技
+ne2.history.tag_all,标签：全部
+ne2.history.tag_prefix,标签
+ne2.history.scope_world,范围：全图
+ne2.history.scope_selected,范围：当前选中
+ne2.history.row_total,演进条目
+ne2.history.badge_civ,文明
+ne2.history.badge_dev,发展
+ne2.history.badge_mgt,制度
+ne2.history.badge_tech,科技
+ne2.ui.filter_regular,常规
+ne2.ui.filter_mastery,专精

@@ -14,9 +14,9 @@ namespace NewEra2.Tests
 {
     internal static partial class Ne2AcceptanceProbe
     {
-        private const string LocalCrafts = "tech_local_crafts";
-        private const string FieldTools = "tech_field_tools";
-        private const string OreProcessing = "tech_ore_processing";
+        private const string LocalCrafts = "tech_mine_timbering";
+        private const string FieldTools = "tech_house_2";
+        private const string OreProcessing = "tech_ore_yard";
         private static string _cityTechnologyCzPath;
         private static long _technologyCityId = -1;
         private static long _secondaryCityId = -1;
@@ -76,11 +76,11 @@ namespace NewEra2.Tests
                 int threshold = CityTechnologySystem.DefaultSecondSlotPopulation;
                 int belowThreshold = research.SlotCount(city, threshold - 1);
                 int atThreshold = research.SlotCount(city, threshold);
-                int observed = research.GetOverview(city).Projects.Count;
-                bool ok = withoutDev == 1 && withoutCulture == 1 && belowThreshold == 1 && atThreshold == 2
+                int observed = research.GetOverview(city, out int overviewPopulation).Projects.Count;
+                bool ok = overviewPopulation == population && withoutDev == 1 && withoutCulture == 1 && belowThreshold == 1 && atThreshold == 2
                     && observed == (population >= threshold ? 2 : 1);
                 Add(ok ? "PASS" : "FAIL", "city/slot-gates",
-                    $"No development={withoutDev}, no Silver culture={withoutCulture}, below population threshold={belowThreshold}, at threshold={atThreshold}, live population={population}, overview slots={observed}");
+                    $"No development={withoutDev}, no Silver culture={withoutCulture}, below population threshold={belowThreshold}, at threshold={atThreshold}, live population={population}, overview population={overviewPopulation}, overview slots={observed}");
             }
             finally
             {
@@ -103,19 +103,34 @@ namespace NewEra2.Tests
             var dev = mod.KingdomAdminManager.Get(kingdom).OwnedDevNodes;
             var civ = mod.CivTreeManager.Get(kingdom.culture).OwnedNodes;
             int year = Date.getCurrentYear();
-            bool hadCraftDev = dev.Remove("kdev_tech_pioneer");
-            bool hadFieldDev = dev.Remove("kdev_liv_pioneer");
-            bool hadOreDev = dev.Remove("kdev_tech_bronze");
-            bool hadBronze = civ.Contains(CivNodeLibrary.CoreBronzeId);
+            var originalDev = dev.ToArray();
+            var originalCiv = civ.ToArray();
             try
             {
+                dev.Clear();
+                dev.Add("dev_tent_plan");
+                dev.Add("dev_camp_well_plan");
+                dev.Add("dev_farmland_plan");
+                dev.Add("dev_fishing_craft");
+                dev.Add("dev_wood_wpn_plan");
+                dev.Add("dev_hide_bone_plan");
                 state.Learned.Clear();
                 state.Slots.Clear();
+                // Pre-learn trivial zero-dev initial follow-ups so LocalCrafts (tech_mine_timbering) is the sole candidate
+                state.Learned["tech_field_ditches"] = year;
+                state.Learned["tech_crop_schedule"] = year;
+                state.Learned["tech_farm_management"] = year;
+                state.Learned["tech_sanitation"] = year;
+                state.Learned["tech_mine"] = year;
+                state.Learned["tech_house_1"] = year;
+                state.Learned["tech_hall_1"] = year;
                 state.LastYear = year - 2;
                 bool blockedBeforeDevelopment = !research.IsEligible(city, state, crafts, year);
-                dev.Add("kdev_tech_pioneer");
-                dev.Add("kdev_liv_pioneer");
-                dev.Add("kdev_tech_bronze");
+                dev.Add("dev_quarrying");
+                dev.Add("dev_mine_plan");
+                dev.Add("dev_copper_picks");
+                AddCivWithAncestors(mod.Nodes, civ, CivNodeLibrary.CoreTimberHearthId);
+                AddCivWithAncestors(mod.Nodes, civ, CivNodeLibrary.CoreStoneCopperId);
                 bool blockedBeforeLocal = !research.IsEligible(city, state, field, year);
                 research.ProcessCityYear(city, year - 1);
                 var first = research.GetOverview(city).Projects[0];
@@ -134,37 +149,46 @@ namespace NewEra2.Tests
                     research.ProcessCityYear(city, year);
                 }
                 float gainMult = mod.KingdomInstitutions.GetTechGainMultiplier(kingdom);
+                float tagMult = mod.CivTreeSystem.GetTagMultiplier(city.culture, crafts.Tags);
                 bool completed = state.Learned.TryGetValue(LocalCrafts, out learnedYear) && learnedYear == (completedFirstYear ? year - 1 : year)
-                    && Approximately(research.GetNumericalEffect(city, LocalCrafts), crafts.LocalEffect * gainMult);
+                    && Approximately(research.GetNumericalEffect(city, LocalCrafts), crafts.LocalEffect * gainMult * tagMult);
+                dev.Add("dev_house_1_plan");
+                dev.Add("dev_hall_1_plan");
+                dev.Add("dev_house_2_plan");
+                dev.Add("dev_bronze_picks");
+                dev.Add("dev_iron_survey");
+                dev.Add("dev_ore_grading");
+                AddCivWithAncestors(mod.Nodes, civ, CivNodeLibrary.CoreFarmingWaterId);
+                AddCivWithAncestors(mod.Nodes, civ, CivNodeLibrary.CoreBronzeArmsId);
                 bool fieldUnlocked = research.IsEligible(city, state, field, year);
-                civ.Remove(CivNodeLibrary.CoreBronzeId);
-                bool bronzeGate = !research.IsEligible(city, state, ore, year);
-                civ.Add(CivNodeLibrary.CoreBronzeId);
+                civ.Remove(CivNodeLibrary.CoreIronForgingId);
+                bool ironGate = !research.IsEligible(city, state, ore, year);
+                AddCivWithAncestors(mod.Nodes, civ, CivNodeLibrary.CoreIronForgingId);
                 bool oreUnlocked = research.IsEligible(city, state, ore, year);
-                Add(blockedBeforeDevelopment && blockedBeforeLocal && completed && fieldUnlocked && bronzeGate && oreUnlocked ? "PASS" : "FAIL",
-                    "city/layered-research", $"Missing development blocks={blockedBeforeDevelopment}; missing city knowledge blocks={blockedBeforeLocal}; completion={completed}; agriculture unlocked={fieldUnlocked}; Bronze blocks/unlocks={bronzeGate}/{oreUnlocked}");
+                Add(blockedBeforeDevelopment && blockedBeforeLocal && completed && fieldUnlocked && ironGate && oreUnlocked ? "PASS" : "FAIL",
+                    "city/layered-research", $"Missing development blocks={blockedBeforeDevelopment}; missing city knowledge blocks={blockedBeforeLocal}; completion={completed}; housing unlocked={fieldUnlocked}; IronForging blocks/unlocks={ironGate}/{oreUnlocked}");
 
                 state.Learned[OreProcessing] = year;
-                civ.Remove(CivNodeLibrary.CoreBronzeId);
+                civ.Remove(CivNodeLibrary.CoreIronForgingId);
                 research.PrepareCultureFeedback(year);
-                float feedback = research.GetCultureFeedback(kingdom.culture, CivNodeLibrary.CoreBronzeId);
-                float unrelated = research.GetCultureFeedback(kingdom.culture, CivNodeLibrary.CoreGoldId);
+                float feedback = research.GetCultureFeedback(kingdom.culture, CivNodeLibrary.CoreIronForgingId);
+                float unrelated = research.GetCultureFeedback(kingdom.culture, CivNodeLibrary.CoreImperiumId);
                 state.Learned[OreProcessing] = year - ore.DecayYears;
                 research.PrepareCultureFeedback(year);
-                float expiredFeedback = research.GetCultureFeedback(kingdom.culture, CivNodeLibrary.CoreBronzeId);
+                float expiredFeedback = research.GetCultureFeedback(kingdom.culture, CivNodeLibrary.CoreIronForgingId);
                 Add(Approximately(feedback, 2f) && Approximately(unrelated, 1f) && Approximately(expiredFeedback, 1f) ? "PASS" : "FAIL",
                     "city/culture-feedback", $"Unowned prerequisite={feedback:0.##}x, unrelated node={unrelated:0.##}x, expired research={expiredFeedback:0.##}x");
                 state.Learned.Remove(OreProcessing);
-                civ.Add(CivNodeLibrary.CoreBronzeId);
+                AddCivWithAncestors(mod.Nodes, civ, CivNodeLibrary.CoreIronForgingId);
                 state.Learned[LocalCrafts] = year - crafts.DecayYears + 1;
-                bool beforeBoundary = Approximately(research.GetNumericalEffect(city, LocalCrafts), crafts.LocalEffect * gainMult);
+                bool beforeBoundary = Approximately(research.GetNumericalEffect(city, LocalCrafts), crafts.LocalEffect * gainMult * tagMult);
                 state.Learned[LocalCrafts]--;
                 bool atBoundary = Approximately(research.GetNumericalEffect(city, LocalCrafts), 0f);
-                dev.Remove("kdev_tech_pioneer");
+                dev.Remove("dev_copper_picks");
                 state.LastYear = year - 1;
                 research.ProcessCityYear(city, year);
                 bool removed = !state.Learned.ContainsKey(LocalCrafts);
-                dev.Add("kdev_tech_pioneer");
+                dev.Add("dev_copper_picks");
                 state.Slots[0] = new CityResearchSlot { TechnologyId = LocalCrafts, Experience = crafts.BaseCost * 0.4f };
                 Add(beforeBoundary && atBoundary && removed ? "PASS" : "FAIL", "city/decay",
                     $"Live until the preceding year={beforeBoundary}; effect zero at expiry={atBoundary}; removed by annual processing={removed}");
@@ -173,16 +197,45 @@ namespace NewEra2.Tests
             }
             finally
             {
-                if (!hadCraftDev) dev.Remove("kdev_tech_pioneer");
-                if (!hadFieldDev) dev.Remove("kdev_liv_pioneer");
-                if (!hadOreDev) dev.Remove("kdev_tech_bronze");
-                if (!hadBronze) civ.Remove(CivNodeLibrary.CoreBronzeId);
+                dev.Clear();
+                dev.UnionWith(originalDev);
+                civ.Clear();
+                civ.UnionWith(originalCiv);
                 research.PrepareCultureFeedback(year);
+            }
+        }
+
+        internal static void AddCivWithAncestors(NodeLibrary nodes, HashSet<string> civ, string civNodeId)
+        {
+            var root = nodes?.Get(civNodeId);
+            if (root == null) return;
+            var stack = new Stack<NodeDefinition>();
+            stack.Push(root);
+            while (stack.Count > 0)
+            {
+                var cur = stack.Pop();
+                if (cur.System == NodeSystemKind.Civilization && civ.Add(cur.Id))
+                {
+                    foreach (var req in cur.Requirements) stack.Push(req);
+                }
+                else
+                {
+                    foreach (var req in cur.Requirements)
+                        if (req.System == NodeSystemKind.Civilization && !civ.Contains(req.Id)) stack.Push(req);
+                }
             }
         }
 
         private static void CheckCityBooks(City capital)
         {
+            var record = new CityBookRecord();
+            for (int i = 0; i < 6; i++) record.Volumes.Add(new BookVolumeSnapshot("volume" + i, i, 1));
+            int rolls = 0;
+            var lost = record.RemoveVolumes(volume => rolls++ % 2 == 0);
+            bool ordered = rolls == 6 && lost.Select(volume => volume.OriginCityId).SequenceEqual(new long[] { 0, 2, 4 })
+                && record.Volumes.Select(volume => volume.OriginCityId).SequenceEqual(new long[] { 1, 3, 5 });
+            Add(ordered ? "PASS" : "FAIL", "city/book-partial-loss", $"Rolls={rolls}, lost and surviving volumes retain source order={ordered}");
+
             var mod = ModClass.I;
             var books = mod.CityBooks;
             var technology = mod.CityTechnologies.Get(LocalCrafts);
@@ -214,7 +267,7 @@ namespace NewEra2.Tests
             }
             else
             {
-                string vanillaId = LogicalCityBooks.VanillaBookId(native.id);
+                string vanillaId = NativeCityBooks.VanillaBookId(native.id);
                 bool isolated = books.HasVolume(capital, BookSection.Vanilla, vanillaId)
                     && !books.HasVolume(capital, BookSection.Vanilla, LocalCrafts)
                     && !books.HasVolume(capital, BookSection.Local, vanillaId)
@@ -226,12 +279,13 @@ namespace NewEra2.Tests
 
             const float strength = 0.4f;
             float gainMult = mod.KingdomInstitutions.GetTechGainMultiplier(capital.kingdom);
+            float tagMult = mod.CivTreeSystem.GetTagMultiplier(capital.culture, technology.Tags);
             bool distributed = books.TryDistribute(capital, capital, local.Id, strength);
             bool sourceIntact = books.HasVolume(capital, BookSection.Local, LocalCrafts);
-            bool weakened = Approximately(mod.CityTechnologySystem.GetNumericalEffect(capital, LocalCrafts), strength * technology.LocalEffect * gainMult);
+            bool weakened = Approximately(mod.CityTechnologySystem.GetNumericalEffect(capital, LocalCrafts), strength * technology.LocalEffect * gainMult * tagMult);
             var state = mod.CityTechnologySystem.GetState(capital);
             state.Learned[LocalCrafts] = year;
-            bool maxEffect = Approximately(mod.CityTechnologySystem.GetNumericalEffect(capital, LocalCrafts), technology.LocalEffect * gainMult);
+            bool maxEffect = Approximately(mod.CityTechnologySystem.GetNumericalEffect(capital, LocalCrafts), technology.LocalEffect * gainMult * tagMult);
             state.Learned.Remove(LocalCrafts);
             var losses = new List<CityBookLoss>();
             Action<CityBookLoss> captureLoss = losses.Add;

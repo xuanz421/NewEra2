@@ -148,7 +148,9 @@ namespace NewEra2.KingdomManagement
 
             if (adminState != null && adminSystem != null && devLib != null)
             {
-                // Kingdom Development (1.0-style single-slot + owned node list)
+                adminSystem.EnsureAutomaticDevGrants(kingdom, adminState);
+
+                // Kingdom Development (single-slot + owned node list)
                 snap.DevUnlockedCount = adminState.OwnedDevNodes.Count;
                 snap.DevTotalCount = devLib.List.Count;
                 snap.AdminEfficiencyMultiplier = adminSystem.GetAdminEfficiencyMultiplier(kingdom);
@@ -170,24 +172,39 @@ namespace NewEra2.KingdomManagement
                         snap.OwnedDevNodes.Add(node);
                 }
 
-                // Civil Affairs
-                snap.DirectionPolicyUnlocked = cityCount >= KingdomAdminSystem.DirectionPolicyCityThreshold;
+                // Civil Affairs (4 groups)
+                snap.DirectionPolicyUnlocked = adminSystem.IsPolicyUnlocked(kingdom, KingdomDirectionPolicy.Science);
                 snap.ActiveDirectionPolicy = snap.DirectionPolicyUnlocked ? adminState.DirectionPolicy : KingdomDirectionPolicy.Balanced;
                 snap.ActiveDirectionPolicyKey = KingdomAdminLocalization.GetPolicyKey(snap.ActiveDirectionPolicy);
                 snap.ManualPolicyLocked = adminState.ManualPolicyLocked;
+
+                snap.ActiveTaxRegime = adminState.TaxRegime;
+                snap.TaxRegimeKey = KingdomAdminLocalization.GetTaxKey(adminState.TaxRegime);
+                snap.ManualTaxLocked = adminState.ManualTaxLocked;
+
+                snap.ActiveConscriptionRule = adminState.ConscriptionRule;
+                snap.ConscriptionRuleKey = KingdomAdminLocalization.GetConscriptionKey(adminState.ConscriptionRule);
+                snap.ManualConscriptionLocked = adminState.ManualConscriptionLocked;
+
                 snap.ActiveMobilizationMode = snap.IsAtWar
                     ? (adminState.WartimeMobilization == WartimeMobilizationMode.None ? WartimeMobilizationMode.StandardLevy : adminState.WartimeMobilization)
                     : WartimeMobilizationMode.None;
                 snap.WartimeMobilizationKey = KingdomAdminLocalization.GetMobilizationKey(snap.ActiveMobilizationMode);
                 snap.ManualMobilizationLocked = adminState.ManualMobilizationLocked;
 
-                // Noble Politics
+                // Noble Politics (4 groups)
                 snap.ActiveAppointmentRoute = adminState.AppointmentRoute;
                 snap.AppointmentRouteKey = KingdomAdminLocalization.GetAppointmentKey(adminState.AppointmentRoute);
                 snap.ManualAppointmentLocked = adminState.ManualAppointmentLocked;
                 snap.ActiveEnnoblementRule = adminState.EnnoblementRule;
                 snap.EnnoblementRuleKey = KingdomAdminLocalization.GetEnnoblementKey(adminState.EnnoblementRule);
                 snap.ManualEnnoblementLocked = adminState.ManualEnnoblementLocked;
+                snap.ActiveSuccessionLaw = adminState.SuccessionLaw;
+                snap.SuccessionLawKey = KingdomAdminLocalization.GetSuccessionKey(adminState.SuccessionLaw);
+                snap.ManualSuccessionLocked = adminState.ManualSuccessionLocked;
+                snap.ActiveProvincialEdict = adminState.ProvincialEdict;
+                snap.ProvincialEdictKey = KingdomAdminLocalization.GetProvincialEdictKey(adminState.ProvincialEdict);
+                snap.ManualProvincialLocked = adminState.ManualProvincialLocked;
 
                 // Chief Officers & live Plan 1.5 Capital Academy + Royal Library snapshots
                 snap.AcademyDirectionKey = snap.ActiveDirectionPolicyKey;

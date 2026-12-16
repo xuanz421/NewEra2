@@ -440,6 +440,7 @@ namespace NewEra2.Tests
             World.world.units?.checkContainer();
             World.world.units?.prepareForMetaChecks();
             World.world.cities?.beginChecksUnits();
+            World.world.cultures?.beginChecksUnits();
             World.world.clans?.beginChecksUnits();
             World.world.families?.beginChecksUnits();
             World.world.subspecies?.beginChecksUnits();

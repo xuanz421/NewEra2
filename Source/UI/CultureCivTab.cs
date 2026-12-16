@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using NeoModLoader.General;
 using NeoModLoader.General.UI.Prefabs;
 using NewEra2.Civilization;
 using UnityEngine;
@@ -10,32 +9,50 @@ namespace NewEra2.UI
 {
     /// <summary>
     /// Native-styled "Civilization Tree" subtab injected into CultureWindow.
-    /// Uses native KeyValueFieldStats rows and native SimpleButton (ui/tab_button_sort) so it blends directly into WorldBox.
+    /// Features Era stone banner, icon-equipped metrics, side-by-side Tree/Ledger buttons,
+    /// and compact icon + progress bar parallel node rows.
     /// </summary>
     internal static class CultureCivTab
     {
         private const string TabName = "NewEra2CivTreeTab";
         private const string ContentName = "NewEra2CivTreeContent";
-        private const string MainInfoTabName = "Info";
-        private const int MaxParallelRows = 6;
+        private const int MaxParallelRows = 5;
 
-        private static WindowMetaTab _tab;
-        private static CultureWindow _window;
-        private static Transform _content;
+        private sealed class ParallelNodeRow
+        {
+            public GameObject Root;
+            public Image Icon;
+            public Text NameText;
+            public Ne2ResearchBar Bar;
+        }
 
-        private static KeyValueField _rowProgress;
-        private static KeyValueField _rowParallelCount;
+        private static Ne2StoneBanner _eraBanner;
+        private static KeyValueField _rowTopTags;
         private static KeyValueField _rowDominant;
         private static KeyValueField _rowCorePop;
-        private static KeyValueField _rowCoreInt;
         private static SimpleButton _openTreeButton;
-        private static readonly List<KeyValueField> _parallelRows = new List<KeyValueField>();
+        private static SimpleButton _openLedgerButton;
+        private static readonly List<ParallelNodeRow> ParallelRows = new List<ParallelNodeRow>();
+        private static readonly Dictionary<string, CivNodeVisibility> VisibilityScratch = new Dictionary<string, CivNodeVisibility>(128, StringComparer.Ordinal);
+        private static readonly List<CivNodeAsset> UnlockablesScratch = new List<CivNodeAsset>(32);
+        private static readonly List<KeyValuePair<string, float>> TopTagsScratch = new List<KeyValuePair<string, float>>(17);
 
         internal static void OnCultureWindowShow(CultureWindow window)
         {
+            if (window?.scroll_window == null) return;
             try
             {
-                EnsureTab(window);
+                Ne2WindowFactory.EnsureSidebarTab(
+                    window.scroll_window,
+                    TabName,
+                    ContentName,
+                    "ui/Icons/iconKnowledge",
+                    "ne2.tab.name",
+                    "ne2.tab.desc",
+                    (rootGo, _) => BuildContent(window.scroll_window, rootGo),
+                    Refresh,
+                    out _,
+                    out _);
                 Refresh();
             }
             catch (Exception e)
@@ -44,217 +61,235 @@ namespace NewEra2.UI
             }
         }
 
-        private static void EnsureTab(CultureWindow window)
+        private static void BuildContent(ScrollWindow scrollWindow, GameObject rootGo)
         {
-            _window = window;
-            var tabs = window.scroll_window.tabs;
-            if (_tab != null && _content != null && tabs._tabs.Contains(_tab)) return;
-
-            _tab = tabs._tabs.Find(t => t != null && t.name == TabName);
-            if (_tab == null)
-            {
-                WindowMetaTab source = tabs._tabs.Find(IsUsableTab)
-                    ?? tabs.GetComponentInChildren<WindowMetaTab>(true);
-                _tab = UnityEngine.Object.Instantiate(source, tabs.transform);
-                _tab.name = TabName;
-            }
-            else
-            {
-                foreach (var elem in new List<Transform>(_tab.tab_elements))
-                {
-                    if (elem != null && elem.name == ContentName)
-                        UnityEngine.Object.Destroy(elem.gameObject);
-                }
-            }
-
-            PlaceAfterMainInfo(tabs);
-            _tab.tab_elements.Clear();
-            _tab.container = tabs;
-            if (!tabs._tabs.Contains(_tab)) tabs._tabs.Add(_tab);
-
-            _content = BuildContent(window);
-
-            _tab.tab_action = new WindowMetaTabEvent();
-            _tab.tab_action.AddListener(item =>
-            {
-                item.container.showTab(item);
-                Refresh();
-            });
-            tabs.addTabContent(_tab, _content);
-            SetTabIcon(_tab, "ui/Icons/iconKnowledge");
-
-            var tip = _tab.GetComponent<TipButton>() ?? _tab.gameObject.AddComponent<TipButton>();
-            _tab._tip_button = tip;
-            tip.type = "tip";
-            tip.textOnClick = "ne2.tab.name";
-            tip.textOnClickDescription = "ne2.tab.desc";
-            tip.hoverAction = null;
-            tip.setHoverAction(new TooltipAction(tip.showTooltipDefault), true);
-
-            _content.gameObject.SetActive(false);
-            tabs.refillTabsWithContent();
-        }
-
-        private static Transform BuildContent(CultureWindow window)
-        {
-            var host = window.scroll_window.transform_content;
-            float width = ResolveContentWidth(window);
-
-            var root = Ne2WindowFactory.CreateRect(ContentName, host);
+            float width = Ne2WindowFactory.ResolveContentWidth(scrollWindow);
+            var root = (RectTransform)rootGo.transform;
             root.sizeDelta = new Vector2(width, 0f);
 
-            var rootLe = root.gameObject.AddComponent<LayoutElement>();
+            var rootLe = rootGo.GetComponent<LayoutElement>();
             rootLe.minWidth = width;
             rootLe.preferredWidth = width;
             rootLe.flexibleWidth = 0f;
 
-            var layout = root.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(6, 6, 4, 4);
-            layout.spacing = 2f;
-            layout.childAlignment = TextAnchor.UpperCenter;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
+            var rowSample = Ne2WindowFactory.GetStatRowPrefab();
+            int fontSize = rowSample != null ? rowSample.name_text.fontSize : 7;
 
-            _rowProgress = Ne2WindowFactory.CreateStatRow(root, "RowProgress");
-            _rowParallelCount = Ne2WindowFactory.CreateStatRow(root, "RowParallelCount");
-            _rowDominant = Ne2WindowFactory.CreateStatRow(root, "RowDominant");
-            _rowCorePop = Ne2WindowFactory.CreateStatRow(root, "RowCorePop");
-            _rowCoreInt = Ne2WindowFactory.CreateStatRow(root, "RowCoreInt");
+            _eraBanner = Ne2WindowFactory.CreateStoneBanner(root, "EraBanner", fontSize, "ui/Icons/iconCulture");
 
-            // Native pixel-art button matching CityTechnologyView ("ui/tab_button_sort")
-            _openTreeButton = UnityEngine.Object.Instantiate(SimpleButton.Prefab, root);
-            _openTreeButton.name = "OpenCivTreeBtn";
-            _openTreeButton.Setup(
+            _rowTopTags = Ne2WindowFactory.CreateStatRow(root, "RowTopTags", "ui/Icons/iconFavoriteStar");
+            _rowDominant = Ne2WindowFactory.CreateStatRow(root, "RowDominant", "ui/Icons/iconCrown");
+            _rowCorePop = Ne2WindowFactory.CreateStatRow(root, "RowCorePop", "ui/Icons/iconPopulation");
+
+            // Side-by-side dual action bar (Open Civ Tree | Open Evolution Ledger)
+            var btnBar = Ne2WindowFactory.CreateRect("ActionButtonsRow", root);
+            var h = btnBar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 4f;
+            h.childControlWidth = true;
+            h.childForceExpandWidth = true;
+            h.childControlHeight = true;
+            h.childForceExpandHeight = true;
+            var barLe = btnBar.gameObject.AddComponent<LayoutElement>();
+            barLe.minHeight = 20f;
+            barLe.preferredHeight = 20f;
+
+            float halfW = Mathf.Max(70f, (width - 16f) * 0.5f);
+            _openTreeButton = Ne2WindowFactory.CreateSortActionButton(
+                btnBar,
+                "OpenCivTreeBtn",
+                Ne2WindowFactory.Localize("ne2.ui.open_civ_tree"),
+                halfW,
                 () => CivTreeWindow.Open(SelectedMetas.selected_culture),
-                null,
-                GetLoc("ne2.ui.open_civ_tree"),
-                new Vector2(width - 12f, 20f));
-            _openTreeButton.Background.sprite = SpriteTextureLoader.getSprite("ui/tab_button_sort");
-            _openTreeButton.Text.font = LocalizedTextManager.current_font;
-            _openTreeButton.Text.resizeTextMaxSize = _rowProgress.name_text.fontSize;
-            var btnLe = _openTreeButton.gameObject.AddComponent<LayoutElement>();
-            btnLe.preferredWidth = width - 12f;
-            btnLe.preferredHeight = 20f;
+                fontSize);
 
-            _parallelRows.Clear();
+            _openLedgerButton = Ne2WindowFactory.CreateSortActionButton(
+                btnBar,
+                "OpenHistoryLedgerBtn",
+                Ne2WindowFactory.LocalizeOr("ne2.history.open_ledger", "Evolution Ledger"),
+                halfW,
+                () => Ne2HistoryLedgerWindow.Open(-1),
+                fontSize);
+
+            ParallelRows.Clear();
+            var sliced = SpriteTextureLoader.getSprite("ui/special/windowInnerSliced");
             for (int i = 0; i < MaxParallelRows; i++)
             {
-                var row = Ne2WindowFactory.CreateStatRow(root, "ParallelRow_" + i);
-                row.gameObject.SetActive(false);
-                _parallelRows.Add(row);
-            }
+                var rowGo = new GameObject("ParallelRow_" + i, typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+                rowGo.transform.SetParent(root, false);
+                var bg = rowGo.GetComponent<Image>();
+                bg.sprite = sliced;
+                bg.type = Image.Type.Sliced;
+                bg.color = new Color(1f, 1f, 1f, 0.42f);
+                bg.raycastTarget = false;
 
-            return root;
+                var rLe = rowGo.GetComponent<LayoutElement>();
+                rLe.minHeight = 18f;
+                rLe.preferredHeight = 18f;
+
+                var rH = rowGo.GetComponent<HorizontalLayoutGroup>();
+                rH.padding = new RectOffset(4, 4, 2, 2);
+                rH.spacing = 4f;
+                rH.childAlignment = TextAnchor.MiddleLeft;
+                rH.childControlWidth = true;
+                rH.childForceExpandWidth = false;
+                rH.childControlHeight = true;
+                rH.childForceExpandHeight = false;
+
+                var icon = Ne2WindowFactory.CreateImage("Icon", rowGo.transform);
+                icon.preserveAspect = true;
+                var icLe = icon.gameObject.AddComponent<LayoutElement>();
+                icLe.minWidth = 13f;
+                icLe.preferredWidth = 13f;
+                icLe.minHeight = 13f;
+                icLe.preferredHeight = 13f;
+
+                var nameText = Ne2WindowFactory.CreateText("Name", rowGo.transform, Mathf.Max(5, fontSize - 1), Color.white, TextAnchor.MiddleLeft);
+                nameText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var nLe = nameText.gameObject.AddComponent<LayoutElement>();
+                nLe.flexibleWidth = 1f;
+                nLe.minHeight = 12f;
+
+                var bar = Ne2WindowFactory.CreateResearchBar("MiniBar", rowGo.transform, 11f);
+                var bLe = bar.Root.GetComponent<LayoutElement>();
+                bLe.minWidth = 72f;
+                bLe.preferredWidth = 72f;
+
+                rowGo.SetActive(false);
+                ParallelRows.Add(new ParallelNodeRow { Root = rowGo, Icon = icon, NameText = nameText, Bar = bar });
+            }
         }
 
         internal static void Refresh()
         {
             var mod = ModClass.I;
             var culture = SelectedMetas.selected_culture;
-            if (mod == null || culture == null || culture.isRekt() || _rowProgress == null) return;
+            if (mod == null || culture == null || culture.isRekt() || _eraBanner == null) return;
 
             var graph = mod.CivNodeLibrary.Graph;
             var state = mod.CivTreeManager.Get(culture);
-            var visibility = graph.EvaluateVisibility(state.OwnedNodes);
+            graph.EvaluateVisibilityInto(
+                state.OwnedNodes,
+                VisibilityScratch,
+                node => mod.CivTreeSystem.IsExternalConditionMet(culture, state, node));
 
-            var unlockables = new List<CivNodeAsset>();
+            UnlockablesScratch.Clear();
             int revealed = 0;
-            foreach (var node in graph.TopologicalOrder)
+            var topo = graph.TopologicalOrder;
+            for (int i = 0; i < topo.Count; i++)
             {
-                var vis = visibility[node.id];
+                var node = topo[i];
+                var vis = VisibilityScratch[node.id];
                 if (vis != CivNodeVisibility.Hidden) revealed++;
-                if (vis == CivNodeVisibility.Unlockable) unlockables.Add(node);
+                if (vis == CivNodeVisibility.Unlockable) UnlockablesScratch.Add(node);
             }
 
+            // Sort unlockable nodes by completion ratio descending so most imminent nodes appear first
+            UnlockablesScratch.Sort((a, b) =>
+            {
+                float ca = CivEraSystem.GetEffectiveNodeCost(mod.CivNodeLibrary, state, a);
+                float cb = CivEraSystem.GetEffectiveNodeCost(mod.CivNodeLibrary, state, b);
+                float ra = ca > 0f ? state.GetXp(a.id) / ca : 1f;
+                float rb = cb > 0f ? state.GetXp(b.id) / cb : 1f;
+                return rb.CompareTo(ra);
+            });
+
+            _eraBanner.Set(FormatEraSummary(state), $"{state.OwnedNodes.Count} / {revealed}", "ui/Icons/iconCulture");
+
             string domName = string.IsNullOrEmpty(state.LastDominantKingdomName)
-                ? GetLoc("ne2.ui.none")
+                ? Ne2WindowFactory.Localize("ne2.ui.none")
                 : state.LastDominantKingdomName;
 
-            SetRow(_rowProgress, GetLoc("ne2.ui.row_completed"), $"{state.OwnedNodes.Count} / {revealed}");
-            SetRow(_rowParallelCount, GetLoc("ne2.ui.row_parallel"), unlockables.Count.ToString());
-            SetRow(_rowDominant, GetLoc("ne2.ui.row_dominant"), domName);
-            SetRow(_rowCorePop, GetLoc("ne2.ui.row_core_pop"), $"{state.LastCorePopulation} / {state.LastTotalPopulation}");
-            SetRow(_rowCoreInt, GetLoc("ne2.ui.row_core_int"), state.LastAverageCoreIntelligence.ToString("0.0"));
+            Ne2WindowFactory.BindStatRow(_rowTopTags, Ne2WindowFactory.Localize("ne2.ui.row_top_tags"), FormatTopTags(state, 3));
+            Ne2WindowFactory.BindStatRow(_rowDominant, Ne2WindowFactory.Localize("ne2.ui.row_dominant"), domName);
+            Ne2WindowFactory.BindStatRow(
+                _rowCorePop,
+                Ne2WindowFactory.Localize("ne2.ui.row_core_pop"),
+                $"{state.LastCorePopulation}/{state.LastTotalPopulation} · {state.LastAverageCoreIntelligence:0.0}");
 
             if (_openTreeButton != null)
             {
                 _openTreeButton.Text.font = LocalizedTextManager.current_font;
-                _openTreeButton.Text.text = GetLoc("ne2.ui.open_civ_tree");
+                _openTreeButton.Text.text = Ne2WindowFactory.Localize("ne2.ui.open_civ_tree");
+            }
+            if (_openLedgerButton != null)
+            {
+                _openLedgerButton.Text.font = LocalizedTextManager.current_font;
+                _openLedgerButton.Text.text = Ne2WindowFactory.LocalizeOr("ne2.history.open_ledger", "Evolution Ledger");
             }
 
-            for (int i = 0; i < _parallelRows.Count; i++)
+            for (int i = 0; i < ParallelRows.Count; i++)
             {
-                var row = _parallelRows[i];
-                if (i < unlockables.Count)
+                var row = ParallelRows[i];
+                if (i < UnlockablesScratch.Count)
                 {
-                    var node = unlockables[i];
+                    var node = UnlockablesScratch[i];
                     float xp = state.GetXp(node.id);
                     float gain = state.GetLastGain(node.id);
-                    int pct = node.BaseCost > 0f ? Mathf.RoundToInt(Mathf.Clamp01(xp / node.BaseCost) * 100f) : 100;
-                    SetRow(row, GetLoc(node.NameKey), $"{pct}% (+{gain:0.0})");
-                    row.gameObject.SetActive(true);
+                    float reqCost = CivEraSystem.GetEffectiveNodeCost(mod.CivNodeLibrary, state, node);
+                    float ratio = reqCost > 0f ? Mathf.Clamp01(xp / reqCost) : 1f;
+                    int pct = Mathf.RoundToInt(ratio * 100f);
+
+                    row.Icon.sprite = Ne2WindowFactory.LoadIconSprite(node.IconPath) ?? Ne2WindowFactory.LoadIconSprite("ui/Icons/iconKnowledge");
+                    row.NameText.font = LocalizedTextManager.current_font;
+                    row.NameText.text = Ne2WindowFactory.Localize(node.NameKey);
+                    row.Bar.Set(ratio, gain > 0.05f ? $"{pct}% (+{gain:0.#})" : $"{pct}%");
+                    row.Root.SetActive(true);
                 }
                 else
                 {
-                    row.gameObject.SetActive(false);
+                    row.Root.SetActive(false);
                 }
             }
         }
 
-        private static void SetRow(KeyValueField row, string label, string val)
+        internal static string FormatEraSummary(CivTreeState state)
         {
-            row.name_text.font = LocalizedTextManager.current_font;
-            row.value.font = LocalizedTextManager.current_font;
-            row.name_text.text = label;
-            row.value.text = val;
-        }
+            if (state == null || state.EraLevel <= 0)
+                return Ne2WindowFactory.LocalizeOr("ne2.era.level_0", "Dawn");
 
-        private static float ResolveContentWidth(CultureWindow window)
-        {
-            var vp = window.scroll_window.transform_viewport as RectTransform;
-            if (vp != null && vp.rect.width > 120f)
-                return Mathf.Max(160f, vp.rect.width - 14f);
-            var bg = window.scroll_window.transform.Find("Background") as RectTransform;
-            if (bg != null && bg.rect.width > 140f)
-                return Mathf.Max(160f, bg.rect.width - 36f);
-            return 190f;
-        }
-
-        private static void SetTabIcon(WindowMetaTab tab, string spritePath)
-        {
-            Sprite sprite = SpriteTextureLoader.getSprite(spritePath);
-            if (sprite == null) return;
-            foreach (var image in tab.GetComponentsInChildren<Image>(true))
+            string roman = state.EraLevel switch
             {
-                if (image.transform == tab.transform) continue;
-                image.sprite = sprite;
-                return;
+                1 => "I",
+                2 => "II",
+                3 => "III",
+                _ => "IV"
+            };
+            string titleKey = state.CurrentEraTitleKey;
+            string title = !string.IsNullOrEmpty(titleKey)
+                ? Ne2WindowFactory.LocalizeOr(titleKey, titleKey)
+                : Ne2WindowFactory.LocalizeOr("ne2.era.level_" + state.EraLevel, roman);
+            return $"{roman} · {title}";
+        }
+
+        internal static string FormatTopTags(CivTreeState state, int maxCount)
+        {
+            if (state == null || state.TagAmplifiers.Count == 0)
+                return Ne2WindowFactory.Localize("ne2.ui.none");
+
+            TopTagsScratch.Clear();
+            foreach (var pair in state.TagAmplifiers)
+            {
+                if (pair.Value > 0.001f)
+                    TopTagsScratch.Add(pair);
             }
+            if (TopTagsScratch.Count == 0)
+                return Ne2WindowFactory.Localize("ne2.ui.none");
+
+            TopTagsScratch.Sort((a, b) =>
+            {
+                int cmp = b.Value.CompareTo(a.Value);
+                return cmp != 0 ? cmp : string.CompareOrdinal(a.Key, b.Key);
+            });
+
+            int count = Math.Min(maxCount, TopTagsScratch.Count);
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0) sb.Append(" · ");
+                string tagName = Ne2WindowFactory.LocalizeOr("ne2_tag_" + TopTagsScratch[i].Key, TopTagsScratch[i].Key);
+                sb.Append(tagName).Append(" +").Append(Mathf.RoundToInt(TopTagsScratch[i].Value * 100f)).Append('%');
+            }
+            return sb.ToString();
         }
-
-        private static void PlaceAfterMainInfo(WindowMetaTabButtonsContainer tabs)
-        {
-            var cg = _tab.GetComponent<CanvasGroup>();
-            if (cg != null) cg.alpha = 1f;
-            _tab.gameObject.SetActive(true);
-
-            WindowMetaTab anchor = tabs._tabs.Find(t => IsUsableTab(t) && t.name == MainInfoTabName)
-                ?? tabs._tabs.Find(IsUsableTab);
-            if (anchor == null) return;
-
-            _tab.transform.SetParent(anchor.transform.parent, false);
-            _tab.transform.SetSiblingIndex(anchor.transform.GetSiblingIndex() + 1);
-        }
-
-        private static bool IsUsableTab(WindowMetaTab tab)
-        {
-            if (tab == null || !tab.gameObject.activeSelf) return false;
-            var cg = tab.GetComponent<CanvasGroup>();
-            return cg == null || cg.alpha > 0.5f;
-        }
-
-        private static string GetLoc(string key) => LM.Has(key) ? LM.Get(key) : key;
     }
 }

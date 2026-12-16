@@ -11,11 +11,11 @@ namespace NewEra2.Tests
         internal static void RunAll(NodeLibrary library)
         {
             var academy = library.Get("dev_academy_system");
-            var crafts = library.Get("tech_local_crafts");
-            var tools = library.Get("tech_field_tools");
-            if (!library.IsLinked || academy?.System != NodeSystemKind.Development ||
-                tools == null || crafts == null || !tools.Requirements.Contains(crafts) || !crafts.Dependents.Contains(tools))
-                throw new InvalidOperationException("Invalid shared node links for city research.");
+            var house1 = library.Get("tech_house_1");
+            var house2 = library.Get("tech_house_2");
+            if (!library.IsLinked || library.Count != 339 || academy?.System != NodeSystemKind.Development ||
+                house1 == null || house2 == null || !house2.Requirements.Contains(house1) || !house1.Dependents.Contains(house2))
+                throw new InvalidOperationException($"Invalid shared node links (Count={library.Count}).");
 
             var duplicate = new NodeLibrary();
             duplicate.Add("same", NodeSystemKind.Civilization, null, Array.Empty<string>());

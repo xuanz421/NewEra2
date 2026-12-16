@@ -1,10 +1,13 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using Newtonsoft.Json;
 
 namespace NewEra2.Books
 {
     internal sealed class CityBooksState
     {
+        [JsonIgnore]
+        public int Revision { get; set; }
         public int LastProcessedYear { get; set; } = int.MinValue;
         public long ScatteredKingdomId { get; set; } = -1;
         public List<CityBookRecord> Local { get; set; } = new List<CityBookRecord>();
@@ -24,7 +27,26 @@ namespace NewEra2.Books
         public long NativeBookId { get; set; } = -1L;
         public List<BookVolumeSnapshot> Volumes { get; set; } = new List<BookVolumeSnapshot>();
 
-        public bool Contains(string volumeId) => Volumes.Any(volume => volume.Id == volumeId);
+        public bool Contains(string volumeId)
+        {
+            for (int i = 0; i < Volumes.Count; i++)
+            {
+                if (Volumes[i].Id == volumeId) return true;
+            }
+            return false;
+        }
+
+        internal List<BookVolumeSnapshot> RemoveVolumes(Predicate<BookVolumeSnapshot> shouldRemove)
+        {
+            var lost = new List<BookVolumeSnapshot>();
+            Volumes.RemoveAll(volume =>
+            {
+                if (!shouldRemove(volume)) return false;
+                lost.Add(volume);
+                return true;
+            });
+            return lost;
+        }
 
         public CityBookSnapshot Snapshot() =>
             new CityBookSnapshot(Id, Kind, GroupId, Source, SourceCityId, SourceKingdomId, Strength, Volumes, NativeBookId);

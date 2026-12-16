@@ -98,6 +98,11 @@ namespace NewEra2.Books
         {
             if (kind == BookKind.Codex)
             {
+                if (!string.IsNullOrEmpty(groupId) && groupId.StartsWith("codex_", System.StringComparison.Ordinal))
+                {
+                    string directKey = "ne2_" + groupId + "_name";
+                    if (LM.Has(directKey)) return LM.Get(directKey);
+                }
                 return Localize("ne2_codex_" + groupId + "_name", groupId ?? fallbackId ?? "Codex");
             }
             if (kind == BookKind.Development)

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using NewEra2.Civilization;
 using NewEra2.Const;
+using NewEra2.Core;
 using NewEra2.KingdomManagement;
 using UnityEngine;
 
@@ -164,6 +165,7 @@ namespace NewEra2.Careers
         private readonly Dictionary<long, ActivityBuffer> _yearlyActivities = new Dictionary<long, ActivityBuffer>(2048);
         private readonly Dictionary<long, CityEnvFlags> _cityEnvCache = new Dictionary<long, CityEnvFlags>(128);
         private readonly Dictionary<long, float[]> _cultureDomainXp = new Dictionary<long, float[]>(64);
+        private readonly Dictionary<long, float[]> _cultureTagXp = new Dictionary<long, float[]>(64);
         private float[] _weightsScratch = new float[16];
 
         private int _lastProcessedWorldYear = int.MinValue;
@@ -196,6 +198,7 @@ namespace NewEra2.Careers
             _yearlyActivities.Clear();
             _cityEnvCache.Clear();
             _cultureDomainXp.Clear();
+            _cultureTagXp.Clear();
             _lastProcessedWorldYear = int.MinValue;
         }
 
@@ -464,13 +467,16 @@ namespace NewEra2.Careers
             // 2. Longevity slow-burn suppression factor
             float slowdown = _lifespanRules.ComputeSlowdownFactor(actor);
 
-            // 3. Annual proficiency accumulation
+            // 3. Annual proficiency accumulation (amplified by culture's tag-linked continuous bonuses & TagAmplifiers)
             int actions = career.ActivityChannelIndex >= 0 ? actBuf.Get(career.ActivityChannelIndex) : 0;
             float actionBonus = actions > 0 && career.ActionHalfSaturation > 0f
                 ? career.ActionMaxAnnualProficiency * (actions / (actions + career.ActionHalfSaturation))
                 : 0f;
             float rawProfGain = career.PassiveAnnualProficiency + actionBonus;
-            float profGain = rawProfGain * slowdown;
+            float cultureProfMult = 1f;
+            if (actor.culture != null && !actor.culture.isRekt() && ModClass.I?.CivTreeSystem != null)
+                cultureProfMult += ModClass.I.CivTreeSystem.GetCareerProficiencyBonus(actor.culture, career.Id);
+            float profGain = rawProfGain * slowdown * cultureProfMult;
 
             rec.Proficiency += profGain;
             rec.EffectiveTenureYears += slowdown;
@@ -529,6 +535,14 @@ namespace NewEra2.Careers
             if (culture != null && !culture.isRekt() && _cultureDomainXp.TryGetValue(culture.getID(), out domainTotals))
                 return true;
             domainTotals = null;
+            return false;
+        }
+
+        public bool TryGetCultureTagCareerXp(Culture culture, out float[] tagTotals)
+        {
+            if (culture != null && !culture.isRekt() && _cultureTagXp.TryGetValue(culture.getID(), out tagTotals))
+                return true;
+            tagTotals = null;
             return false;
         }
 
@@ -1007,9 +1021,9 @@ namespace NewEra2.Careers
         private void ResetCultureDomainAccumulators()
         {
             foreach (var pair in _cultureDomainXp)
-            {
                 Array.Clear(pair.Value, 0, pair.Value.Length);
-            }
+            foreach (var pair in _cultureTagXp)
+                Array.Clear(pair.Value, 0, pair.Value.Length);
         }
 
         private void AccumulateCultureCareerXp(long cultureId, CareerAsset career, CareerRank rank, float profGain, int actions)
@@ -1018,6 +1032,13 @@ namespace NewEra2.Careers
             {
                 arr = new float[8];
                 _cultureDomainXp[cultureId] = arr;
+            }
+
+            int tagCap = Math.Max(NodeTagLibrary.CanonicalTagCount, ModClass.I?.NodeTags?.Count ?? NodeTagLibrary.CanonicalTagCount);
+            if (!_cultureTagXp.TryGetValue(cultureId, out var tagArr) || tagArr.Length < tagCap)
+            {
+                tagArr = new float[tagCap];
+                _cultureTagXp[cultureId] = tagArr;
             }
 
             float rankMult = CareerLibrary.GetRankCivMultiplier(rank);
@@ -1033,6 +1054,14 @@ namespace NewEra2.Careers
                 int secIdx = (int)career.SecondaryDomain.Value;
                 if (secIdx >= 0 && secIdx < arr.Length)
                     arr[secIdx] += unitContribution * career.SecondaryDomainShare;
+            }
+
+            var tagWeights = career.CompiledTagWeights;
+            for (int i = 0; i < tagWeights.Length; i++)
+            {
+                var tw = tagWeights[i];
+                if (tw.Key >= 0 && tw.Key < tagArr.Length)
+                    tagArr[tw.Key] += unitContribution * tw.Value;
             }
         }
 

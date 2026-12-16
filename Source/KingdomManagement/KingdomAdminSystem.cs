@@ -31,11 +31,13 @@ namespace NewEra2.KingdomManagement
         private readonly CivTreeManager _civManager;
         private readonly KingdomDevPool _pool = new KingdomDevPool();
         private readonly List<Actor> _membersBuffer = new List<Actor>();
+        private readonly HashSet<Clan> _nonRoyalClansScratch = new HashSet<Clan>();
         private KingdomInstitutionsSystem _institutions;
         private ClanAffairsSystem _clanSystem;
 
         public event Action<Kingdom, KingdomDevNodeAsset> OnKingdomDevCompleted;
         public event Action<Kingdom, Actor, KingdomChiefRole> OnCommonerChiefEligibleForEnnoblement;
+        public event Action<Kingdom, string, string, bool> OnManagementChanged;
 
         public KingdomAdminSystem(KingdomDevLibrary devLibrary, KingdomAdminManager adminManager, CivTreeManager civManager)
         {
@@ -79,6 +81,8 @@ namespace NewEra2.KingdomManagement
             var state = _adminManager.Get(kingdom);
             if (state == null || state.LastProcessedYear >= currentYear) return;
 
+            EnsureAutomaticDevGrants(kingdom, state);
+
             int cityCount = CountLivingCities(kingdom);
             int totalPop = CollectLivingMembers(kingdom, _membersBuffer);
             bool isAtWar = kingdom.hasEnemies();
@@ -86,21 +90,53 @@ namespace NewEra2.KingdomManagement
             long kingId = king != null ? king.getID() : -1L;
             bool kingChanged = king != null && kingId != state.LastDecisionKingId;
 
-            // 1. Civil Affairs: King-driven Direction Policy & Wartime Mobilization
+            // 1. Civil Affairs (4 groups): Direction Policy, Tax Regime, Conscription Rule, Wartime Mobilization
             SyncCivilAffairs(kingdom, state, king, kingChanged, cityCount, totalPop, isAtWar, currentYear);
 
-            // 2. Noble Politics: King-driven Appointment Route & Ennoblement Rule + Chief Officer lifecycle
+            // 2. Noble Politics (4 groups): Appointment Route, Ennoblement Rule, Succession Law, Provincial Edict + Chief Officers
             SyncNoblePoliticsAi(kingdom, state, king, kingChanged, cityCount, currentYear);
             SyncChiefOfficers(kingdom, state, totalPop, currentYear);
 
             if (king != null)
                 state.LastDecisionKingId = kingId;
 
-            // 3. Kingdom Development: 1.0-style single-slot automatic research & two-round draw
+            // 3. Kingdom Development: single-slot automatic research & two-round draw
             AdvanceKingdomDevelopment(kingdom, state, totalPop);
 
             state.LastProcessedYear = currentYear;
             state.SaveTo(kingdom);
+        }
+
+        public void EnsureAutomaticDevGrants(Kingdom kingdom, KingdomAdminState state)
+        {
+            if (kingdom == null || kingdom.isRekt() || state == null) return;
+            var civOwned = GetCultureOwnedNodes(kingdom);
+            for (int i = 0; i < _devLibrary.List.Count; i++)
+            {
+                var node = _devLibrary.List[i];
+                if (node.acquisition == KingdomDevAcquisition.InitialGrant)
+                {
+                    state.OwnedDevNodes.Add(node.id);
+                }
+                else if (node.acquisition == KingdomDevAcquisition.ConditionGrant
+                    && node.IsUnlocked(kingdom, civOwned, state.OwnedDevNodes))
+                {
+                    state.OwnedDevNodes.Add(node.id);
+                }
+            }
+        }
+
+        public static int CountOwnedResearchNodes(KingdomDevLibrary library, HashSet<string> ownedDevNodes)
+        {
+            if (library == null || ownedDevNodes == null || ownedDevNodes.Count == 0) return 0;
+            int count = 0;
+            foreach (string id in ownedDevNodes)
+            {
+                var node = library.Get(id);
+                if (node != null && node.acquisition == KingdomDevAcquisition.Research)
+                    count++;
+            }
+            return count;
         }
 
         public static float ComputeResearchIncome(int population, float averageIntelligence)
@@ -115,8 +151,101 @@ namespace NewEra2.KingdomManagement
         public bool HasDevelopment(Kingdom kingdom, string devNodeId)
         {
             if (kingdom == null || kingdom.isRekt() || string.IsNullOrEmpty(devNodeId)) return false;
+            var node = _devLibrary.Get(devNodeId);
+            if (node != null && node.acquisition == KingdomDevAcquisition.InitialGrant) return true;
             var state = _adminManager.Get(kingdom);
-            return state != null && state.OwnedDevNodes.Contains(devNodeId);
+            if (state == null) return false;
+            if (state.OwnedDevNodes.Contains(devNodeId)) return true;
+            if (node != null && node.acquisition == KingdomDevAcquisition.ConditionGrant
+                && node.IsUnlocked(kingdom, GetCultureOwnedNodes(kingdom), state.OwnedDevNodes))
+            {
+                state.OwnedDevNodes.Add(devNodeId);
+                return true;
+            }
+            return false;
+        }
+
+        public bool IsPolicyUnlocked(Kingdom kingdom, KingdomDirectionPolicy policy)
+            => policy == KingdomDirectionPolicy.Balanced
+                || (CountLivingCities(kingdom) >= DirectionPolicyCityThreshold && HasDevelopment(kingdom, "dev_civil_office"));
+
+        public bool IsTaxUnlocked(Kingdom kingdom, TaxRegime tax)
+            => tax == TaxRegime.Standard || HasDevelopment(kingdom, "dev_tax_census");
+
+        public bool IsConscriptionUnlocked(Kingdom kingdom, ConscriptionRule rule)
+        {
+            switch (rule)
+            {
+                case ConscriptionRule.MaleOnly:
+                case ConscriptionRule.FemaleOnly:
+                    return HasDevelopment(kingdom, "dev_muster_roll");
+                case ConscriptionRule.Universal:
+                    return HasDevelopment(kingdom, "dev_legal_code");
+                default:
+                    return true;
+            }
+        }
+
+        public bool IsMobilizationUnlocked(Kingdom kingdom, WartimeMobilizationMode mode)
+        {
+            switch (mode)
+            {
+                case WartimeMobilizationMode.StandardLevy:
+                case WartimeMobilizationMode.None:
+                    return true;
+                case WartimeMobilizationMode.HomeDefense:
+                    return HasDevelopment(kingdom, "dev_muster_roll");
+                case WartimeMobilizationMode.WarEconomy:
+                    return HasDevelopment(kingdom, "dev_civil_office");
+                case WartimeMobilizationMode.Levy40:
+                    return HasDevelopment(kingdom, "dev_legal_code");
+                case WartimeMobilizationMode.TotalWar:
+                    return HasDevelopment(kingdom, "dev_royal_chancery");
+                default:
+                    return false;
+            }
+        }
+
+        public bool IsAppointmentUnlocked(Kingdom kingdom, AppointmentRoute route)
+        {
+            switch (route)
+            {
+                case AppointmentRoute.ClanRecommendation:
+                    return HasDevelopment(kingdom, "dev_royal_genealogy");
+                case AppointmentRoute.MeritExam:
+                    return HasDevelopment(kingdom, "dev_civil_office");
+                default:
+                    return true;
+            }
+        }
+
+        public bool IsSuccessionUnlocked(Kingdom kingdom, SuccessionLaw law)
+        {
+            switch (law)
+            {
+                case SuccessionLaw.Oldest:
+                case SuccessionLaw.Youngest:
+                    return HasDevelopment(kingdom, "dev_royal_genealogy");
+                case SuccessionLaw.Martial:
+                case SuccessionLaw.Merit:
+                    return HasDevelopment(kingdom, "dev_legal_code");
+                default:
+                    return true;
+            }
+        }
+
+        public bool IsProvincialEdictUnlocked(Kingdom kingdom, ProvincialEdict edict)
+        {
+            switch (edict)
+            {
+                case ProvincialEdict.Liaison:
+                case ProvincialEdict.Harmony:
+                    return HasDevelopment(kingdom, "dev_diplomacy_envoy");
+                case ProvincialEdict.Inspection:
+                    return HasDevelopment(kingdom, "dev_royal_chancery");
+                default:
+                    return true;
+            }
         }
 
         public bool TrySetDirectionPolicy(Kingdom kingdom, KingdomDirectionPolicy policy, int currentYear, bool byPlayer)
@@ -125,8 +254,7 @@ namespace NewEra2.KingdomManagement
             var state = _adminManager.Get(kingdom);
             if (state == null) return false;
 
-            int cityCount = CountLivingCities(kingdom);
-            if (policy != KingdomDirectionPolicy.Balanced && cityCount < DirectionPolicyCityThreshold)
+            if (policy != KingdomDirectionPolicy.Balanced && !IsPolicyUnlocked(kingdom, policy))
                 return false;
 
             if (!byPlayer && state.LastPolicyChangeYear != int.MinValue && currentYear - state.LastPolicyChangeYear < AiPolicyCooldownYears)
@@ -139,10 +267,54 @@ namespace NewEra2.KingdomManagement
                 return true;
             }
 
+            bool changed = state.DirectionPolicy != policy;
             state.DirectionPolicy = policy;
             state.LastPolicyChangeYear = currentYear;
             if (byPlayer) state.ManualPolicyLocked = true;
             state.SaveTo(kingdom);
+            if (changed) EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupDirectionPolicy, GetDirectionNodeId(policy), byPlayer);
+            return true;
+        }
+
+        public bool TrySetTaxRegime(Kingdom kingdom, TaxRegime tax, bool byPlayer = true)
+        {
+            if (kingdom == null || kingdom.isRekt()) return false;
+            var state = _adminManager.Get(kingdom);
+            if (state == null || !IsTaxUnlocked(kingdom, tax)) return false;
+
+            if (byPlayer && state.ManualTaxLocked && state.TaxRegime == tax)
+            {
+                state.ManualTaxLocked = false;
+                state.SaveTo(kingdom);
+                return true;
+            }
+
+            bool changed = state.TaxRegime != tax;
+            state.TaxRegime = tax;
+            if (byPlayer) state.ManualTaxLocked = true;
+            state.SaveTo(kingdom);
+            if (changed) EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupTaxRegime, GetTaxNodeId(tax), byPlayer);
+            return true;
+        }
+
+        public bool TrySetConscriptionRule(Kingdom kingdom, ConscriptionRule rule, bool byPlayer = true)
+        {
+            if (kingdom == null || kingdom.isRekt()) return false;
+            var state = _adminManager.Get(kingdom);
+            if (state == null || !IsConscriptionUnlocked(kingdom, rule)) return false;
+
+            if (byPlayer && state.ManualConscriptionLocked && state.ConscriptionRule == rule)
+            {
+                state.ManualConscriptionLocked = false;
+                state.SaveTo(kingdom);
+                return true;
+            }
+
+            bool changed = state.ConscriptionRule != rule;
+            state.ConscriptionRule = rule;
+            if (byPlayer) state.ManualConscriptionLocked = true;
+            state.SaveTo(kingdom);
+            if (changed) EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupConscriptionRule, GetConscriptionNodeId(rule), byPlayer);
             return true;
         }
 
@@ -160,7 +332,7 @@ namespace NewEra2.KingdomManagement
                 return false;
             }
 
-            if (mode == WartimeMobilizationMode.None) return false;
+            if (mode == WartimeMobilizationMode.None || !IsMobilizationUnlocked(kingdom, mode)) return false;
 
             if (byPlayer && state.ManualMobilizationLocked && state.WartimeMobilization == mode)
             {
@@ -169,9 +341,11 @@ namespace NewEra2.KingdomManagement
                 return true;
             }
 
+            bool changed = state.WartimeMobilization != mode;
             state.WartimeMobilization = mode;
             if (byPlayer) state.ManualMobilizationLocked = true;
             state.SaveTo(kingdom);
+            if (changed) EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupWartimeMobilization, GetMobilizationNodeId(mode), byPlayer);
             return true;
         }
 
@@ -179,7 +353,7 @@ namespace NewEra2.KingdomManagement
         {
             if (kingdom == null || kingdom.isRekt()) return false;
             var state = _adminManager.Get(kingdom);
-            if (state == null) return false;
+            if (state == null || !IsAppointmentUnlocked(kingdom, route)) return false;
 
             if (byPlayer && state.ManualAppointmentLocked && state.AppointmentRoute == route)
             {
@@ -188,9 +362,11 @@ namespace NewEra2.KingdomManagement
                 return true;
             }
 
+            bool changed = state.AppointmentRoute != route;
             state.AppointmentRoute = route;
             if (byPlayer) state.ManualAppointmentLocked = true;
             state.SaveTo(kingdom);
+            if (changed) EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupAppointmentRoute, GetAppointmentNodeId(route), byPlayer);
             return true;
         }
 
@@ -207,6 +383,7 @@ namespace NewEra2.KingdomManagement
                 return true;
             }
 
+            bool changed = state.EnnoblementRule != rule;
             state.EnnoblementRule = rule;
             if (byPlayer) state.ManualEnnoblementLocked = true;
             int currentYear = World.world != null ? Date.getCurrentYear() : state.LastProcessedYear;
@@ -215,8 +392,118 @@ namespace NewEra2.KingdomManagement
             var cul = ResolveLivingOfficer(kingdom, state.ChiefCulturalOfficerActorId);
             CheckEnnoblementEligibility(kingdom, state, cul, state.ChiefCulturalOfficerAppointedYear, KingdomChiefRole.ChiefCulturalOfficer, currentYear);
             state.SaveTo(kingdom);
+            if (changed) EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupEnnoblementRule, GetEnnoblementNodeId(rule), byPlayer);
             return true;
         }
+
+        public bool TrySetSuccessionLaw(Kingdom kingdom, SuccessionLaw law, bool byPlayer = true)
+        {
+            if (kingdom == null || kingdom.isRekt()) return false;
+            var state = _adminManager.Get(kingdom);
+            if (state == null || !IsSuccessionUnlocked(kingdom, law)) return false;
+
+            if (byPlayer && state.ManualSuccessionLocked && state.SuccessionLaw == law)
+            {
+                state.ManualSuccessionLocked = false;
+                state.SaveTo(kingdom);
+                return true;
+            }
+
+            bool changed = state.SuccessionLaw != law;
+            state.SuccessionLaw = law;
+            if (byPlayer) state.ManualSuccessionLocked = true;
+            state.SaveTo(kingdom);
+            if (changed) EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupSuccessionLaw, GetSuccessionNodeId(law), byPlayer);
+            return true;
+        }
+
+        public bool TrySetProvincialEdict(Kingdom kingdom, ProvincialEdict edict, bool byPlayer = true)
+        {
+            if (kingdom == null || kingdom.isRekt()) return false;
+            var state = _adminManager.Get(kingdom);
+            if (state == null || !IsProvincialEdictUnlocked(kingdom, edict)) return false;
+
+            if (byPlayer && state.ManualProvincialLocked && state.ProvincialEdict == edict)
+            {
+                state.ManualProvincialLocked = false;
+                state.SaveTo(kingdom);
+                return true;
+            }
+
+            bool changed = state.ProvincialEdict != edict;
+            state.ProvincialEdict = edict;
+            if (byPlayer) state.ManualProvincialLocked = true;
+            state.SaveTo(kingdom);
+            if (changed) EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupProvincialEdict, GetProvincialNodeId(edict), byPlayer);
+            return true;
+        }
+
+        private void EmitManagementChanged(Kingdom kingdom, string groupId, string nodeId, bool byPlayer)
+            => OnManagementChanged?.Invoke(kingdom, groupId, nodeId, byPlayer);
+
+        public static string GetDirectionNodeId(KingdomDirectionPolicy p) => p switch
+        {
+            KingdomDirectionPolicy.Science => "mgt_dir_knowledge",
+            KingdomDirectionPolicy.Industry => "mgt_dir_industry",
+            KingdomDirectionPolicy.Governance => "mgt_dir_governance",
+            KingdomDirectionPolicy.Military => "mgt_dir_military",
+            _ => "mgt_dir_balanced"
+        };
+
+        public static string GetTaxNodeId(TaxRegime t) => t switch
+        {
+            TaxRegime.Low => "mgt_tax_low",
+            TaxRegime.High => "mgt_tax_high",
+            _ => "mgt_tax_standard"
+        };
+
+        public static string GetConscriptionNodeId(ConscriptionRule r) => r switch
+        {
+            ConscriptionRule.MaleOnly => "mgt_con_male",
+            ConscriptionRule.FemaleOnly => "mgt_con_female",
+            ConscriptionRule.Universal => "mgt_con_universal",
+            _ => "mgt_con_tradition"
+        };
+
+        public static string GetMobilizationNodeId(WartimeMobilizationMode m) => m switch
+        {
+            WartimeMobilizationMode.HomeDefense => "mgt_mob_home_defense",
+            WartimeMobilizationMode.WarEconomy => "mgt_mob_war_economy",
+            WartimeMobilizationMode.Levy40 => "mgt_mob_levy_40",
+            WartimeMobilizationMode.TotalWar => "mgt_mob_levy_65",
+            _ => "mgt_mob_standard"
+        };
+
+        public static string GetAppointmentNodeId(AppointmentRoute r) => r switch
+        {
+            AppointmentRoute.ClanRecommendation => "mgt_app_clan",
+            AppointmentRoute.MeritExam => "mgt_app_merit",
+            _ => "mgt_app_royal"
+        };
+
+        public static string GetEnnoblementNodeId(EnnoblementRule r) => r switch
+        {
+            EnnoblementRule.OnAppointment => "mgt_enn_appoint",
+            EnnoblementRule.OnTenure => "mgt_enn_tenure",
+            _ => "mgt_enn_none"
+        };
+
+        public static string GetSuccessionNodeId(SuccessionLaw l) => l switch
+        {
+            SuccessionLaw.Oldest => "mgt_suc_oldest",
+            SuccessionLaw.Youngest => "mgt_suc_youngest",
+            SuccessionLaw.Martial => "mgt_suc_martial",
+            SuccessionLaw.Merit => "mgt_suc_merit",
+            _ => "mgt_suc_tradition"
+        };
+
+        public static string GetProvincialNodeId(ProvincialEdict e) => e switch
+        {
+            ProvincialEdict.Liaison => "mgt_prov_liaison",
+            ProvincialEdict.Harmony => "mgt_prov_harmony",
+            ProvincialEdict.Inspection => "mgt_prov_inspect",
+            _ => "mgt_prov_none"
+        };
 
         public float GetAdminEfficiencyMultiplier(Kingdom kingdom)
         {
@@ -226,7 +513,7 @@ namespace NewEra2.KingdomManagement
             foreach (string id in state.OwnedDevNodes)
             {
                 var node = _devLibrary.Get(id);
-                if (node != null) mult += node.admin_efficiency_bonus;
+                if (node != null) mult += node.admin_efficiency_bonus * GetCultureMultiplier(kingdom, node);
             }
             return Mathf.Max(0.5f, mult);
         }
@@ -236,13 +523,33 @@ namespace NewEra2.KingdomManagement
             var state = _adminManager.Get(kingdom);
             if (state == null) return 0f;
             float loyalty = GetAppointmentLoyaltyModifier(state.AppointmentRoute)
-                + GetMobilizationLoyaltyModifier(state.WartimeMobilization);
+                + GetMobilizationLoyaltyModifier(state.WartimeMobilization)
+                + GetTaxLoyaltyModifier(state.TaxRegime);
             foreach (string id in state.OwnedDevNodes)
             {
                 var node = _devLibrary.Get(id);
-                if (node != null) loyalty += node.loyalty_bonus;
+                if (node != null) loyalty += node.loyalty_bonus * GetCultureMultiplier(kingdom, node);
             }
             return loyalty;
+        }
+
+        public static float GetTaxLoyaltyModifier(TaxRegime tax) => tax switch
+        {
+            TaxRegime.Low => 4f,
+            TaxRegime.High => -5f,
+            _ => 0f
+        };
+
+        public static float GetMobilizationLoyaltyModifier(WartimeMobilizationMode mode)
+        {
+            switch (mode)
+            {
+                case WartimeMobilizationMode.TotalWar: return -4f;
+                case WartimeMobilizationMode.Levy40: return -2f;
+                case WartimeMobilizationMode.WarEconomy: return -2f;
+                case WartimeMobilizationMode.HomeDefense: return 3f;
+                default: return 0f;
+            }
         }
 
         public float GetResearchSpeedMultiplier(Kingdom kingdom)
@@ -253,7 +560,7 @@ namespace NewEra2.KingdomManagement
             foreach (string id in state.OwnedDevNodes)
             {
                 var node = _devLibrary.Get(id);
-                if (node != null) mult += node.research_speed_bonus;
+                if (node != null) mult += node.research_speed_bonus * GetCultureMultiplier(kingdom, node);
             }
             return mult;
         }
@@ -269,6 +576,9 @@ namespace NewEra2.KingdomManagement
             }
         }
 
+        private static float GetCultureMultiplier(Kingdom kingdom, KingdomDevNodeAsset node)
+            => ModClass.I?.CivTreeSystem?.GetTagMultiplier(kingdom.culture, node.tag_ids) ?? 1f;
+
         public static float GetAppointmentEfficiencyMultiplier(AppointmentRoute route)
         {
             switch (route)
@@ -277,17 +587,6 @@ namespace NewEra2.KingdomManagement
                 case AppointmentRoute.ClanRecommendation: return 1.00f;
                 case AppointmentRoute.MeritExam: return 1.15f;
                 default: return 1.00f;
-            }
-        }
-
-        public static float GetMobilizationLoyaltyModifier(WartimeMobilizationMode mode)
-        {
-            switch (mode)
-            {
-                case WartimeMobilizationMode.TotalWar: return -4f;
-                case WartimeMobilizationMode.WarEconomy: return -2f;
-                case WartimeMobilizationMode.HomeDefense: return 3f;
-                default: return 0f;
             }
         }
 
@@ -425,31 +724,76 @@ namespace NewEra2.KingdomManagement
             bool isAtWar,
             int currentYear)
         {
-            if (cityCount < DirectionPolicyCityThreshold)
+            // Validate unlock prerequisites (fallback to default if locked)
+            if (state.DirectionPolicy != KingdomDirectionPolicy.Balanced && !IsPolicyUnlocked(kingdom, state.DirectionPolicy))
+                state.DirectionPolicy = KingdomDirectionPolicy.Balanced;
+            if (!IsTaxUnlocked(kingdom, state.TaxRegime))
+                state.TaxRegime = TaxRegime.Standard;
+            if (!IsConscriptionUnlocked(kingdom, state.ConscriptionRule))
+                state.ConscriptionRule = ConscriptionRule.Tradition;
+
+            bool cooldownReady = state.LastPolicyChangeYear == int.MinValue
+                || currentYear - state.LastPolicyChangeYear >= AiPolicyCooldownYears;
+
+            if (cityCount < DirectionPolicyCityThreshold || !HasDevelopment(kingdom, "dev_civil_office"))
             {
                 state.DirectionPolicy = KingdomDirectionPolicy.Balanced;
             }
-            else if (!state.ManualPolicyLocked)
+            else if (!state.ManualPolicyLocked && (kingChanged || cooldownReady))
             {
-                bool cooldownReady = state.LastPolicyChangeYear == int.MinValue
-                    || currentYear - state.LastPolicyChangeYear >= AiPolicyCooldownYears;
-                if (kingChanged || cooldownReady)
+                var nextPolicy = EvaluateKingDirectionPolicy(kingdom, state, king, isAtWar);
+                if (nextPolicy != state.DirectionPolicy)
                 {
-                    state.DirectionPolicy = EvaluateKingDirectionPolicy(kingdom, state, king, isAtWar);
-                    state.LastPolicyChangeYear = currentYear;
+                    state.DirectionPolicy = nextPolicy;
+                    EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupDirectionPolicy, GetDirectionNodeId(nextPolicy), false);
                 }
             }
+
+            if (!state.ManualTaxLocked && (kingChanged || cooldownReady) && HasDevelopment(kingdom, "dev_tax_census"))
+            {
+                var nextTax = EvaluateKingTaxRegime(kingdom, state, king, isAtWar);
+                if (nextTax != state.TaxRegime)
+                {
+                    state.TaxRegime = nextTax;
+                    EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupTaxRegime, GetTaxNodeId(nextTax), false);
+                }
+            }
+
+            if (!state.ManualConscriptionLocked && (kingChanged || cooldownReady)
+                && (HasDevelopment(kingdom, "dev_muster_roll") || HasDevelopment(kingdom, "dev_legal_code")))
+            {
+                var nextCon = EvaluateKingConscriptionRule(kingdom, state, king, isAtWar, totalPop);
+                if (nextCon != state.ConscriptionRule)
+                {
+                    state.ConscriptionRule = nextCon;
+                    EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupConscriptionRule, GetConscriptionNodeId(nextCon), false);
+                }
+            }
+
+            if (kingChanged || cooldownReady)
+                state.LastPolicyChangeYear = currentYear;
 
             if (!isAtWar)
             {
                 state.WartimeMobilization = WartimeMobilizationMode.None;
                 state.ManualMobilizationLocked = false;
             }
-            else if (!state.ManualMobilizationLocked)
+            else
             {
-                if (state.WartimeMobilization == WartimeMobilizationMode.None || kingChanged || (currentYear % 3 == 0))
+                if (state.WartimeMobilization != WartimeMobilizationMode.None
+                    && !IsMobilizationUnlocked(kingdom, state.WartimeMobilization))
                 {
-                    state.WartimeMobilization = EvaluateKingWartimeMobilization(kingdom, state, king, totalPop);
+                    state.WartimeMobilization = WartimeMobilizationMode.StandardLevy;
+                }
+                if (!state.ManualMobilizationLocked
+                    && (state.WartimeMobilization == WartimeMobilizationMode.None || kingChanged || (currentYear % 3 == 0)))
+                {
+                    var nextMob = EvaluateKingWartimeMobilization(kingdom, state, king, totalPop);
+                    if (nextMob != state.WartimeMobilization)
+                    {
+                        state.WartimeMobilization = nextMob;
+                        EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupWartimeMobilization, GetMobilizationNodeId(nextMob), false);
+                    }
                 }
             }
         }
@@ -462,13 +806,20 @@ namespace NewEra2.KingdomManagement
             int cityCount,
             int currentYear)
         {
+            if (!IsAppointmentUnlocked(kingdom, state.AppointmentRoute))
+                state.AppointmentRoute = AppointmentRoute.RoyalFirst;
+            if (!IsSuccessionUnlocked(kingdom, state.SuccessionLaw))
+                state.SuccessionLaw = SuccessionLaw.Tradition;
+            if (!IsProvincialEdictUnlocked(kingdom, state.ProvincialEdict))
+                state.ProvincialEdict = ProvincialEdict.None;
+
             bool cooldownReady = state.LastNobleDecisionYear == int.MinValue
                 || currentYear - state.LastNobleDecisionYear >= NobleDecisionCooldownYears;
             if (!kingChanged && !cooldownReady) return;
 
             var royalClan = kingdom.getKingClan();
             int royalAdults = 0;
-            var nonRoyalClans = new HashSet<Clan>();
+            _nonRoyalClansScratch.Clear();
             for (int i = 0; i < _membersBuffer.Count; i++)
             {
                 var u = _membersBuffer[i];
@@ -476,25 +827,56 @@ namespace NewEra2.KingdomManagement
                 if (royalClan != null && u.clan == royalClan)
                     royalAdults++;
                 else
-                    nonRoyalClans.Add(u.clan);
+                    _nonRoyalClansScratch.Add(u.clan);
             }
 
             float nonRoyalInfluenceSum = 0f;
             if (_clanSystem != null)
             {
-                foreach (var c in nonRoyalClans)
+                foreach (var c in _nonRoyalClansScratch)
                     nonRoyalInfluenceSum += _clanSystem.GetClanInfluence(c);
             }
-            int totalClanCount = (royalClan != null && !royalClan.isRekt() ? 1 : 0) + nonRoyalClans.Count;
+            int totalClanCount = (royalClan != null && !royalClan.isRekt() ? 1 : 0) + _nonRoyalClansScratch.Count;
+            _nonRoyalClansScratch.Clear();
 
             if (!state.ManualAppointmentLocked)
             {
-                state.AppointmentRoute = EvaluateKingAppointmentRoute(king, state.AppointmentRoute, royalAdults, nonRoyalInfluenceSum);
+                var nextApp = EvaluateKingAppointmentRoute(kingdom, king, state.AppointmentRoute, royalAdults, nonRoyalInfluenceSum);
+                if (nextApp != state.AppointmentRoute)
+                {
+                    state.AppointmentRoute = nextApp;
+                    EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupAppointmentRoute, GetAppointmentNodeId(nextApp), false);
+                }
             }
 
             if (!state.ManualEnnoblementLocked)
             {
-                state.EnnoblementRule = EvaluateKingEnnoblementRule(king, state.EnnoblementRule, state.AppointmentRoute, totalClanCount, cityCount);
+                var nextEnn = EvaluateKingEnnoblementRule(king, state.EnnoblementRule, state.AppointmentRoute, totalClanCount, cityCount);
+                if (nextEnn != state.EnnoblementRule)
+                {
+                    state.EnnoblementRule = nextEnn;
+                    EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupEnnoblementRule, GetEnnoblementNodeId(nextEnn), false);
+                }
+            }
+
+            if (!state.ManualSuccessionLocked)
+            {
+                var nextSuc = EvaluateKingSuccessionLaw(kingdom, king, state.SuccessionLaw);
+                if (nextSuc != state.SuccessionLaw)
+                {
+                    state.SuccessionLaw = nextSuc;
+                    EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupSuccessionLaw, GetSuccessionNodeId(nextSuc), false);
+                }
+            }
+
+            if (!state.ManualProvincialLocked)
+            {
+                var nextProv = EvaluateKingProvincialEdict(kingdom, king, state.ProvincialEdict, cityCount);
+                if (nextProv != state.ProvincialEdict)
+                {
+                    state.ProvincialEdict = nextProv;
+                    EmitManagementChanged(kingdom, KingdomMgtLibrary.GroupProvincialEdict, GetProvincialNodeId(nextProv), false);
+                }
             }
 
             state.LastNobleDecisionYear = currentYear;
@@ -560,7 +942,69 @@ namespace NewEra2.KingdomManagement
             return DrawQuadraticChoice(options, raw);
         }
 
-        private static WartimeMobilizationMode EvaluateKingWartimeMobilization(
+        private TaxRegime EvaluateKingTaxRegime(Kingdom kingdom, KingdomAdminState state, Actor king, bool isAtWar)
+        {
+            float avgLoyalty = ComputeAverageNonCapitalLoyalty(kingdom);
+            float wStandard = 15f;
+            float wLow = 8f + (avgLoyalty < 10f ? 14f : 0f);
+            float wHigh = 7f + (isAtWar ? 11f : 0f);
+
+            if (king != null)
+            {
+                if (king.hasTrait("greedy") || king.hasTrait("evil") || king.hasTrait("ambitious")) wHigh *= 2.1f;
+                if (king.hasTrait("honest") || king.hasTrait("peaceful") || king.hasTrait("content")) wLow *= 2.0f;
+                if (king.hasTrait("wise")) wStandard *= 1.4f;
+            }
+            if (avgLoyalty < 0f) wHigh *= 0.35f;
+
+            switch (state.TaxRegime)
+            {
+                case TaxRegime.Standard: wStandard *= 1.2f; break;
+                case TaxRegime.Low: wLow *= 1.2f; break;
+                case TaxRegime.High: wHigh *= 1.2f; break;
+            }
+
+            return DrawQuadraticChoice(
+                new[] { TaxRegime.Standard, TaxRegime.Low, TaxRegime.High },
+                new[] { wStandard, wLow, wHigh });
+        }
+
+        private ConscriptionRule EvaluateKingConscriptionRule(Kingdom kingdom, KingdomAdminState state, Actor king, bool isAtWar, int ownPop)
+        {
+            var options = new List<ConscriptionRule>(4) { ConscriptionRule.Tradition };
+            var weights = new List<float>(4) { 14f };
+
+            if (IsConscriptionUnlocked(kingdom, ConscriptionRule.MaleOnly))
+            {
+                float wMale = kingdom.culture?.hasTrait("patriarchy") == true ? 16f : 7f;
+                float wFemale = kingdom.culture?.hasTrait("matriarchy") == true ? 16f : 7f;
+                options.Add(ConscriptionRule.MaleOnly);
+                weights.Add(wMale);
+                options.Add(ConscriptionRule.FemaleOnly);
+                weights.Add(wFemale);
+            }
+
+            if (IsConscriptionUnlocked(kingdom, ConscriptionRule.Universal))
+            {
+                int enemyPop = isAtWar ? ComputeEnemyPopulation(kingdom) : 0;
+                float pressure = ownPop > 0 ? (float)enemyPop / ownPop : 0f;
+                float wUni = 9f + (isAtWar ? 10f + Mathf.Clamp(pressure, 0f, 2f) * 8f : 0f);
+                if (king != null && (king.hasTrait("ambitious") || king.hasTrait("wise") || king.warfare >= 10))
+                    wUni *= 1.6f;
+                options.Add(ConscriptionRule.Universal);
+                weights.Add(wUni);
+            }
+
+            for (int i = 0; i < options.Count; i++)
+            {
+                if (options[i] == state.ConscriptionRule)
+                    weights[i] *= 1.2f;
+            }
+
+            return DrawQuadraticChoice(options.ToArray(), weights.ToArray());
+        }
+
+        private WartimeMobilizationMode EvaluateKingWartimeMobilization(
             Kingdom kingdom,
             KingdomAdminState state,
             Actor king,
@@ -572,53 +1016,56 @@ namespace NewEra2.KingdomManagement
             int kWar = king != null ? Mathf.Max(1, king.warfare) : 6;
             int kStew = king != null ? Mathf.Max(1, king.stewardship) : 6;
 
-            float wStandard = 14f;
-            float wTotal = 6f + kWar * 1.4f + Mathf.Clamp(pressure, 0.5f, 2.5f) * 8f;
-            float wEconomy = 7f + kStew * 1.6f;
-            float wDefense = 7f + Mathf.Clamp(pressure, 0.5f, 2.5f) * 7f;
+            var modes = new List<WartimeMobilizationMode>(5) { WartimeMobilizationMode.StandardLevy };
+            var raw = new List<float>(5) { pressure < 0.75f ? 24f : 14f };
 
-            if (king != null)
+            if (IsMobilizationUnlocked(kingdom, WartimeMobilizationMode.HomeDefense))
             {
-                if (king.hasTrait("hotheaded") || king.hasTrait("ambitious") || king.hasTrait("evil"))
+                float wDef = 7f + Mathf.Clamp(pressure, 0.5f, 2.5f) * 7f;
+                if (king != null && (king.hasTrait("peaceful") || king.hasTrait("paranoid") || king.hasTrait("content")))
+                    wDef *= 2.1f;
+                modes.Add(WartimeMobilizationMode.HomeDefense);
+                raw.Add(wDef);
+            }
+            if (IsMobilizationUnlocked(kingdom, WartimeMobilizationMode.WarEconomy))
+            {
+                float wEco = 7f + kStew * 1.6f;
+                if (king != null && (king.hasTrait("miner") || king.hasTrait("greedy") || king.hasTrait("wise")))
+                    wEco *= 1.8f;
+                modes.Add(WartimeMobilizationMode.WarEconomy);
+                raw.Add(wEco);
+            }
+            if (IsMobilizationUnlocked(kingdom, WartimeMobilizationMode.Levy40))
+            {
+                float w40 = 8f + kWar * 1.1f + Mathf.Clamp(pressure, 0.5f, 2.5f) * 6f;
+                if (king != null && (king.hasTrait("ambitious") || king.hasTrait("hotheaded")))
+                    w40 *= 1.7f;
+                modes.Add(WartimeMobilizationMode.Levy40);
+                raw.Add(w40);
+            }
+            if (IsMobilizationUnlocked(kingdom, WartimeMobilizationMode.TotalWar))
+            {
+                float wTotal = 6f + kWar * 1.4f + Mathf.Clamp(pressure, 0.5f, 2.5f) * 8f;
+                if (king != null && (king.hasTrait("hotheaded") || king.hasTrait("ambitious") || king.hasTrait("evil")))
                     wTotal *= 2.2f;
-                if (king.hasTrait("peaceful") || king.hasTrait("paranoid") || king.hasTrait("content"))
-                {
-                    wDefense *= 2.1f;
+                if (king != null && (king.hasTrait("peaceful") || king.hasTrait("content")))
                     wTotal *= 0.45f;
-                }
-                if (king.hasTrait("miner") || king.hasTrait("greedy") || king.hasTrait("wise"))
-                    wEconomy *= 1.8f;
+                if (pressure < 0.75f) wTotal *= 0.6f;
+                modes.Add(WartimeMobilizationMode.TotalWar);
+                raw.Add(wTotal);
             }
 
-            if (pressure < 0.75f)
+            for (int i = 0; i < modes.Count; i++)
             {
-                wStandard *= 1.8f;
-                wTotal *= 0.6f;
+                if (modes[i] == state.WartimeMobilization)
+                    raw[i] *= 1.2f;
             }
 
-            if (state.WartimeMobilization != WartimeMobilizationMode.None)
-            {
-                switch (state.WartimeMobilization)
-                {
-                    case WartimeMobilizationMode.StandardLevy: wStandard *= 1.2f; break;
-                    case WartimeMobilizationMode.TotalWar: wTotal *= 1.2f; break;
-                    case WartimeMobilizationMode.WarEconomy: wEconomy *= 1.2f; break;
-                    case WartimeMobilizationMode.HomeDefense: wDefense *= 1.2f; break;
-                }
-            }
-
-            WartimeMobilizationMode[] modes =
-            {
-                WartimeMobilizationMode.StandardLevy,
-                WartimeMobilizationMode.TotalWar,
-                WartimeMobilizationMode.WarEconomy,
-                WartimeMobilizationMode.HomeDefense
-            };
-            float[] raw = { wStandard, wTotal, wEconomy, wDefense };
-            return DrawQuadraticChoice(modes, raw);
+            return DrawQuadraticChoice(modes.ToArray(), raw.ToArray());
         }
 
-        private static AppointmentRoute EvaluateKingAppointmentRoute(
+        private AppointmentRoute EvaluateKingAppointmentRoute(
+            Kingdom kingdom,
             Actor king,
             AppointmentRoute currentRoute,
             int royalAdults,
@@ -629,41 +1076,188 @@ namespace NewEra2.KingdomManagement
             int kDip = king != null ? Mathf.Max(1, king.diplomacy) : 6;
 
             float wRoyal = 12f + Mathf.Min(20f, royalAdults * 2.2f);
-            float wClan = 8f + kDip * 1.1f + Mathf.Min(35f, nonRoyalInfluenceSum * 0.35f);
-            float wMerit = 8f + (kInt * 1.5f + kStew * 1.0f);
-
             if (royalAdults <= 2) wRoyal *= 0.55f;
-            if (nonRoyalInfluenceSum < 5f) wClan *= 0.55f;
+            if (king != null && (king.hasTrait("paranoid") || king.hasTrait("greedy") || king.hasTrait("evil")))
+                wRoyal *= 2.1f;
 
-            if (king != null)
+            var routes = new List<AppointmentRoute>(3) { AppointmentRoute.RoyalFirst };
+            var raw = new List<float>(3) { wRoyal };
+
+            if (IsAppointmentUnlocked(kingdom, AppointmentRoute.ClanRecommendation))
             {
-                if (king.hasTrait("paranoid") || king.hasTrait("greedy") || king.hasTrait("evil"))
-                    wRoyal *= 2.1f;
-                if (king.hasTrait("content") || king.hasTrait("deceitful") || king.hasTrait("attractive"))
+                float wClan = 8f + kDip * 1.1f + Mathf.Min(35f, nonRoyalInfluenceSum * 0.35f);
+                if (nonRoyalInfluenceSum < 5f) wClan *= 0.55f;
+                if (king != null && (king.hasTrait("content") || king.hasTrait("deceitful") || king.hasTrait("attractive")))
                     wClan *= 1.85f;
-                if (king.hasTrait("genius") || king.hasTrait("wise") || king.hasTrait("honest"))
-                    wMerit *= 2.3f;
-                if (king.hasTrait("ambitious") && kInt >= 10)
-                    wMerit *= 1.6f;
-                if (king.hasTrait("stupid"))
-                    wMerit *= 0.4f;
+                routes.Add(AppointmentRoute.ClanRecommendation);
+                raw.Add(wClan);
             }
 
-            switch (currentRoute)
+            if (IsAppointmentUnlocked(kingdom, AppointmentRoute.MeritExam))
             {
-                case AppointmentRoute.RoyalFirst: wRoyal *= 1.2f; break;
-                case AppointmentRoute.ClanRecommendation: wClan *= 1.2f; break;
-                case AppointmentRoute.MeritExam: wMerit *= 1.2f; break;
+                float wMerit = 8f + (kInt * 1.5f + kStew * 1.0f);
+                if (king != null)
+                {
+                    if (king.hasTrait("genius") || king.hasTrait("wise") || king.hasTrait("honest")) wMerit *= 2.3f;
+                    if (king.hasTrait("ambitious") && kInt >= 10) wMerit *= 1.6f;
+                    if (king.hasTrait("stupid")) wMerit *= 0.4f;
+                }
+                routes.Add(AppointmentRoute.MeritExam);
+                raw.Add(wMerit);
             }
 
-            AppointmentRoute[] routes =
+            for (int i = 0; i < routes.Count; i++)
             {
-                AppointmentRoute.RoyalFirst,
-                AppointmentRoute.ClanRecommendation,
-                AppointmentRoute.MeritExam
-            };
-            float[] raw = { wRoyal, wClan, wMerit };
-            return DrawQuadraticChoice(routes, raw);
+                if (routes[i] == currentRoute) raw[i] *= 1.2f;
+            }
+
+            return DrawQuadraticChoice(routes.ToArray(), raw.ToArray());
+        }
+
+        private SuccessionLaw EvaluateKingSuccessionLaw(Kingdom kingdom, Actor king, SuccessionLaw currentLaw)
+        {
+            var laws = new List<SuccessionLaw>(5) { SuccessionLaw.Tradition };
+            var raw = new List<float>(5) { 14f };
+
+            if (IsSuccessionUnlocked(kingdom, SuccessionLaw.Oldest))
+            {
+                float wOld = 10f;
+                float wYoung = 7f;
+                if (king != null && (king.hasTrait("content") || king.hasTrait("honest"))) wOld *= 1.6f;
+                if (king != null && king.hasTrait("ambitious")) wYoung *= 1.4f;
+                laws.Add(SuccessionLaw.Oldest);
+                raw.Add(wOld);
+                laws.Add(SuccessionLaw.Youngest);
+                raw.Add(wYoung);
+            }
+
+            if (IsSuccessionUnlocked(kingdom, SuccessionLaw.Martial))
+            {
+                int kWar = king != null ? Mathf.Max(1, king.warfare) : 6;
+                int kDipStew = king != null ? Mathf.Max(1, king.diplomacy + king.stewardship) : 12;
+                float wMartial = 8f + kWar * 1.5f;
+                float wMerit = 8f + kDipStew * 0.9f;
+                if (king != null)
+                {
+                    if (king.hasTrait("hotheaded") || king.hasTrait("veteran") || king.hasTrait("ambitious")) wMartial *= 1.9f;
+                    if (king.hasTrait("wise") || king.hasTrait("genius") || king.hasTrait("honest")) wMerit *= 2.0f;
+                }
+                laws.Add(SuccessionLaw.Martial);
+                raw.Add(wMartial);
+                laws.Add(SuccessionLaw.Merit);
+                raw.Add(wMerit);
+            }
+
+            for (int i = 0; i < laws.Count; i++)
+            {
+                if (laws[i] == currentLaw) raw[i] *= 1.2f;
+            }
+
+            return DrawQuadraticChoice(laws.ToArray(), raw.ToArray());
+        }
+
+        private ProvincialEdict EvaluateKingProvincialEdict(Kingdom kingdom, Actor king, ProvincialEdict currentEdict, int cityCount)
+        {
+            if (cityCount <= 1) return ProvincialEdict.None;
+
+            int diffCultureOrLang = 0;
+            int distantCities = 0;
+            if (kingdom.cities != null && kingdom.capital != null)
+            {
+                var distAsset = AssetManager.loyalty_library?.get("distance");
+                foreach (var c in kingdom.cities)
+                {
+                    if (c == null || c.isRekt() || c.isCapitalCity()) continue;
+                    if ((c.culture != null && c.culture != kingdom.capital.culture)
+                        || (c.language != null && c.language != kingdom.capital.language))
+                        diffCultureOrLang++;
+                    if (distAsset != null && distAsset.calc(c) <= -8)
+                        distantCities++;
+                }
+            }
+
+            var edicts = new List<ProvincialEdict>(4) { ProvincialEdict.None };
+            var raw = new List<float>(4) { 6f };
+
+            if (IsProvincialEdictUnlocked(kingdom, ProvincialEdict.Liaison))
+            {
+                float wLiaison = 12f + (king != null ? king.diplomacy * 0.8f : 4f);
+                float wHarmony = 7f + diffCultureOrLang * 12f;
+                edicts.Add(ProvincialEdict.Liaison);
+                raw.Add(wLiaison);
+                edicts.Add(ProvincialEdict.Harmony);
+                raw.Add(wHarmony);
+            }
+
+            if (IsProvincialEdictUnlocked(kingdom, ProvincialEdict.Inspection))
+            {
+                float wInspect = 8f + distantCities * 11f + (king != null ? king.stewardship * 0.8f : 4f);
+                edicts.Add(ProvincialEdict.Inspection);
+                raw.Add(wInspect);
+            }
+
+            for (int i = 0; i < edicts.Count; i++)
+            {
+                if (edicts[i] == currentEdict) raw[i] *= 1.2f;
+            }
+
+            return DrawQuadraticChoice(edicts.ToArray(), raw.ToArray());
+        }
+
+        public float? GetTaxRateOverride(Kingdom kingdom)
+        {
+            if (kingdom == null || kingdom.isRekt()) return null;
+            var state = _adminManager.Get(kingdom);
+            if (state == null) return null;
+            switch (state.TaxRegime)
+            {
+                case TaxRegime.Low: return 0.20f;
+                case TaxRegime.High: return 0.70f;
+                default: return null;
+            }
+        }
+
+        public float GetArmyEstablishmentRatio(Kingdom kingdom, bool isAtWar)
+        {
+            if (kingdom == null || kingdom.isRekt()) return 0f;
+            var state = _adminManager.Get(kingdom);
+            if (state == null) return 0f;
+
+            if (isAtWar)
+            {
+                if (state.WartimeMobilization == WartimeMobilizationMode.TotalWar && HasDevelopment(kingdom, "dev_royal_chancery"))
+                    return 0.65f;
+                if (state.WartimeMobilization == WartimeMobilizationMode.Levy40 && HasDevelopment(kingdom, "dev_legal_code"))
+                    return 0.40f;
+            }
+            return HasDevelopment(kingdom, "dev_muster_roll") ? 0.20f : 0f;
+        }
+
+        public static int CompareHeirs(Actor first, Actor second, SuccessionLaw law, Kingdom kingdom)
+        {
+            int cmp = 0;
+            switch (law)
+            {
+                case SuccessionLaw.Oldest:
+                    cmp = ListSorters.sortUnitByAgeOldFirst(first, second);
+                    break;
+                case SuccessionLaw.Youngest:
+                    cmp = ListSorters.sortUnitByAgeYoungFirst(first, second);
+                    break;
+                case SuccessionLaw.Martial:
+                    cmp = second.warfare.CompareTo(first.warfare);
+                    break;
+                case SuccessionLaw.Merit:
+                    float s1 = first.diplomacy + first.stewardship + first.renown * 0.1f;
+                    float s2 = second.diplomacy + second.stewardship + second.renown * 0.1f;
+                    cmp = s2.CompareTo(s1);
+                    break;
+            }
+            if (cmp != 0) return cmp;
+            cmp = kingdom?.culture?.hasTrait("ultimogeniture") == true
+                ? ListSorters.sortUnitByAgeYoungFirst(first, second)
+                : ListSorters.sortUnitByAgeOldFirst(first, second);
+            return cmp != 0 ? cmp : first.getID().CompareTo(second.getID());
         }
 
         private static EnnoblementRule EvaluateKingEnnoblementRule(
@@ -861,11 +1455,8 @@ namespace NewEra2.KingdomManagement
                 return;
             }
 
-            _membersBuffer.Sort((a, b) => b.intelligence.CompareTo(a.intelligence));
-            int corePop = Ne2CorePopulation.GetCoreCount(totalPop);
-            float intSum = 0f;
-            for (int i = 0; i < corePop; i++) intSum += Mathf.Max(1, _membersBuffer[i].intelligence);
-            float avgCoreInt = intSum / corePop;
+            float avgCoreInt = Ne2CorePopulation.ComputeTopCoreIntelligence(
+                _membersBuffer, out _, out int corePop, minUnitIntelligence: 1);
 
             int kingStewardship = kingdom.king != null && !kingdom.king.isRekt() ? Mathf.Max(0, kingdom.king.stewardship) : 0;
             float efficiencyMult = GetAdminEfficiencyMultiplier(kingdom);
@@ -900,7 +1491,9 @@ namespace NewEra2.KingdomManagement
                     if (picked != null)
                     {
                         state.SlotNodeId = picked.id;
-                        state.SlotRequiredXp = KingdomDevCost.Compute(picked, state.OwnedDevNodes.Count);
+                        int ownedResearchCount = CountOwnedResearchNodes(_devLibrary, state.OwnedDevNodes);
+                        float discountMult = state.OwnedDevNodes.Contains("dev_royal_chancery") ? 0.95f : 1f;
+                        state.SlotRequiredXp = KingdomDevCost.Compute(picked, ownedResearchCount, discountMult);
                     }
                 }
             }

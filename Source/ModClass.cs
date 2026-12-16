@@ -10,7 +10,10 @@ using NewEra2.Civilization;
 using NewEra2.Clans;
 using NewEra2.Const;
 using NewEra2.Core;
+using NewEra2.Gameplay;
+using NewEra2.History;
 using NewEra2.KingdomManagement;
+using NewEra2.Patch;
 
 namespace NewEra2
 {
@@ -24,11 +27,13 @@ namespace NewEra2
         public ICivExperienceProvider CivExperienceProvider { get; private set; }
         public CivTreeSystem CivTreeSystem { get; private set; }
         public KingdomDevLibrary KingdomDevLibrary { get; private set; }
+        public KingdomMgtLibrary KingdomMgtLibrary { get; private set; }
         public KingdomAdminManager KingdomAdminManager { get; private set; }
         public KingdomAdminSystem KingdomAdminSystem { get; private set; }
         public KingdomInstitutionsSystem KingdomInstitutions { get; private set; }
         public KingdomDepartmentRegistry KingdomDepartments { get; private set; }
         public IKingdomDepartmentProvider KingdomDepartmentProvider { get; private set; }
+        public NodeTagLibrary NodeTags { get; private set; }
         public NodeLibrary Nodes { get; private set; }
         public CityTechnologyLibrary CityTechnologies { get; private set; }
         public CityTechnologySystem CityTechnologySystem { get; private set; }
@@ -39,6 +44,7 @@ namespace NewEra2
         public CareerLifespanRules CareerLifespanRules { get; private set; }
         public CareerLibrary CareerLibrary { get; private set; }
         public CareerSystem CareerSystem { get; private set; }
+        public Ne2HistorySystem HistorySystem { get; private set; }
         public Ne2YearlyDriver YearlyDriver { get; private set; }
 
         private float _civXpFactor = 1f;
@@ -47,13 +53,20 @@ namespace NewEra2
         protected override void OnModLoad()
         {
             Ne2BookTypes.Init();
+            Ne2VanillaTraitRetirement.RetireAcquiredCultureTraits();
+            Ne2KnowledgeRules.InstallVanillaBookGates();
+            Ne2KingdomGovernanceLoyalty.RegisterLoyaltyAsset();
             ClanAffairsSystem.ApplyVanillaBaseline();
+
+            NodeTags = new NodeTagLibrary();
+            NodeTags.InitDefaults();
 
             CareerLifespanRules = new CareerLifespanRules();
             CareerLifespanRules.InitDefaults();
             CareerLifespanRules.ApplyToVanillaActorAssets();
             CareerLibrary = new CareerLibrary();
             CareerLibrary.InitDefaults();
+            CareerLibrary.CompileTagWeights(NodeTags);
 
             CivNodeLibrary = new CivNodeLibrary { id = "ne2_civ_nodes" };
             CivNodeLibrary.Init();
@@ -63,6 +76,8 @@ namespace NewEra2
 
             KingdomDevLibrary = new KingdomDevLibrary();
             KingdomDevLibrary.Init();
+            KingdomMgtLibrary = new KingdomMgtLibrary();
+            KingdomMgtLibrary.Init();
             KingdomAdminManager = new KingdomAdminManager();
             KingdomAdminSystem = new KingdomAdminSystem(KingdomDevLibrary, KingdomAdminManager, CivTreeManager);
 
@@ -77,9 +92,17 @@ namespace NewEra2
             KingdomAdminSystem.OnCommonerChiefEligibleForEnnoblement += ClanAffairsSystem.HandleCommonerChiefEnnoblement;
 
             CareerSystem = new CareerSystem(CareerLibrary, CareerLifespanRules, KingdomAdminManager);
+            HistorySystem = new Ne2HistorySystem();
+            HistorySystem.RegisterWorldLogAssets();
             SyncFromModConfig();
 
             InitializeCityResearch();
+
+            CivTreeSystem.OnNodeCompleted += HistorySystem.OnCivNodeCompleted;
+            CivTreeSystem.OnEraAdvanced += HistorySystem.OnCultureEraAdvanced;
+            KingdomAdminSystem.OnKingdomDevCompleted += HistorySystem.OnKingdomDevCompleted;
+            KingdomAdminSystem.OnManagementChanged += HistorySystem.OnManagementChanged;
+            CityTechnologySystem.OnCityTechCompleted += HistorySystem.OnCityTechCompleted;
 
             YearlyDriver = new Ne2YearlyDriver();
             YearlyDriver.Register(CityTechnologySystem.PrepareCultureFeedback);
@@ -99,10 +122,11 @@ namespace NewEra2
             Tests.NodeLibraryValidation.RunAll(Nodes);
             Tests.ClanSystemValidation.RunAll(ClanAffairLibrary);
             Tests.CareerSystemValidation.RunAll(CareerLibrary, CareerLifespanRules);
+            Tests.Content24Validation.RunAll(this);
             Tests.Ne2AcceptanceProbe.RunIfRequested();
 #endif
 
-            LogInfo($"NewEra2 loaded: {CivNodeLibrary.list.Count} civ nodes, {KingdomDevLibrary.List.Count} kingdom dev nodes, {KingdomDepartments.Departments.Count} kingdom departments.");
+            LogInfo($"NewEra2 loaded: {CivNodeLibrary.list.Count} civ, {KingdomDevLibrary.List.Count} dev, {KingdomMgtLibrary.Nodes.Count} mgt, {CityTechnologies.Technologies.Count} tech ({Nodes.Count} total nodes).");
         }
 
         private void InitializeCityResearch()
@@ -113,11 +137,23 @@ namespace NewEra2
             foreach (var node in KingdomDevLibrary.List)
             {
                 var requirements = new List<string>(node.requirement_ids);
-                if (!string.IsNullOrEmpty(node.required_civ_node_id)) requirements.Add(node.required_civ_node_id);
+                if (node.required_civ_node_ids != null && node.required_civ_node_ids.Count > 0)
+                {
+                    for (int i = 0; i < node.required_civ_node_ids.Count; i++)
+                    {
+                        string civId = node.required_civ_node_ids[i];
+                        if (!string.IsNullOrEmpty(civId) && !requirements.Contains(civId))
+                            requirements.Add(civId);
+                    }
+                }
+                else if (!string.IsNullOrEmpty(node.required_civ_node_id) && !requirements.Contains(node.required_civ_node_id))
+                {
+                    requirements.Add(node.required_civ_node_id);
+                }
                 Nodes.Add(node.id, NodeSystemKind.Development, node, requirements);
             }
-            foreach (var department in KingdomDepartments.Departments)
-                Nodes.Add(department.Id, NodeSystemKind.Management, department, Array.Empty<string>());
+            foreach (var mgt in KingdomMgtLibrary.Nodes)
+                Nodes.Add(mgt.Id, NodeSystemKind.Management, mgt, mgt.RequirementDevIds);
             CityTechnologies = new CityTechnologyLibrary(Nodes);
             RegisterCityTechnologies(CityTechnologies);
             Nodes.LinkAssets();
@@ -162,17 +198,15 @@ namespace NewEra2
             ClanAffairsSystem.ApplyVanillaBaseline();
             CareerLifespanRules?.ApplyToVanillaActorAssets();
             SyncFromModConfig();
-            CivTreeManager?.Clear();
-            KingdomAdminManager?.Clear();
-            KingdomInstitutions?.Clear();
-            CityTechnologySystem?.Clear();
-            CityBooks?.Clear();
-            ClanAffairsManager?.Clear();
-            CareerSystem?.Clear();
-            YearlyDriver?.Reset();
+            ResetRuntimeState();
         }
 
         internal void OnWorldClear()
+        {
+            ResetRuntimeState();
+        }
+
+        private void ResetRuntimeState()
         {
             CivTreeManager?.Clear();
             KingdomAdminManager?.Clear();
@@ -181,6 +215,7 @@ namespace NewEra2
             CityBooks?.Clear();
             ClanAffairsManager?.Clear();
             CareerSystem?.Clear();
+            HistorySystem?.Clear();
             YearlyDriver?.Reset();
         }
 

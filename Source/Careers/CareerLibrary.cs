@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NewEra2.Civilization;
+using NewEra2.Core;
 using NewEra2.KingdomManagement;
 
 namespace NewEra2.Careers
@@ -50,6 +51,7 @@ namespace NewEra2.Careers
         public float SecondaryDomainShare = 0.35f;
         public float CivXpScale = 1.0f;
         public readonly Dictionary<string, float> NodeTagWeights = new Dictionary<string, float>(StringComparer.Ordinal);
+        internal KeyValuePair<int, float>[] CompiledTagWeights = Array.Empty<KeyValuePair<int, float>>();
 
         // Annual proficiency & permanent growth parameters
         public float PassiveAnnualProficiency = 4.5f;
@@ -135,8 +137,9 @@ namespace NewEra2.Careers
                 WarWeight = 0.3f,
                 BaseGrowthChance = 0.22f
             };
-            farmer.NodeTagWeights[KingdomDevTagLibrary.Agriculture] = 1.0f;
-            farmer.NodeTagWeights[KingdomDevTagLibrary.Lifestyle] = 0.3f;
+            farmer.NodeTagWeights[NodeTagLibrary.Agriculture] = 1.0f;
+            farmer.NodeTagWeights[NodeTagLibrary.Lifestyle] = 0.35f;
+            farmer.NodeTagWeights[NodeTagLibrary.Hygiene] = 0.20f;
             farmer.GrowthRewards.Add(new CareerGrowthReward("health", 4f, 3.0f));
             farmer.GrowthRewards.Add(new CareerGrowthReward("stamina", 4f, 1.2f));
             Register(farmer);
@@ -159,8 +162,8 @@ namespace NewEra2.Careers
                 RequiresCityDocks = true,
                 BaseGrowthChance = 0.21f
             };
-            fisher.NodeTagWeights["maritime"] = 1.0f;
-            fisher.NodeTagWeights[KingdomDevTagLibrary.Lifestyle] = 0.25f;
+            fisher.NodeTagWeights[NodeTagLibrary.Maritime] = 1.0f;
+            fisher.NodeTagWeights[NodeTagLibrary.Lifestyle] = 0.25f;
             fisher.GrowthRewards.Add(new CareerGrowthReward("stamina", 6f, 2.5f));
             fisher.GrowthRewards.Add(new CareerGrowthReward("health", 3f, 1.5f));
             Register(fisher);
@@ -181,7 +184,7 @@ namespace NewEra2.Careers
                 RequiresCityMineOrMetal = true,
                 BaseGrowthChance = 0.21f
             };
-            miner.NodeTagWeights[KingdomDevTagLibrary.Mining] = 1.0f;
+            miner.NodeTagWeights[NodeTagLibrary.Mining] = 1.0f;
             miner.GrowthRewards.Add(new CareerGrowthReward("health", 4f, 2.2f));
             miner.GrowthRewards.Add(new CareerGrowthReward("damage", 1f, 1.2f));
             Register(miner);
@@ -203,8 +206,8 @@ namespace NewEra2.Careers
                 RequiresCityMineOrMetal = true,
                 BaseGrowthChance = 0.20f
             };
-            smith.NodeTagWeights[KingdomDevTagLibrary.Smelting] = 0.7f;
-            smith.NodeTagWeights[KingdomDevTagLibrary.Craft] = 0.7f;
+            smith.NodeTagWeights[NodeTagLibrary.Smelting] = 0.75f;
+            smith.NodeTagWeights[NodeTagLibrary.Craft] = 0.75f;
             smith.GrowthRewards.Add(new CareerGrowthReward("armor", 1f, 2.0f));
             smith.GrowthRewards.Add(new CareerGrowthReward("damage", 1f, 1.5f));
             smith.GrowthRewards.Add(new CareerGrowthReward("stewardship", 1f, 0.7f));
@@ -227,8 +230,9 @@ namespace NewEra2.Careers
                 IntWeight = 0.7f,
                 BaseGrowthChance = 0.20f
             };
-            builder.NodeTagWeights[KingdomDevTagLibrary.Construction] = 1.0f;
-            builder.NodeTagWeights[KingdomDevTagLibrary.Engineering] = 0.5f;
+            builder.NodeTagWeights[NodeTagLibrary.Construction] = 1.0f;
+            builder.NodeTagWeights[NodeTagLibrary.Engineering] = 0.55f;
+            builder.NodeTagWeights[NodeTagLibrary.Settlement] = 0.45f;
             builder.GrowthRewards.Add(new CareerGrowthReward("stamina", 5f, 2.4f));
             builder.GrowthRewards.Add(new CareerGrowthReward("health", 3f, 1.4f));
             builder.GrowthRewards.Add(new CareerGrowthReward("stewardship", 1f, 0.5f));
@@ -249,8 +253,8 @@ namespace NewEra2.Careers
                 PreferredByWarriors = true,
                 BaseGrowthChance = 0.22f
             };
-            soldier.NodeTagWeights[KingdomDevTagLibrary.Military] = 1.0f;
-            soldier.NodeTagWeights[KingdomDevTagLibrary.War] = 0.6f;
+            soldier.NodeTagWeights[NodeTagLibrary.Military] = 1.0f;
+            soldier.NodeTagWeights[NodeTagLibrary.War] = 0.65f;
             soldier.GrowthRewards.Add(new CareerGrowthReward("warfare", 1f, 1.8f));
             soldier.GrowthRewards.Add(new CareerGrowthReward("health", 5f, 2.0f));
             soldier.GrowthRewards.Add(new CareerGrowthReward("damage", 1f, 1.4f));
@@ -273,8 +277,9 @@ namespace NewEra2.Careers
                 PreferredByRulers = true,
                 BaseGrowthChance = 0.20f
             };
-            official.NodeTagWeights[KingdomDevTagLibrary.Administration] = 1.0f;
-            official.NodeTagWeights[KingdomDevTagLibrary.Diplomacy] = 0.7f;
+            official.NodeTagWeights[NodeTagLibrary.Administration] = 1.0f;
+            official.NodeTagWeights[NodeTagLibrary.Diplomacy] = 0.70f;
+            official.NodeTagWeights[NodeTagLibrary.Settlement] = 0.35f;
             official.GrowthRewards.Add(new CareerGrowthReward("stewardship", 1f, 2.2f));
             official.GrowthRewards.Add(new CareerGrowthReward("diplomacy", 1f, 1.8f));
             Register(official);
@@ -295,9 +300,10 @@ namespace NewEra2.Careers
                 RequiresCityLibrary = true,
                 BaseGrowthChance = 0.20f
             };
-            scholar.NodeTagWeights[KingdomDevTagLibrary.Research] = 1.0f;
-            scholar.NodeTagWeights[KingdomDevTagLibrary.Knowledge] = 0.8f;
-            scholar.NodeTagWeights[KingdomDevTagLibrary.Culture] = 0.4f;
+            scholar.NodeTagWeights[NodeTagLibrary.Knowledge] = 1.0f;
+            scholar.NodeTagWeights[NodeTagLibrary.Inheritance] = 0.65f;
+            scholar.NodeTagWeights[NodeTagLibrary.Culture] = 0.50f;
+            scholar.NodeTagWeights[NodeTagLibrary.Hygiene] = 0.30f;
             scholar.GrowthRewards.Add(new CareerGrowthReward("intelligence", 1f, 2.8f));
             scholar.GrowthRewards.Add(new CareerGrowthReward("diplomacy", 1f, 0.9f));
             Register(scholar);
@@ -328,7 +334,34 @@ namespace NewEra2.Careers
             _byId[asset.Id] = asset;
             _careers.Add(asset);
             _careers.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+            if (ModClass.I?.NodeTags != null)
+                CompileAssetTagWeights(asset, ModClass.I.NodeTags);
             return true;
+        }
+
+        public void CompileTagWeights(NodeTagLibrary nodeTags)
+        {
+            if (nodeTags == null) return;
+            for (int i = 0; i < _careers.Count; i++)
+                CompileAssetTagWeights(_careers[i], nodeTags);
+        }
+
+        private static void CompileAssetTagWeights(CareerAsset asset, NodeTagLibrary nodeTags)
+        {
+            if (asset == null || nodeTags == null || asset.NodeTagWeights.Count == 0)
+            {
+                if (asset != null) asset.CompiledTagWeights = Array.Empty<KeyValuePair<int, float>>();
+                return;
+            }
+
+            var list = new List<KeyValuePair<int, float>>(asset.NodeTagWeights.Count);
+            foreach (var pair in asset.NodeTagWeights)
+            {
+                int idx = nodeTags.GetIndex(pair.Key);
+                if (idx >= 0 && pair.Value > 0f)
+                    list.Add(new KeyValuePair<int, float>(idx, pair.Value));
+            }
+            asset.CompiledTagWeights = list.ToArray();
         }
 
         public CareerAsset Get(string id)

@@ -502,6 +502,8 @@ namespace NewEra2.Clans
             return snap;
         }
 
+        private static readonly Dictionary<long, int> SeatCityCountsScratch = new Dictionary<long, int>(16);
+
         public static City ResolveSeatCity(Clan clan)
         {
             if (clan == null || clan.isRekt()) return null;
@@ -513,10 +515,11 @@ namespace NewEra2.Clans
             City bestRulerCity = null;
             City bestMemberCity = null;
             int bestCount = 0;
-            var counts = new Dictionary<long, int>();
+            SeatCityCountsScratch.Clear();
 
-            foreach (var u in clan.units)
+            for (int i = 0; i < clan.units.Count; i++)
             {
+                var u = clan.units[i];
                 if (u == null || u.isRekt() || !u.isAlive() || u.city == null || u.city.isRekt())
                     continue;
 
@@ -524,9 +527,9 @@ namespace NewEra2.Clans
                     bestRulerCity = u.city;
 
                 long cid = u.city.getID();
-                counts.TryGetValue(cid, out int cur);
+                SeatCityCountsScratch.TryGetValue(cid, out int cur);
                 cur++;
-                counts[cid] = cur;
+                SeatCityCountsScratch[cid] = cur;
                 if (cur > bestCount)
                 {
                     bestCount = cur;
@@ -534,6 +537,7 @@ namespace NewEra2.Clans
                 }
             }
 
+            SeatCityCountsScratch.Clear();
             return bestRulerCity ?? bestMemberCity;
         }
 

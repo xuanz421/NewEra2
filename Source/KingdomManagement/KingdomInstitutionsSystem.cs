@@ -4,6 +4,7 @@ using System.Linq;
 using NewEra2.Books;
 using NewEra2.CityResearch;
 using NewEra2.Civilization;
+using NewEra2.Core;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -237,37 +238,7 @@ namespace NewEra2.KingdomManagement
 
         public static bool MatchesDirectionPolicy(KingdomDirectionPolicy policy, IReadOnlyList<string> tags)
         {
-            if (tags == null || tags.Count == 0) return false;
-            for (int i = 0; i < tags.Count; i++)
-            {
-                string t = tags[i];
-                switch (policy)
-                {
-                    case KingdomDirectionPolicy.Science:
-                        if (t == KingdomDevTagLibrary.Research || t == KingdomDevTagLibrary.Knowledge
-                            || t == KingdomDevTagLibrary.Inheritance)
-                            return true;
-                        break;
-                    case KingdomDirectionPolicy.Industry:
-                        if (t == KingdomDevTagLibrary.Smelting || t == KingdomDevTagLibrary.Mining
-                            || t == KingdomDevTagLibrary.Craft || t == KingdomDevTagLibrary.Construction
-                            || t == KingdomDevTagLibrary.Engineering || t == KingdomDevTagLibrary.Agriculture)
-                            return true;
-                        break;
-                    case KingdomDirectionPolicy.Governance:
-                        if (t == KingdomDevTagLibrary.Administration || t == KingdomDevTagLibrary.Diplomacy
-                            || t == KingdomDevTagLibrary.Settlement || t == KingdomDevTagLibrary.Lifestyle
-                            || t == KingdomDevTagLibrary.Ideology)
-                            return true;
-                        break;
-                    case KingdomDirectionPolicy.Military:
-                        if (t == KingdomDevTagLibrary.Military || t == KingdomDevTagLibrary.War
-                            || t == KingdomDevTagLibrary.Blueprint)
-                            return true;
-                        break;
-                }
-            }
-            return false;
+            return NodeTagLibrary.MatchesDirectionPolicy(policy, tags);
         }
 
         public bool IsLibraryEstablished(Kingdom kingdom)
@@ -284,13 +255,20 @@ namespace NewEra2.KingdomManagement
                 float skill = cul.intelligence + cul.diplomacy;
                 mult += Mathf.Clamp(skill * 0.025f, 0.08f, 1.00f);
             }
-            if (_adminSystem.HasDevelopment(kingdom, "dev_chronicles")) mult += 0.15f;
+            if (_adminSystem.HasDevelopment(kingdom, "dev_chronicles")) mult += 0.20f;
+            if (kingdom.culture != null && !kingdom.culture.isRekt() && ModClass.I?.CivTreeSystem != null)
+                mult += ModClass.I.CivTreeSystem.GetContinuousBonus(kingdom.culture, CivContinuousModKey.CopySpeed);
+            if (_adminSystem.HasDevelopment(kingdom, "dev_spec_immortal_archives")) mult *= 1.333f;
             return mult;
         }
 
         public float GetSpreadMultiplier(Kingdom kingdom)
         {
-            if (!IsLibraryEstablished(kingdom)) return 1f;
+            return IsLibraryEstablished(kingdom) ? GetOfficerSpreadMultiplier(kingdom) : 1f;
+        }
+
+        private float GetOfficerSpreadMultiplier(Kingdom kingdom)
+        {
             var admin = _adminManager.Get(kingdom);
             var cul = admin != null ? KingdomAdminSystem.ResolveLivingOfficer(kingdom, admin.ChiefCulturalOfficerActorId) : null;
             if (cul == null) return 1f;
@@ -300,10 +278,15 @@ namespace NewEra2.KingdomManagement
 
         public float GetSpreadStrength(Kingdom kingdom)
         {
-            if (!IsLibraryEstablished(kingdom)) return 0f;
-            int libs = KingdomAdminSystem.CountLibraries(kingdom.capital);
-            float baseShare = 0.45f + Mathf.Min(0.15f, Mathf.Max(0, libs - 1) * 0.05f);
-            return Mathf.Clamp(baseShare * GetSpreadMultiplier(kingdom), 0.35f, 1.00f);
+            if (kingdom == null || kingdom.isRekt()) return 0f;
+            return GetSpreadStrength(kingdom, KingdomAdminSystem.CountLibraries(kingdom.capital));
+        }
+
+        private float GetSpreadStrength(Kingdom kingdom, int capitalLibraries)
+        {
+            if (capitalLibraries == 0) return 0f;
+            float baseShare = 0.45f + Mathf.Min(0.15f, Mathf.Max(0, capitalLibraries - 1) * 0.05f);
+            return Mathf.Clamp(baseShare * GetOfficerSpreadMultiplier(kingdom), 0.35f, 1.00f);
         }
 
         public float GetDailyLossMitigation(Kingdom kingdom)
@@ -337,7 +320,10 @@ namespace NewEra2.KingdomManagement
         {
             var cul = officerOverride ?? ResolveCulturalOfficer(kingdom, allowDetachedActor: true);
             float mitigation = ComputeLossMitigationForOfficer(kingdom, cul);
-            return Mathf.Clamp(BaseMigrationLossRate * (1f - mitigation * 0.85f), 0.08f, 0.75f);
+            float rate = Mathf.Clamp(BaseMigrationLossRate * (1f - mitigation * 0.85f), 0.08f, 0.75f);
+            if (_adminSystem.HasDevelopment(kingdom, "dev_spec_immortal_archives"))
+                rate *= 0.50f;
+            return rate;
         }
 
         public int CountRecordedTechVolumes(Kingdom kingdom)
@@ -418,11 +404,16 @@ namespace NewEra2.KingdomManagement
             // Enqueue any newly written outer-city tech books containing volumes missing from capital Local shelf
             if (World.world?.cities != null)
             {
+                var queuedBooks = new HashSet<(long CityId, string BookId)>();
+                foreach (var job in state.Integrations)
+                    queuedBooks.Add((job.SourceCityId, job.SourceBookId));
+
                 foreach (var city in World.world.cities.list)
                 {
                     if (city == null || city.isRekt() || city.kingdom != kingdom || city == capital) continue;
                     if (KingdomAdminSystem.CountLibraries(city) <= 0) continue;
 
+                    long cityId = city.getID();
                     var cityBooks = _books.GetBooks(city, BookSection.Local);
                     for (int i = 0; i < cityBooks.Count; i++)
                     {
@@ -430,8 +421,7 @@ namespace NewEra2.KingdomManagement
                         if (book.Source != BookSource.LocalWriting || book.Kind == BookKind.Development) continue;
                         if (!HasUnrecordedVolume(capital, book)) continue;
 
-                        long cityId = city.getID();
-                        if (state.Integrations.Any(j => j.SourceCityId == cityId && j.SourceBookId == book.Id))
+                        if (!queuedBooks.Add((cityId, book.Id)))
                             continue;
 
                         state.Integrations.Add(new LibraryIntegrationJob
@@ -530,6 +520,8 @@ namespace NewEra2.KingdomManagement
         private bool RunDailyLossCheck(Kingdom kingdom, RoyalLibraryState state, float? deterministicRoll)
         {
             float chance = BaseDailyLossChance * (1f - GetDailyLossMitigation(kingdom));
+            if (_adminSystem.HasDevelopment(kingdom, "dev_compendiums")) chance *= 0.65f;
+            if (_adminSystem.HasDevelopment(kingdom, "dev_spec_immortal_archives")) chance *= 0.50f;
             if (chance <= 0.0001f) return false;
 
             float roll = deterministicRoll ?? (float)Randy.rnd.NextDouble();
@@ -577,8 +569,9 @@ namespace NewEra2.KingdomManagement
             if (kingdom == null || kingdom.isRekt() || World.world?.cities == null) return;
 
             var capital = kingdom.capital;
-            bool libraryActive = IsLibraryEstablished(kingdom);
-            float strength = libraryActive ? GetSpreadStrength(kingdom) : 0f;
+            int capitalLibraries = KingdomAdminSystem.CountLibraries(capital);
+            bool libraryActive = capitalLibraries > 0;
+            float strength = GetSpreadStrength(kingdom, capitalLibraries);
 
             var capitalTechBooks = libraryActive
                 ? _books.GetBooks(capital, BookSection.Local)
@@ -594,18 +587,18 @@ namespace NewEra2.KingdomManagement
                 {
                     if (city == null || city.isRekt() || city.kingdom != kingdom) continue;
 
-                    bool cityHasLibrary = KingdomAdminSystem.CountLibraries(city) > 0;
+                    bool canReceive = libraryActive && KingdomAdminSystem.CountLibraries(city) > 0;
                     var existingScattered = _books.GetBooks(city, BookSection.Scattered);
                     for (int i = 0; i < existingScattered.Count; i++)
                     {
                         string id = existingScattered[i].Id;
-                        if (!libraryActive || !cityHasLibrary || !activeIds.Contains(id))
+                        if (!canReceive || !activeIds.Contains(id))
                         {
                             _books.TryDeleteBook(city, BookSection.Scattered, id);
                         }
                     }
 
-                    if (!libraryActive || !cityHasLibrary) continue;
+                    if (!canReceive) continue;
                     for (int i = 0; i < capitalTechBooks.Count; i++)
                     {
                         _books.TryDistribute(capital, city, capitalTechBooks[i].Id, strength);
@@ -743,8 +736,7 @@ namespace NewEra2.KingdomManagement
                 foreach (var city in World.world.cities.list)
                 {
                     if (city == null || city.isRekt() || city.kingdom != kingdom) continue;
-                    var ov = _cityTech.GetOverview(city);
-                    int pop = city.units != null ? city.units.Count(a => a != null && !a.isRekt()) : 0;
+                    var ov = _cityTech.GetOverview(city, out int pop);
                     var entry = new CityResearchStatusSnapshot
                     {
                         CityId = city.getID(),
@@ -866,40 +858,22 @@ namespace NewEra2.KingdomManagement
         public CultureDominanceInfo ResolveDominance(Culture culture)
         {
             var info = new CultureDominanceInfo();
-            if (culture == null || culture.isRekt() || World.world?.cities == null) return info;
+            if (culture == null || culture.isRekt()) return info;
 
-            var popByKingdom = new Dictionary<Kingdom, int>();
-            var libraryCountByKingdom = new Dictionary<Kingdom, int>();
-            bool anyLibrary = false;
+            var metrics = Ne2AnnualWorldCache.GetOrComputeCultureMetrics(culture);
+            if (metrics.Kingdoms.Count == 0) return info;
 
-            foreach (var city in World.world.cities.list)
-            {
-                if (city == null || city.isRekt() || city.kingdom == null || city.kingdom.isRekt()) continue;
-                if (city.culture != culture) continue;
-
-                var kingdom = city.kingdom;
-                int cityPop = city.units != null ? city.units.Count : 0;
-                popByKingdom.TryGetValue(kingdom, out int existingPop);
-                popByKingdom[kingdom] = existingPop + cityPop;
-
-                int libs = KingdomAdminSystem.CountLibraries(city);
-                if (libs > 0)
-                {
-                    anyLibrary = true;
-                    libraryCountByKingdom.TryGetValue(kingdom, out int existingLib);
-                    libraryCountByKingdom[kingdom] = existingLib + libs;
-                }
-            }
-
-            if (popByKingdom.Count == 0) return info;
-
+            bool anyLibrary = metrics.AnyKingdomLibrary;
             Kingdom best = null;
+            int bestLibs = 0;
             float bestScore = -1f;
-            foreach (var pair in popByKingdom)
+
+            for (int i = 0; i < metrics.Kingdoms.Count; i++)
             {
-                var kingdom = pair.Key;
-                int pop = pair.Value;
-                libraryCountByKingdom.TryGetValue(kingdom, out int libs);
+                var slice = metrics.Kingdoms[i];
+                var kingdom = slice.Kingdom;
+                int pop = slice.Population;
+                int libs = slice.Libraries;
 
                 float score;
                 if (!anyLibrary)
@@ -924,6 +898,7 @@ namespace NewEra2.KingdomManagement
                 {
                     bestScore = score;
                     best = kingdom;
+                    bestLibs = libs;
                 }
             }
 
@@ -934,7 +909,7 @@ namespace NewEra2.KingdomManagement
 
             info.LibraryBonusMultiplier = _institutions.IsLibraryEstablished(best)
                 ? _institutions.GetSystemWideXpMultiplier(best)
-                : (anyLibrary && libraryCountByKingdom.TryGetValue(best, out int bestLibs) && bestLibs > 0
+                : (anyLibrary && bestLibs > 0
                     ? 1f + Math.Min(0.15f, bestLibs * 0.03f)
                     : 1f);
 
@@ -946,8 +921,9 @@ namespace NewEra2.KingdomManagement
                     ? admin.DirectionPolicy
                     : KingdomDirectionPolicy.Balanced;
 
+                info.DominantDirectionPolicy = policy;
                 info.FocusedDomain = MapPolicyToDomain(policy);
-                if (info.FocusedDomain.HasValue)
+                if (policy != KingdomDirectionPolicy.Balanced)
                 {
                     info.DirectionBonusMultiplier = 1f + (_institutions.GetDirectionExpMultiplier(best) - 1f) * 0.5f;
                 }
@@ -998,21 +974,56 @@ namespace NewEra2.KingdomManagement
                 [CivDomain.Core] = floor
             };
 
-            // 2. Micro resource-output experience (strictly bounded)
-            int storedFood = 0;
-            int storedMetals = 0;
-            if (World.world?.cities != null)
-            {
-                foreach (var city in World.world.cities.list)
-                {
-                    if (city == null || city.isRekt() || city.culture != culture) continue;
-                    storedFood += city.getResourcesAmount("wheat") + city.getResourcesAmount("bread") + city.getResourcesAmount("fish");
-                    storedMetals += city.getResourcesAmount("common_metals") + city.getResourcesAmount("stone");
-                }
-            }
+            // 2. Micro resource-output experience (strictly bounded, O(1) via annual world cache)
+            var m = Ne2AnnualWorldCache.GetOrComputeCultureMetrics(culture);
+            int storedFood = m.StoredFood + m.StoredFish;
+            int storedMetals = m.StoredMetals + m.StoredStone;
 
             xp[CivDomain.Agriculture] += Math.Min(6f, storedFood * 0.02f);
             xp[CivDomain.Metallurgy] += Math.Min(6f, storedMetals * 0.03f);
+            return xp;
+        }
+
+        public Dictionary<string, float> CollectTagBaseXp(Culture culture, int totalPopulation)
+        {
+            var careerSys = ModClass.I?.CareerSystem;
+            var nodeTags = ModClass.I?.NodeTags;
+            if (careerSys == null || nodeTags == null || culture == null || culture.isRekt() || totalPopulation <= 0
+                || !careerSys.TryGetCultureTagCareerXp(culture, out var tagTotals))
+            {
+                return _baseline.CollectTagBaseXp(culture, totalPopulation);
+            }
+
+            float anyTagSum = 0f;
+            for (int i = 0; i < tagTotals.Length; i++) anyTagSum += tagTotals[i];
+            if (anyTagSum <= 0.01f)
+            {
+                return _baseline.CollectTagBaseXp(culture, totalPopulation);
+            }
+
+            float floor = DefaultCivExperienceProvider.BasePopulationFloorScale * (float)Math.Log(totalPopulation + 2d);
+            var xp = new Dictionary<string, float>(nodeTags.Count, StringComparer.Ordinal);
+            var tags = nodeTags.List;
+            for (int i = 0; i < tags.Count; i++)
+            {
+                var tag = tags[i];
+                float careerPart = tag.Index >= 0 && tag.Index < tagTotals.Length ? tagTotals[tag.Index] : 0f;
+                xp[tag.Id] = floor + careerPart;
+            }
+
+            var m = Ne2AnnualWorldCache.GetOrComputeCultureMetrics(culture);
+
+            if (xp.ContainsKey(NodeTagLibrary.Agriculture))
+                xp[NodeTagLibrary.Agriculture] += Math.Min(5f, m.StoredFood * 0.02f);
+            if (xp.ContainsKey(NodeTagLibrary.Maritime))
+                xp[NodeTagLibrary.Maritime] += Math.Min(4f, m.StoredFish * 0.03f);
+            if (xp.ContainsKey(NodeTagLibrary.Mining))
+                xp[NodeTagLibrary.Mining] += Math.Min(4f, m.StoredStone * 0.02f);
+            if (xp.ContainsKey(NodeTagLibrary.Smelting))
+                xp[NodeTagLibrary.Smelting] += Math.Min(5f, m.StoredMetals * 0.03f);
+            if (xp.ContainsKey(NodeTagLibrary.Construction))
+                xp[NodeTagLibrary.Construction] += Math.Min(4f, (m.StoredWood + m.StoredStone) * 0.015f);
+
             return xp;
         }
 

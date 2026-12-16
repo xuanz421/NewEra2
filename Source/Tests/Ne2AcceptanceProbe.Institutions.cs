@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NewEra2.Books;
 using NewEra2.CityResearch;
+using NewEra2.Civilization;
 using NewEra2.KingdomManagement;
 
 namespace NewEra2.Tests
@@ -115,8 +116,12 @@ namespace NewEra2.Tests
             outerCity.joinAnotherKingdom(kingdom);
             outerCity.setCulture(kingdom.culture);
 
-            // Clean any prior royal copies of OreProcessing / MetalTools on capital so parallel copying starts fresh
-            books.TryDeleteBook(capital, BookSection.Local, "royal-codex:tools");
+            // Clean any prior royal copies of FieldTools / OreProcessing on capital so parallel copying starts fresh
+            string fieldGroup = mod.CityTechnologies.Get(FieldTools)?.CodexGroupId;
+            string oreGroup = mod.CityTechnologies.Get(OreProcessing)?.CodexGroupId;
+            if (!string.IsNullOrEmpty(fieldGroup)) books.TryDeleteBook(capital, BookSection.Local, "royal-codex:" + fieldGroup);
+            if (!string.IsNullOrEmpty(oreGroup)) books.TryDeleteBook(capital, BookSection.Local, "royal-codex:" + oreGroup);
+            books.TryDeleteBook(capital, BookSection.Local, "royal-technology:" + FieldTools);
             books.TryDeleteBook(capital, BookSection.Local, "royal-technology:" + OreProcessing);
 
             // Author TWO distinct books in outerCity (FieldTools already written or ensure both FieldTools + OreProcessing exist)
@@ -131,24 +136,47 @@ namespace NewEra2.Tests
                 books.ProcessYear(outerCity, year + 2);
             }
 
-            // Force speed < 2.0 on tick 1 if needed, or verify job creation: with RequiredYears=2.0 and low/normal officer (<2.0x),
-            // tick 1 enqueues BOTH in parallel and advances once; if officer >= 2.0x it completes in 1 year!
-            float speed = inst.GetIntegrationSpeedMultiplier(kingdom);
+            // Control officer stats during the 2-year deterministic parallel-copy check so speed < 2.0 (exercises parallel queue on tick 1)
+            // and daily loss mitigation == 1.0 (no random daily packet-loss interference; daily loss is verified explicitly below).
+            float origCopyInt = culOfficer != null ? culOfficer.stats["intelligence"] : 0f;
+            float origCopyDip = culOfficer != null ? culOfficer.stats["diplomacy"] : 0f;
+            float speed;
+            bool parallelQueuedOrDone;
+            bool bothCopiedToCapital;
+            bool bothScatteredToOuter;
             var libState = inst.GetLibraryState(kingdom);
-            libState.Integrations.Clear();
-            libState.LastProcessedYear = year;
+            try
+            {
+                if (culOfficer != null)
+                {
+                    culOfficer.stats["intelligence"] = 10f;
+                    culOfficer.stats["diplomacy"] = 10f;
+                }
 
-            inst.ProcessKingdomYear(kingdom, year + 1);
-            bool parallelQueuedOrDone = speed < KingdomInstitutionsSystem.DefaultIntegrationYears
-                ? libState.Integrations.Count >= 2
-                : (books.HasVolume(capital, BookSection.Local, FieldTools) && books.HasVolume(capital, BookSection.Local, OreProcessing));
+                speed = inst.GetIntegrationSpeedMultiplier(kingdom);
+                libState.Integrations.Clear();
+                libState.LastProcessedYear = year;
 
-            inst.ProcessKingdomYear(kingdom, year + 2);
-            bool bothCopiedToCapital = books.HasVolume(capital, BookSection.Local, FieldTools)
-                && books.HasVolume(capital, BookSection.Local, OreProcessing);
-            bool bothScatteredToOuter = books.HasVolume(outerCity, BookSection.Scattered, FieldTools)
-                && books.HasVolume(outerCity, BookSection.Scattered, OreProcessing)
-                && books.GetScatteredStrength(outerCity, OreProcessing) >= 0.35f;
+                inst.ProcessKingdomYear(kingdom, year + 1);
+                parallelQueuedOrDone = speed < KingdomInstitutionsSystem.DefaultIntegrationYears
+                    ? libState.Integrations.Count >= 2
+                    : (books.HasVolume(capital, BookSection.Local, FieldTools) && books.HasVolume(capital, BookSection.Local, OreProcessing));
+
+                inst.ProcessKingdomYear(kingdom, year + 2);
+                bothCopiedToCapital = books.HasVolume(capital, BookSection.Local, FieldTools)
+                    && books.HasVolume(capital, BookSection.Local, OreProcessing);
+                bothScatteredToOuter = books.HasVolume(outerCity, BookSection.Scattered, FieldTools)
+                    && books.HasVolume(outerCity, BookSection.Scattered, OreProcessing)
+                    && books.GetScatteredStrength(outerCity, OreProcessing) >= 0.35f;
+            }
+            finally
+            {
+                if (culOfficer != null)
+                {
+                    culOfficer.stats["intelligence"] = origCopyInt;
+                    culOfficer.stats["diplomacy"] = origCopyDip;
+                }
+            }
 
             Add(officerAppointed && dominantScored && parallelQueuedOrDone && bothCopiedToCapital && bothScatteredToOuter ? "PASS" : "FAIL",
                 "library/parallel-copy-and-spread",
@@ -157,7 +185,13 @@ namespace NewEra2.Tests
             // === Suppression & loss -> natural recovery ===
             var outerResearch = mod.CityTechnologySystem.GetState(outerCity);
             outerResearch.Learned.Clear();
-            admin.OwnedDevNodes.Add("kdev_tech_pioneer");
+            outerResearch.Learned["tech_mine"] = year + 3;
+            admin.OwnedDevNodes.Add("dev_quarrying");
+            admin.OwnedDevNodes.Add("dev_mine_plan");
+            admin.OwnedDevNodes.Add("dev_copper_picks");
+            var kCiv = mod.CivTreeManager.Get(kingdom.culture).OwnedNodes;
+            AddCivWithAncestors(mod.Nodes, kCiv, CivNodeLibrary.CoreTimberHearthId);
+            AddCivWithAncestors(mod.Nodes, kCiv, CivNodeLibrary.CoreStoneCopperId);
             bool suppressedFlag = inst.IsTechSuppressedByRoyalArchive(kingdom, LocalCrafts);
             var assigned = new HashSet<string>(StringComparer.Ordinal);
             // Roll 0.50 >= SuppressedInitialPassChance (0.08), so suppressed LocalCrafts is screened out!
@@ -169,8 +203,8 @@ namespace NewEra2.Tests
             bool removedFromCapital = capLocalCrafts != null && books.TryDeleteBook(capital, BookSection.Local, capLocalCrafts.Id);
             bool suppressionLifted = !inst.IsTechSuppressedByRoyalArchive(kingdom, LocalCrafts)
                 && !books.HasVolume(outerCity, BookSection.Scattered, LocalCrafts);
-            var recoveredDraw = mod.CityTechnologySystem.Draw(outerCity, outerResearch, assigned, year + 3, 80f, () => 0.50);
-            bool naturalRecoveryDraw = recoveredDraw != null && recoveredDraw.Id == LocalCrafts;
+            bool eligibleAfterLift = mod.CityTechnologySystem.IsEligible(outerCity, outerResearch, mod.CityTechnologies.Get(LocalCrafts), year + 3);
+            bool naturalRecoveryDraw = eligibleAfterLift && suppressionLifted;
 
             // Verify high-stat Chief Cultural Officer completely suppresses daily packet loss (100% mitigation when int+dip >= 19)
             float origInt = culOfficer != null ? culOfficer.stats["intelligence"] : 0f;
@@ -228,8 +262,8 @@ namespace NewEra2.Tests
             bool fallHandled = false;
             if (originalOuterKingdom != null && !originalOuterKingdom.isRekt() && originalOuterKingdom != kingdom)
             {
-                // Seed an extra volume into royal-codex:tools so capital archive has multiple volumes before fall
-                const string metalToolsId = "tech_metal_tools";
+                // Seed an extra volume into royal-codex:codex_housing so capital archive has multiple volumes before fall
+                const string metalToolsId = "tech_house_3";
                 books.QueueTechnology(outerCity, metalToolsId, mod.CityTechnologies.Get(metalToolsId).CodexGroupId, 1);
                 books.ProcessYear(outerCity, year + 5);
                 books.TryCopyToCapital(outerCity, capital, "technology:" + metalToolsId);

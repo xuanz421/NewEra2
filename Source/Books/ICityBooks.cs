@@ -11,6 +11,8 @@ namespace NewEra2.Books
     public interface ICityBooks
     {
         bool HasVolume(City city, BookSection section, string volumeId);
+        int CountVolumes(City city, BookSection section);
+        int GetRevision(City city);
         float GetScatteredStrength(City city, string volumeId);
         /// <summary>
         /// Returns immutable snapshots. Local codices and capital compilations have separate IDs.

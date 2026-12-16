@@ -1,4 +1,4 @@
-﻿key,en
+key,en
 ne2_civ_tree_window,Civilization Tree
 ne2_kingdom_departments,Kingdom Management
 ne2.tab.name,New Era 2.0 · Civ Tree
@@ -73,8 +73,8 @@ ne2_civ_civ_organized_levy_name,Organized Levy
 ne2_civ_civ_organized_levy_desc,Structured muster and formation replacing loose warbands.
 ne2_civ_civ_core_silver_age_name,Silver Civilization
 ne2_civ_civ_core_silver_age_desc,Core Milestone: gates Silver Kingdom Development and reveals the path to Gold Civilization.
-ne2_civ_civ_crop_rotation_name,Crop Rotation
-ne2_civ_civ_crop_rotation_desc,Restoring soil fertility to sustain large empire populations.
+ne2_civ_civ_crop_rotation_name,Deep Tillage and Crop Rotation
+ne2_civ_civ_crop_rotation_desc,Farmers rotate fallow plots and use wind and water to process their harvests.
 ne2_civ_civ_ocean_navigation_name,Ocean Navigation
 ne2_civ_civ_ocean_navigation_desc,Celestial and current charting for deep-sea voyages.
 ne2_civ_civ_blast_furnace_name,Blast Furnace
@@ -89,6 +89,220 @@ ne2_civ_civ_military_doctrine_name,Military Doctrine
 ne2_civ_civ_military_doctrine_desc,Formalized strategy and logistics and officer training.
 ne2_civ_civ_core_gold_age_name,Gold Civilization
 ne2_civ_civ_core_gold_age_desc,Core Milestone: gates Gold Kingdom Development and marks the classical apex.
+ne2_civ_civ_shelter_weaving_name,Woven Shelters
+ne2_civ_civ_shelter_weaving_desc,Bundles of reeds and branches keep the wind and rain out.
+ne2_civ_civ_hearth_ash_floor_name,Stone-Ringed Hearths
+ne2_civ_civ_hearth_ash_floor_desc,Stones hold the fire while packed earth keeps the floor dry.
+ne2_civ_civ_timber_framing_name,Timber Framing
+ne2_civ_civ_timber_framing_desc,Squared timbers form sturdy frames for homes and workshops.
+ne2_civ_civ_campfire_lore_name,Campfire Lore
+ne2_civ_civ_campfire_lore_desc,Songs around the fire preserve the stories of migration and survival.
+ne2_civ_civ_totem_taboo_name,Totems and Taboos
+ne2_civ_civ_totem_taboo_desc,Shared emblems and simple taboos bind the tribe together.
+ne2_civ_civ_kinship_council_name,Kinship Councils
+ne2_civ_civ_kinship_council_desc,Clan elders settle disputes and guide village affairs.
+ne2_civ_civ_palisade_ditch_name,Palisades and Ditches
+ne2_civ_civ_palisade_ditch_desc,Earthworks and timber fences mark the edge of a defended settlement.
+ne2_civ_civ_core_timber_hearth_name,Timber Settlements
+ne2_civ_civ_core_timber_hearth_desc,Timber homes and public spaces turn a camp into a permanent settlement.
+ne2_civ_civ_flint_knapping_name,Flint Knapping
+ne2_civ_civ_flint_knapping_desc,Knappers strike sharp flakes from flint and other hard stone.
+ne2_civ_civ_polished_stone_name,Polished Stone Tools
+ne2_civ_civ_polished_stone_desc,Ground edges and drilled holes make stone blades easier to haft.
+ne2_civ_civ_stone_dressing_name,Stone Dressing
+ne2_civ_civ_stone_dressing_desc,Workers split exposed stone with wedges and shape the pieces for use.
+ne2_civ_civ_kiln_pottery_name,Kiln-Fired Pottery
+ne2_civ_civ_kiln_pottery_desc,Potters wash and shape clay before learning to control the kiln fire.
+ne2_civ_civ_charcoal_kiln_name,Charcoal Kilns
+ne2_civ_civ_charcoal_kiln_desc,Wood smoldered under earth yields a fuel that burns hotter than firewood.
+ne2_civ_civ_malachite_smelt_name,Malachite Smelting
+ne2_civ_civ_malachite_smelt_desc,Charcoal-fired furnaces draw red copper from green ore.
+ne2_civ_civ_core_stone_copper_name,Quarries and Copper
+ne2_civ_civ_core_stone_copper_desc,Quarried stone and smelted copper give craftsmen new materials to work with.
+ne2_civ_civ_wild_foraging_name,Foraging and Hunting
+ne2_civ_civ_wild_foraging_desc,Gatherers follow the seasons while hunters pursue game in groups.
+ne2_civ_civ_seed_keeping_name,Seed Selection
+ne2_civ_civ_seed_keeping_desc,The fullest and hardiest grains are set aside for spring sowing.
+ne2_civ_civ_slash_burn_fields_name,Clearing the Fields
+ne2_civ_civ_slash_burn_fields_desc,Settlers clear new ground and prepare it for crops.
+ne2_civ_civ_spring_clearing_name,Clearing the Springs
+ne2_civ_civ_spring_clearing_desc,Villagers separate drinking water from places used for washing.
+ne2_civ_civ_ditch_wells_name,Wells and Channels
+ne2_civ_civ_ditch_wells_desc,Wells supply clean water while channels carry it to the fields.
+ne2_civ_civ_earthen_cellar_name,Cellar Storage
+ne2_civ_civ_earthen_cellar_desc,Sealed clay jars in dry cellars keep surplus grain through the winter.
+ne2_civ_civ_core_farming_water_name,Irrigated Farming
+ne2_civ_civ_core_farming_water_desc,Reliable drinking water and irrigation let farming communities take root.
+ne2_civ_civ_shoal_fishing_name,Shoal Fishing
+ne2_civ_civ_shoal_fishing_desc,Fishers follow tides and seasonal runs with spears and woven traps.
+ne2_civ_civ_reed_cordage_name,Reed Cordage
+ne2_civ_civ_reed_cordage_desc,Twisted fibers lash reeds and logs into rafts for coastal crossings.
+ne2_civ_civ_dugout_canoes_name,Dugout Canoes
+ne2_civ_civ_dugout_canoes_desc,Boatmakers hollow out tree trunks to make sturdy fishing craft.
+ne2_civ_civ_core_coastal_craft_name,Fishing Harbors
+ne2_civ_civ_core_coastal_craft_desc,Safe landing places help fishing settlements grow along the coast.
+ne2_civ_civ_tin_alloying_name,Tin-Copper Alloys
+ne2_civ_civ_tin_alloying_desc,Metalworkers experiment with alloys that pour well and hold a hard edge.
+ne2_civ_civ_clay_molds_name,Clay Casting Molds
+ne2_civ_civ_clay_molds_desc,Fine fired clay forms precise molds with carefully placed pouring channels.
+ne2_civ_civ_piece_mold_cast_name,Piece-Mold Casting
+ne2_civ_civ_piece_mold_cast_desc,Fitted clay molds allow craftsmen to cast more intricate objects.
+ne2_civ_civ_war_drums_banners_name,Drums and Banners
+ne2_civ_civ_war_drums_banners_desc,Banners identify formations while drums and horns coordinate their movements.
+ne2_civ_civ_shield_ranks_name,Shield Formations
+ne2_civ_civ_shield_ranks_desc,Soldiers practice holding ranks behind overlapping shields.
+ne2_civ_civ_arsenal_tally_name,Arsenal Tallies
+ne2_civ_civ_arsenal_tally_desc,Public arsenals record weapons in storage and issue them by tally in wartime.
+ne2_civ_civ_core_bronze_arms_name,Bronze Arms
+ne2_civ_civ_core_bronze_arms_desc,Casting and organized arsenals put bronze weapons in the hands of trained troops.
+ne2_civ_civ_spoken_lexicon_name,Structured Speech
+ne2_civ_civ_spoken_lexicon_desc,Shared words and rules make spoken instructions easier to understand.
+ne2_civ_civ_tally_knots_name,Knotted Tallies
+ne2_civ_civ_tally_knots_desc,Knotted cords and carved marks record stores and appointments.
+ne2_civ_civ_oracle_pictographs_name,Oracle Pictographs
+ne2_civ_civ_oracle_pictographs_desc,Pictures of the world become fixed signs for recording divinations.
+ne2_civ_civ_written_script_name,Written Script
+ne2_civ_civ_written_script_desc,Conventional characters let scribes copy and circulate extended texts.
+ne2_civ_civ_guest_gift_etiquette_name,Ceremonial Gifts
+ne2_civ_civ_guest_gift_etiquette_desc,Visitors offer gifts of jade and cloth as signs of goodwill.
+ne2_civ_civ_ancestral_rites_name,Ancestral Rites and Oaths
+ne2_civ_civ_ancestral_rites_desc,Temple rites and sworn pledges formalize alliances.
+ne2_civ_civ_core_script_rites_name,Script and Covenants
+ne2_civ_civ_core_script_rites_desc,Written records and common rites give treaties a lasting form.
+ne2_civ_civ_plumb_leveling_name,Plumb Lines and Levels
+ne2_civ_civ_plumb_leveling_desc,Water levels and chalk lines square the foundations of large works.
+ne2_civ_civ_rammed_earth_name,Rammed Earth
+ne2_civ_civ_rammed_earth_desc,Workers pack earth in layers between boards to raise platforms and walls.
+ne2_civ_civ_brick_tile_kiln_name,Brick and Tile Kilns
+ne2_civ_civ_brick_tile_kiln_desc,Kilns turn out bricks and tiles for fire-resistant load-bearing walls.
+ne2_civ_civ_shell_bullion_barter_name,Shells and Ingots
+ne2_civ_civ_shell_bullion_barter_desc,Shells and copper pieces circulate in exchange alongside written agreements.
+ne2_civ_civ_weights_market_name,Standard Weights and Measures
+ne2_civ_civ_weights_market_desc,Common measures bring order to permanent markets.
+ne2_civ_civ_drainage_culverts_name,Drainage Culverts
+ne2_civ_civ_drainage_culverts_desc,Clay pipes and stone channels carry wastewater beneath crowded streets.
+ne2_civ_civ_core_walled_polis_name,Walled Towns
+ne2_civ_civ_core_walled_polis_desc,Masonry walls and organized markets support larger towns.
+ne2_civ_civ_caulked_planks_name,Caulked Planking
+ne2_civ_civ_caulked_planks_desc,Fibers and oil seal the seams between planks against seawater.
+ne2_civ_civ_keel_shipwright_name,Keeled Ships
+ne2_civ_civ_keel_shipwright_desc,A keel running from bow to stern stiffens ships built for open waters.
+ne2_civ_civ_monsoon_tides_name,Monsoon Winds and Tides
+ne2_civ_civ_monsoon_tides_desc,Sailors track seasonal winds and coastal waters to find dependable passages.
+ne2_civ_civ_wind_rigging_name,Ocean Rigging
+ne2_civ_civ_wind_rigging_desc,Crews learn to work multiple masts on voyages between distant ports.
+ne2_civ_civ_core_ocean_trade_name,Sailing and Sea Trade
+ne2_civ_civ_core_ocean_trade_desc,Sturdier hulls and better sails link distant ports by trade.
+ne2_civ_civ_deep_veins_name,Deep Ore Veins
+ne2_civ_civ_deep_veins_desc,Prospectors read surface signs to locate deep iron and associated ores.
+ne2_civ_civ_timbered_shafts_name,Timbered Mine Shafts
+ne2_civ_civ_timbered_shafts_desc,Timber supports and drainage let miners work deeper underground.
+ne2_civ_civ_bloomery_iron_name,Bloomery Iron
+ne2_civ_civ_bloomery_iron_desc,Charcoal and a shaft furnace reduce ore into spongy iron blooms.
+ne2_civ_civ_quench_forging_name,Forging and Carburizing
+ne2_civ_civ_quench_forging_desc,Repeated hammering removes slag and hardens the surface of metal tools.
+ne2_civ_civ_core_iron_forging_name,Wrought Ironworking
+ne2_civ_civ_core_iron_forging_desc,Deeper mines and better furnaces support a more reliable iron supply.
+ne2_civ_civ_gnomon_solstice_name,Solstice Shadows
+ne2_civ_civ_gnomon_solstice_desc,Measuring midday shadows reveals the solstices and the length of the year.
+ne2_civ_civ_solar_calendar_name,Solar Calendars
+ne2_civ_civ_solar_calendar_desc,Seasonal calendars guide spring sowing and autumn harvests.
+ne2_civ_civ_green_manure_mulch_name,Green Manure
+ne2_civ_civ_green_manure_mulch_desc,Farmers return compost and ash to exhausted fields to retain fertility and moisture.
+ne2_civ_civ_materia_medica_name,Materia Medica
+ne2_civ_civ_materia_medica_desc,Healers record remedies drawn from plants and minerals.
+ne2_civ_civ_pulse_acupuncture_name,Pulse Diagnosis and Acupuncture
+ne2_civ_civ_pulse_acupuncture_desc,Healers examine the pulse and use needles and heated compresses.
+ne2_civ_civ_epidemic_wards_name,Epidemic Wards
+ne2_civ_civ_epidemic_wards_desc,Isolation and clean care help communities contain outbreaks.
+ne2_civ_civ_core_agronomy_med_name,Agronomy and Medicine
+ne2_civ_civ_core_agronomy_med_desc,Farming and healing become fields of study with their own recorded practices.
+ne2_civ_civ_scroll_binding_name,Bound Slips and Scrolls
+ne2_civ_civ_scroll_binding_desc,Bound bamboo strips and silk scrolls preserve longer texts.
+ne2_civ_civ_ink_pulp_making_name,Soot Ink and Paper
+ne2_civ_civ_ink_pulp_making_desc,Soot makes ink while pulped bark provides a cheaper writing surface.
+ne2_civ_civ_private_tutoring_name,Village Schools
+ne2_civ_civ_private_tutoring_desc,Local tutors bring books and learning beyond government offices.
+ne2_civ_civ_annals_compilation_name,Historical Annals
+ne2_civ_civ_annals_compilation_desc,Chroniclers record public events and family lineages year by year.
+ne2_civ_civ_core_scholarship_name,Books and Scholarship
+ne2_civ_civ_core_scholarship_desc,Schools and archives give learning a permanent home.
+ne2_civ_civ_seal_tallies_name,Seals and Tallies
+ne2_civ_civ_seal_tallies_desc,Official seals and matching tallies authenticate orders and levies.
+ne2_civ_civ_census_registers_name,Household Registers
+ne2_civ_civ_census_registers_desc,Registers of people and land help officials assess taxes and allocate fields.
+ne2_civ_civ_codified_statutes_name,Written Statutes
+ne2_civ_civ_codified_statutes_desc,Public laws set out offenses and responsibilities in writing.
+ne2_civ_civ_border_translators_name,Interpreters
+ne2_civ_civ_border_translators_desc,Trained interpreters carry messages across differences in language and custom.
+ne2_civ_civ_envoy_protocol_name,Envoys and Protocol
+ne2_civ_civ_envoy_protocol_desc,Ceremonial rules guide official missions and relations with nearby cities.
+ne2_civ_civ_core_bureaucracy_name,Government and Law
+ne2_civ_civ_core_bureaucracy_desc,Registers and public laws give local officials a common system of government.
+ne2_civ_civ_camp_logistics_name,Camp Logistics
+ne2_civ_civ_camp_logistics_desc,Armies adopt routines for camps and supply carts as well as scouting.
+ne2_civ_civ_beacon_relays_name,Beacon Relays
+ne2_civ_civ_beacon_relays_desc,Hilltop beacons pass warnings by smoke during the day and fire at night.
+ne2_civ_civ_tactical_treatises_name,Military Treatises
+ne2_civ_civ_tactical_treatises_desc,Commanders turn experience in the field into manuals for training.
+ne2_civ_civ_masonry_bastions_name,Masonry Bastions
+ne2_civ_civ_masonry_bastions_desc,Stone walls and raised towers give defenders better protection and a farther view.
+ne2_civ_civ_core_fort_warfare_name,Fortifications and Tactics
+ne2_civ_civ_core_fort_warfare_desc,Military manuals and fortified towns bring defense under a common doctrine.
+ne2_civ_civ_sea_charts_name,Sea Charts
+ne2_civ_civ_sea_charts_desc,Charts record reefs and depths along routes across open waters.
+ne2_civ_civ_star_compass_name,Celestial Navigation
+ne2_civ_civ_star_compass_desc,Navigators use the stars to check their bearings far from land.
+ne2_civ_civ_blast_bellows_name,Blast Furnace Bellows
+ne2_civ_civ_blast_bellows_desc,A continuous stream of air from powered bellows raises furnace temperatures.
+ne2_civ_civ_geared_machinery_name,Geared Machinery
+ne2_civ_civ_geared_machinery_desc,Gears and pulleys transmit power and make heavy work easier.
+ne2_civ_civ_standardized_molds_name,Standardized Molds
+ne2_civ_civ_standardized_molds_desc,Maker marks and common tolerances make components easier to reproduce.
+ne2_civ_civ_cofusion_quenching_name,Blended Steel and Quenching
+ne2_civ_civ_cofusion_quenching_desc,Refiners combine cast and wrought iron before quenching steel to a hard finish.
+ne2_civ_civ_core_steel_craft_name,Refined Steel
+ne2_civ_civ_core_steel_craft_desc,Advanced furnaces and careful refining produce steel for demanding crafts.
+ne2_civ_civ_armillary_optics_name,Armillary Instruments
+ne2_civ_civ_armillary_optics_desc,Astronomers use bronze instruments to study eclipses and celestial motions.
+ne2_civ_civ_natural_philosophy_name,Natural Philosophy
+ne2_civ_civ_natural_philosophy_desc,Scholars investigate how nature works and apply their findings to medicine.
+ne2_civ_civ_canon_collation_name,Critical Catalogues
+ne2_civ_civ_canon_collation_desc,Editors compare manuscripts and arrange books in systematic catalogues.
+ne2_civ_civ_hundred_schools_name,A Hundred Schools
+ne2_civ_civ_hundred_schools_desc,Rival schools debate and copy texts while building their own traditions.
+ne2_civ_civ_core_grand_canon_name,Scholarly Canon
+ne2_civ_civ_core_grand_canon_desc,Collections and commentaries bring generations of scholarship together.
+ne2_civ_civ_imperial_highways_name,Imperial Roads and Posts
+ne2_civ_civ_imperial_highways_desc,Highways and relay stations carry dispatches across the realm.
+ne2_civ_civ_provincial_prefects_name,Provincial Reviews
+ne2_civ_civ_provincial_prefects_desc,The central government reviews provincial officials and coordinates their work.
+ne2_civ_civ_tributary_ceremonial_name,Tributary Ceremonies
+ne2_civ_civ_tributary_ceremonial_desc,The court formalizes ceremonies for visiting envoys and neighboring rulers.
+ne2_civ_civ_grand_arsenal_supply_name,Arsenal Supply Routes
+ne2_civ_civ_grand_arsenal_supply_desc,Roads and waterways link granaries and arsenals to armies in the field.
+ne2_civ_civ_grand_strategy_name,Grand Strategy
+ne2_civ_civ_grand_strategy_desc,Long campaigns are planned around the resources and needs of the whole kingdom.
+ne2_civ_civ_core_imperium_name,Imperial Capital
+ne2_civ_civ_core_imperium_desc,A central court coordinates provinces and the institutions that govern them.
+ne2_civ_civ_spec_divine_forge_name,Master Forging
+ne2_civ_civ_spec_divine_forge_desc,Smiths refine their techniques through generations of practice.
+ne2_civ_civ_spec_runic_enchant_name,Mithril Inscriptions
+ne2_civ_civ_spec_runic_enchant_desc,Artisans carve precise inscriptions into rare metals.
+ne2_civ_civ_spec_arcane_staves_name,Arcane Staves
+ne2_civ_civ_spec_arcane_staves_desc,Scholars preserve the craft of making staves for arcane practice.
+ne2_civ_civ_spec_wondrous_mech_name,Ingenious Machinery
+ne2_civ_civ_spec_wondrous_mech_desc,Builders and engineers devise mechanisms for their most demanding works.
+ne2_civ_civ_spec_lineage_canon_name,Lineage of Learning
+ne2_civ_civ_spec_lineage_canon_desc,Scholars preserve and pass on the learning of earlier generations.
+ne2_civ_civ_spec_iron_legion_name,Iron Legion
+ne2_civ_civ_spec_iron_legion_desc,Repeated drilling makes soldiers steady under pressure.
+ne2_civ_civ_spec_bastion_guard_name,Unyielding Bastions
+ne2_civ_civ_spec_bastion_guard_desc,Defenders perfect the craft of building and holding fortified positions.
+ne2_civ_civ_spec_hegemony_name,Hegemony
+ne2_civ_civ_spec_hegemony_desc,A powerful court coordinates distant provinces and deals with neighboring realms.
+ne2_civ_civ_spec_prosperity_name,Flourishing Lands
+ne2_civ_civ_spec_prosperity_desc,Farms and fisheries sustain prosperous communities across the realm.
 ne2.ui.vacant,Vacant
 ne2.ui.vacant_fallback,Vacant
 ne2.ui.yes,Yes
@@ -256,7 +470,7 @@ ne2_kdev_path_military,Military Path
 ne2_kdev_path_roads,Roads Path
 ne2_kdev_path_knowledge,Knowledge Path
 ne2_kdev_path_culture,Culture Path
-ne2_kdev_path_ruling,Ruling Path
+ne2_kdev_path_ruling,Governance Path
 ne2_kdev_path_biology,Public Welfare Path
 ne2_kdev_path_academy_mastery,Academy Mastery
 ne2_kdev_path_blacksmith_mastery,Blacksmith Mastery
@@ -297,9 +511,8 @@ ne2_tech_tech_local_crafts_name,Local Crafts
 ne2_tech_tech_field_tools_name,Field Tools
 ne2_tech_tech_metal_tools_name,Metal Tools
 ne2_tech_tech_ore_processing_name,Ore Processing
-ne2_kdev_dev_academy_system_name,Academic System
-ne2_kdev_dev_academy_system_desc,Large cities can research two projects at once.
-
+ne2_kdev_dev_academy_system_name,Academy System
+ne2_kdev_dev_academy_system_desc,Kingdom development advancement: Academy System.
 ne2.clan.tab_name,Clan Affairs
 ne2.clan.tab_desc,View clan seat treasury private school capacity expansion and influence.
 ne2.clan.window_title,Clan Affairs
@@ -350,14 +563,12 @@ ne2.clan.focus.diplomacy_desc,Requires Tier 2 School: focuses cultivation on dip
 ne2.clan.focus.martial,Martial Arts
 ne2.clan.focus.short_martial,Martial
 ne2.clan.focus.martial_desc,Requires Tier 2 School: focuses cultivation on warfare.
-
 ne2.ui.mode_locked,Locked · Click to Release
 ne2.kingdom.mode_king_auto,King Autonomous
 ne2.clan.mode_chief_auto,Chief Autonomous
 ne2.clan.state_ai_paused,Chief Austerity
 ne2.clan.btn_priority_auto,Chief Priority
 ne2.clan.btn_priority_locked,* Locked Priority
-
 NE2_DISABLE_IMMORTALITY,Disable Immortality Traits
 NE2_DISABLE_IMMORTALITY Description,Blocks sapient units from gaining immortality and strips active immortality annually.
 ne2.career.tab_name,Unit Career
@@ -393,3 +604,622 @@ ne2.career.official,Official
 ne2.career.official_desc,Governs cities and state institutions while honing stewardship and diplomacy.
 ne2.career.scholar,Scholar
 ne2.career.scholar_desc,Authors treatises and conducts research while honing intelligence and culture.
+ne2_tag_agriculture,Agriculture
+ne2_tag_maritime,Maritime
+ne2_kdev_tag_maritime,Maritime
+ne2_tag_mining,Mining
+ne2_tag_smelting,Smelting
+ne2_tag_craft,Craft
+ne2_tag_construction,Construction
+ne2_tag_engineering,Engineering
+ne2_tag_settlement,Settlement
+ne2_tag_hygiene,Hygiene
+ne2_kdev_tag_hygiene,Hygiene
+ne2_tag_knowledge,Knowledge
+ne2_tag_inheritance,Inheritance
+ne2_tag_culture,Culture
+ne2_tag_administration,Administration
+ne2_tag_diplomacy,Diplomacy
+ne2_tag_military,Military
+ne2_tag_war,War
+ne2_tag_lifestyle,Lifestyle
+ne2.ui.row_era,Culture Era
+ne2.ui.row_top_tags,Top Tag Amps
+ne2.ui.spec_gate_era,Era Gate: {0} / {1}
+ne2.ui.spec_gate_tags,Tag Amp: +{0}% / +{1}% (Top +{2}% / +{3}%)
+ne2.ui.spec_gate_cost,Effective XP Cost: {0}
+ne2.era.level_0,Dawn Era
+ne2.era.level_1,First Era
+ne2.era.level_2,Second Era
+ne2.era.level_3,Third Era
+ne2.era.level_4,Fourth Era
+ne2.era_title.agriculture.1,Era of Harvests
+ne2.era_title.agriculture.2,Era of Fertile Fields
+ne2.era_title.agriculture.3,Era of Golden Grain
+ne2.era_title.maritime.1,Era of Sails
+ne2.era_title.maritime.2,Era of the Seas
+ne2.era_title.maritime.3,Era of Ocean Voyages
+ne2.era_title.mining.1,Era of Deep Veins
+ne2.era_title.mining.2,Era of Ore and Stone
+ne2.era_title.mining.3,Era of Mountain Shafts
+ne2.era_title.smelting.1,Era of the Great Furnace
+ne2.era_title.smelting.2,Era of Tempering
+ne2.era_title.smelting.3,Era of Molten Metal
+ne2.era_title.craft.1,Era of Artisans
+ne2.era_title.craft.2,Era of Craftsmanship
+ne2.era_title.craft.3,Era of Masterworks
+ne2.era_title.construction.1,Era of Great Builders
+ne2.era_title.construction.2,Era of Grand Edifices
+ne2.era_title.construction.3,Era of Masonry
+ne2.era_title.engineering.1,Era of Mechanisms
+ne2.era_title.engineering.2,Era of Engineering
+ne2.era_title.engineering.3,Era of Precision Works
+ne2.era_title.settlement.1,Era of the Polis
+ne2.era_title.settlement.2,Era of Great Cities
+ne2.era_title.settlement.3,Era of Thriving Towns
+ne2.era_title.hygiene.1,Era of Herbalism
+ne2.era_title.hygiene.2,Era of Healing
+ne2.era_title.hygiene.3,Era of Longevity
+ne2.era_title.knowledge.1,Era of Inquiry
+ne2.era_title.knowledge.2,Era of Enlightenment
+ne2.era_title.knowledge.3,Era of Scholarship
+ne2.era_title.inheritance.1,Era of Chronicles
+ne2.era_title.inheritance.2,Era of Lineage
+ne2.era_title.inheritance.3,Era of Great Archives
+ne2.era_title.culture.1,Era of Rites and Music
+ne2.era_title.culture.2,Era of High Culture
+ne2.era_title.culture.3,Era of Classical Arts
+ne2.era_title.administration.1,Era of Statutes
+ne2.era_title.administration.2,Era of Order
+ne2.era_title.administration.3,Era of Governance
+ne2.era_title.diplomacy.1,Era of Envoys
+ne2.era_title.diplomacy.2,Era of Alliances
+ne2.era_title.diplomacy.3,Era of Concord
+ne2.era_title.military.1,Era of Martial Discipline
+ne2.era_title.military.2,Era of Standing Armies
+ne2.era_title.military.3,Era of Strategy
+ne2.era_title.war.1,Era of Conquest
+ne2.era_title.war.2,Era of Iron and Blood
+ne2.era_title.war.3,Era of War Banners
+ne2.era_title.lifestyle.1,Era of Hearth and Home
+ne2.era_title.lifestyle.2,Era of Prosperity
+ne2.era_title.lifestyle.3,Era of Plenty
+ne2.era_title.dual.iron_blood.1,Era of Iron and Steel
+ne2.era_title.dual.iron_blood.2,Age of Forged Arms
+ne2.era_title.dual.forge_craft.1,Era of Master Forges
+ne2.era_title.dual.forge_craft.2,Age of Fine Metallurgy
+ne2.era_title.dual.deep_furnace.1,Era of Deep Furnaces
+ne2.era_title.dual.deep_furnace.2,Age of Mining and Smelting
+ne2.era_title.dual.grand_canon.1,Era of the Grand Canon
+ne2.era_title.dual.grand_canon.2,Age of Immortal Archives
+ne2.era_title.dual.sage_rites.1,Era of Sages and Rites
+ne2.era_title.dual.sage_rites.2,Age of Classical Learning
+ne2.era_title.dual.fertile_herb.1,Era of Grain and Herb
+ne2.era_title.dual.fertile_herb.2,Age of Bountiful Health
+ne2.era_title.dual.plenty_hearth.1,Era of Hearth and Harvest
+ne2.era_title.dual.plenty_hearth.2,Age of Fertile Towns
+ne2.era_title.dual.wind_trade.1,Era of Maritime Trade
+ne2.era_title.dual.wind_trade.2,Age of Sea Envoys
+ne2.era_title.dual.keel_compass.1,Era of Keel and Compass
+ne2.era_title.dual.keel_compass.2,Age of Ocean Craft
+ne2.era_title.dual.walled_polis.1,Era of Walled Cities
+ne2.era_title.dual.walled_polis.2,Age of Stone Polises
+ne2.era_title.dual.grand_works.1,Era of Grand Works
+ne2.era_title.dual.grand_works.2,Age of Monumental Works
+ne2.era_title.dual.imperial_order.1,Era of Imperial Order
+ne2.era_title.dual.imperial_order.2,Age of Grand Diplomacy
+ne2.era_title.dual.prefect_realm.1,Era of Governed Realms
+ne2.era_title.dual.prefect_realm.2,Age of Ordered Cities
+ne2.era_title.dual.marshal_banners.1,Era of Marshal Banners
+ne2.era_title.dual.marshal_banners.2,Age of Grand Campaigns
+ne2.era_title.dual.stone_bastion.1,Era of Stone Bastions
+ne2.era_title.dual.stone_bastion.2,Age of Fortified Realms
+ne2.era_title.balanced.1,Era of Awakening
+ne2.era_title.balanced.2,Era of Flourishing
+ne2.era_title.balanced.3,Era of Ascendancy
+ne2.era_title.balanced.4,Golden Age of Civilization
+ne2_kdev_path_hygiene,Hygiene Path
+ne2_kdev_path_mastery_forge,Mastery: Divine Forge
+ne2_kdev_path_mastery_enchant,Mastery: Runic Enchant
+ne2_kdev_path_mastery_arcane,Mastery: Arcane Staves
+ne2_kdev_path_mastery_machinery,Mastery: Wondrous Machinery
+ne2_kdev_path_mastery_academy,Mastery: Grand Academy
+ne2_kdev_path_mastery_legion,Mastery: Iron Legion
+ne2_kdev_path_mastery_bastion,Mastery: Bastion Guard
+ne2_kdev_path_mastery_hegemony,Mastery: Hegemony
+ne2_kdev_path_mastery_prosperity,Mastery: Prosperity
+ne2_kdev_dev_tent_plan_name,Tent Blueprint
+ne2_kdev_dev_tent_plan_desc,Kingdom development advancement: Tent Blueprint.
+ne2_kdev_dev_house_1_plan_name,House I Blueprint
+ne2_kdev_dev_house_1_plan_desc,Kingdom development advancement: House I Blueprint.
+ne2_kdev_dev_house_2_plan_name,House II Blueprint
+ne2_kdev_dev_house_2_plan_desc,Kingdom development advancement: House II Blueprint.
+ne2_kdev_dev_house_3_plan_name,House III Blueprint
+ne2_kdev_dev_house_3_plan_desc,Kingdom development advancement: House III Blueprint.
+ne2_kdev_dev_house_4_plan_name,House IV Blueprint
+ne2_kdev_dev_house_4_plan_desc,Kingdom development advancement: House IV Blueprint.
+ne2_kdev_dev_dense_quarters_name,Dense Quarters
+ne2_kdev_dev_dense_quarters_desc,Kingdom development advancement: Dense Quarters.
+ne2_kdev_dev_house_5_plan_name,House V Blueprint
+ne2_kdev_dev_house_5_plan_desc,Kingdom development advancement: House V Blueprint.
+ne2_kdev_dev_house_6_plan_name,House VI Blueprint
+ne2_kdev_dev_house_6_plan_desc,Kingdom development advancement: House VI Blueprint.
+ne2_kdev_dev_camp_well_plan_name,Camp Well Blueprint
+ne2_kdev_dev_camp_well_plan_desc,Kingdom development advancement: Camp Well Blueprint.
+ne2_kdev_dev_hall_1_plan_name,Hall I Blueprint
+ne2_kdev_dev_hall_1_plan_desc,Kingdom development advancement: Hall I Blueprint.
+ne2_kdev_dev_statue_plan_name,Statue Blueprint
+ne2_kdev_dev_statue_plan_desc,Kingdom development advancement: Statue Blueprint.
+ne2_kdev_dev_hall_2_plan_name,Hall II Blueprint
+ne2_kdev_dev_hall_2_plan_desc,Kingdom development advancement: Hall II Blueprint.
+ne2_kdev_dev_market_plan_name,Market Blueprint
+ne2_kdev_dev_market_plan_desc,Kingdom development advancement: Market Blueprint.
+ne2_kdev_dev_temple_plan_name,Temple Blueprint
+ne2_kdev_dev_temple_plan_desc,Kingdom development advancement: Temple Blueprint.
+ne2_kdev_dev_public_works_name,Public Works
+ne2_kdev_dev_public_works_desc,Kingdom development advancement: Public Works.
+ne2_kdev_dev_hall_3_plan_name,Hall III Blueprint
+ne2_kdev_dev_hall_3_plan_desc,Kingdom development advancement: Hall III Blueprint.
+ne2_kdev_dev_farmland_plan_name,Farmland Blueprint
+ne2_kdev_dev_farmland_plan_desc,Kingdom development advancement: Farmland Blueprint.
+ne2_kdev_dev_seed_selection_name,Seed Selection
+ne2_kdev_dev_seed_selection_desc,Kingdom development advancement: Seed Selection.
+ne2_kdev_dev_grain_tallies_name,Grain Tallies
+ne2_kdev_dev_grain_tallies_desc,Kingdom development advancement: Grain Tallies.
+ne2_kdev_dev_windmill_2_plan_name,Windmill II Blueprint
+ne2_kdev_dev_windmill_2_plan_desc,Kingdom development advancement: Windmill II Blueprint.
+ne2_kdev_dev_ever_normal_granary_name,Ever Normal Granary
+ne2_kdev_dev_ever_normal_granary_desc,Kingdom development advancement: Ever Normal Granary.
+ne2_kdev_dev_fishing_craft_name,Fishing Craft
+ne2_kdev_dev_fishing_craft_desc,Kingdom development advancement: Fishing Craft.
+ne2_kdev_dev_port_1_plan_name,Port I Blueprint
+ne2_kdev_dev_port_1_plan_desc,Kingdom development advancement: Port I Blueprint.
+ne2_kdev_dev_fishing_nets_name,Fishing Nets
+ne2_kdev_dev_fishing_nets_desc,Kingdom development advancement: Fishing Nets.
+ne2_kdev_dev_harbor_charter_name,Harbor Charter
+ne2_kdev_dev_harbor_charter_desc,Kingdom development advancement: Harbor Charter.
+ne2_kdev_dev_port_2_plan_name,Port II Blueprint
+ne2_kdev_dev_port_2_plan_desc,Kingdom development advancement: Port II Blueprint.
+ne2_kdev_dev_quarrying_name,Quarrying
+ne2_kdev_dev_quarrying_desc,Kingdom development advancement: Quarrying.
+ne2_kdev_dev_mine_plan_name,Mine Blueprint
+ne2_kdev_dev_mine_plan_desc,Kingdom development advancement: Mine Blueprint.
+ne2_kdev_dev_copper_picks_name,Copper Picks
+ne2_kdev_dev_copper_picks_desc,Kingdom development advancement: Copper Picks.
+ne2_kdev_dev_bronze_picks_name,Bronze Picks
+ne2_kdev_dev_bronze_picks_desc,Kingdom development advancement: Bronze Picks.
+ne2_kdev_dev_iron_survey_name,Iron Survey
+ne2_kdev_dev_iron_survey_desc,Kingdom development advancement: Iron Survey.
+ne2_kdev_dev_ore_grading_name,Ore Grading
+ne2_kdev_dev_ore_grading_desc,Kingdom development advancement: Ore Grading.
+ne2_kdev_dev_iron_picks_name,Iron Picks
+ne2_kdev_dev_iron_picks_desc,Kingdom development advancement: Iron Picks.
+ne2_kdev_dev_steel_picks_name,Steel Picks
+ne2_kdev_dev_steel_picks_desc,Kingdom development advancement: Steel Picks.
+ne2_kdev_dev_wood_wpn_plan_name,Wood Weapon Blueprint
+ne2_kdev_dev_wood_wpn_plan_desc,Kingdom development advancement: Wood Weapon Blueprint.
+ne2_kdev_dev_hide_bone_plan_name,Hide Bone Blueprint
+ne2_kdev_dev_hide_bone_plan_desc,Kingdom development advancement: Hide Bone Blueprint.
+ne2_kdev_dev_stone_wpn_plan_name,Stone Weapon Blueprint
+ne2_kdev_dev_stone_wpn_plan_desc,Kingdom development advancement: Stone Weapon Blueprint.
+ne2_kdev_dev_copper_smelt_craft_name,Copper Smelt Craft
+ne2_kdev_dev_copper_smelt_craft_desc,Kingdom development advancement: Copper Smelt Craft.
+ne2_kdev_dev_copper_arms_plan_name,Copper Arms Blueprint
+ne2_kdev_dev_copper_arms_plan_desc,Kingdom development advancement: Copper Arms Blueprint.
+ne2_kdev_dev_bronze_smelt_craft_name,Bronze Smelt Craft
+ne2_kdev_dev_bronze_smelt_craft_desc,Kingdom development advancement: Bronze Smelt Craft.
+ne2_kdev_dev_bronze_arms_plan_name,Bronze Arms Blueprint
+ne2_kdev_dev_bronze_arms_plan_desc,Kingdom development advancement: Bronze Arms Blueprint.
+ne2_kdev_dev_silver_plan_name,Silver Blueprint
+ne2_kdev_dev_silver_plan_desc,Kingdom development advancement: Silver Blueprint.
+ne2_kdev_dev_iron_smelt_craft_name,Iron Smelt Craft
+ne2_kdev_dev_iron_smelt_craft_desc,Kingdom development advancement: Iron Smelt Craft.
+ne2_kdev_dev_iron_arms_plan_name,Iron Arms Blueprint
+ne2_kdev_dev_iron_arms_plan_desc,Kingdom development advancement: Iron Arms Blueprint.
+ne2_kdev_dev_steel_smelt_craft_name,Steel Smelt Craft
+ne2_kdev_dev_steel_smelt_craft_desc,Kingdom development advancement: Steel Smelt Craft.
+ne2_kdev_dev_steel_arms_plan_name,Steel Arms Blueprint
+ne2_kdev_dev_steel_arms_plan_desc,Kingdom development advancement: Steel Arms Blueprint.
+ne2_kdev_dev_road_build_name,Road Build
+ne2_kdev_dev_road_build_desc,Kingdom development advancement: Road Build.
+ne2_kdev_dev_road_1_name,Road I
+ne2_kdev_dev_road_1_desc,Kingdom development advancement: Road I.
+ne2_kdev_dev_road_2_name,Road II
+ne2_kdev_dev_road_2_desc,Kingdom development advancement: Road II.
+ne2_kdev_dev_road_3_name,Road III
+ne2_kdev_dev_road_3_desc,Kingdom development advancement: Road III.
+ne2_kdev_dev_writing_lib_plan_name,Writing Library Blueprint
+ne2_kdev_dev_writing_lib_plan_desc,Kingdom development advancement: Writing Library Blueprint.
+ne2_kdev_dev_scholarship_name,Scholarship
+ne2_kdev_dev_scholarship_desc,Kingdom development advancement: Scholarship.
+ne2_kdev_dev_attentive_read_name,Attentive Read
+ne2_kdev_dev_attentive_read_desc,Kingdom development advancement: Attentive Read.
+ne2_kdev_dev_chronicles_name,Chronicles
+ne2_kdev_dev_chronicles_desc,Kingdom development advancement: Chronicles.
+ne2_kdev_dev_reading_lovers_name,Reading Lovers
+ne2_kdev_dev_reading_lovers_desc,Kingdom development advancement: Reading Lovers.
+ne2_kdev_dev_fast_learners_name,Fast Learners
+ne2_kdev_dev_fast_learners_desc,Kingdom development advancement: Fast Learners.
+ne2_kdev_dev_compendiums_name,Compendiums
+ne2_kdev_dev_compendiums_desc,Kingdom development advancement: Compendiums.
+ne2_kdev_dev_chieftain_rule_name,Chieftain Rule
+ne2_kdev_dev_chieftain_rule_desc,Kingdom development advancement: Chieftain Rule.
+ne2_kdev_dev_tax_census_name,Tax Census
+ne2_kdev_dev_tax_census_desc,Kingdom development advancement: Tax Census.
+ne2_kdev_dev_royal_genealogy_name,Royal Genealogy
+ne2_kdev_dev_royal_genealogy_desc,Kingdom development advancement: Royal Genealogy.
+ne2_kdev_dev_civil_office_name,Civil Office
+ne2_kdev_dev_civil_office_desc,Kingdom development advancement: Civil Office.
+ne2_kdev_dev_legal_code_name,Legal Code
+ne2_kdev_dev_legal_code_desc,Kingdom development advancement: Legal Code.
+ne2_kdev_dev_diplomacy_envoy_name,Diplomacy Envoy
+ne2_kdev_dev_diplomacy_envoy_desc,Kingdom development advancement: Diplomacy Envoy.
+ne2_kdev_dev_royal_chancery_name,Royal Chancery
+ne2_kdev_dev_royal_chancery_desc,Kingdom development advancement: Royal Chancery.
+ne2_kdev_dev_barracks_plan_name,Barracks Blueprint
+ne2_kdev_dev_barracks_plan_desc,Kingdom development advancement: Barracks Blueprint.
+ne2_kdev_dev_muster_roll_name,Muster Roll
+ne2_kdev_dev_muster_roll_desc,Kingdom development advancement: Muster Roll.
+ne2_kdev_dev_fitness_name,Fitness
+ne2_kdev_dev_fitness_desc,Kingdom development advancement: Fitness.
+ne2_kdev_dev_training_plan_name,Training Blueprint
+ne2_kdev_dev_training_plan_desc,Kingdom development advancement: Training Blueprint.
+ne2_kdev_dev_annual_drill_name,Annual Drill
+ne2_kdev_dev_annual_drill_desc,Kingdom development advancement: Annual Drill.
+ne2_kdev_dev_watchtower_plan_name,Watchtower Blueprint
+ne2_kdev_dev_watchtower_plan_desc,Kingdom development advancement: Watchtower Blueprint.
+ne2_kdev_dev_officer_corps_name,Officer Corps
+ne2_kdev_dev_officer_corps_desc,Kingdom development advancement: Officer Corps.
+ne2_kdev_dev_training_pot_name,Training Potential
+ne2_kdev_dev_training_pot_desc,Kingdom development advancement: Training Potential.
+ne2_kdev_dev_clan_totem_name,Clan Totem
+ne2_kdev_dev_clan_totem_desc,Kingdom development advancement: Clan Totem.
+ne2_kdev_dev_expertise_talk_name,Expertise Talk
+ne2_kdev_dev_expertise_talk_desc,Kingdom development advancement: Expertise Talk.
+ne2_kdev_dev_true_roots_name,True Roots
+ne2_kdev_dev_true_roots_desc,Kingdom development advancement: True Roots.
+ne2_kdev_dev_clean_drinking_name,Clean Drinking
+ne2_kdev_dev_clean_drinking_desc,Kingdom development advancement: Clean Drinking.
+ne2_kdev_dev_public_hygiene_name,Public Hygiene
+ne2_kdev_dev_public_hygiene_desc,Kingdom development advancement: Public Hygiene.
+ne2_kdev_dev_herbal_care_name,Herbal Care
+ne2_kdev_dev_herbal_care_desc,Kingdom development advancement: Herbal Care.
+ne2_kdev_dev_spec_weaponsmith_name,Weaponsmith
+ne2_kdev_dev_spec_weaponsmith_desc,Kingdom development advancement: Weaponsmith.
+ne2_kdev_dev_spec_armorsmith_name,Armorsmith
+ne2_kdev_dev_spec_armorsmith_desc,Kingdom development advancement: Armorsmith.
+ne2_kdev_dev_spec_adamantine_smelt_name,Adamantine Smelt
+ne2_kdev_dev_spec_adamantine_smelt_desc,Kingdom development advancement: Adamantine Smelt.
+ne2_kdev_dev_spec_adamantine_arms_plan_name,Adamantine Arms Blueprint
+ne2_kdev_dev_spec_adamantine_arms_plan_desc,Kingdom development advancement: Adamantine Arms Blueprint.
+ne2_kdev_dev_spec_mythril_smelt_name,Mythril Smelt
+ne2_kdev_dev_spec_mythril_smelt_desc,Kingdom development advancement: Mythril Smelt.
+ne2_kdev_dev_spec_mythril_arms_plan_name,Mythril Arms Blueprint
+ne2_kdev_dev_spec_mythril_arms_plan_desc,Kingdom development advancement: Mythril Arms Blueprint.
+ne2_kdev_dev_spec_edge_runes_name,Edge Runes
+ne2_kdev_dev_spec_edge_runes_desc,Kingdom development advancement: Edge Runes.
+ne2_kdev_dev_spec_ward_runes_name,Ward Runes
+ne2_kdev_dev_spec_ward_runes_desc,Kingdom development advancement: Ward Runes.
+ne2_kdev_dev_spec_arcane_sanctum_name,Arcane Sanctum
+ne2_kdev_dev_spec_arcane_sanctum_desc,Kingdom development advancement: Arcane Sanctum.
+ne2_kdev_dev_spec_druid_staff_plan_name,Druid Staff Blueprint
+ne2_kdev_dev_spec_druid_staff_plan_desc,Kingdom development advancement: Druid Staff Blueprint.
+ne2_kdev_dev_spec_doctor_staff_plan_name,Doctor Staff Blueprint
+ne2_kdev_dev_spec_doctor_staff_plan_desc,Kingdom development advancement: Doctor Staff Blueprint.
+ne2_kdev_dev_spec_white_staff_plan_name,White Staff Blueprint
+ne2_kdev_dev_spec_white_staff_plan_desc,Kingdom development advancement: White Staff Blueprint.
+ne2_kdev_dev_spec_evil_staff_plan_name,Evil Staff Blueprint
+ne2_kdev_dev_spec_evil_staff_plan_desc,Kingdom development advancement: Evil Staff Blueprint.
+ne2_kdev_dev_spec_necro_staff_plan_name,Necro Staff Blueprint
+ne2_kdev_dev_spec_necro_staff_plan_desc,Kingdom development advancement: Necro Staff Blueprint.
+ne2_kdev_dev_spec_flame_weapon_plan_name,Flame Weapon Blueprint
+ne2_kdev_dev_spec_flame_weapon_plan_desc,Kingdom development advancement: Flame Weapon Blueprint.
+ne2_kdev_dev_spec_ice_weapon_plan_name,Ice Weapon Blueprint
+ne2_kdev_dev_spec_ice_weapon_plan_desc,Kingdom development advancement: Ice Weapon Blueprint.
+ne2_kdev_dev_spec_heavy_rigging_name,Heavy Rigging
+ne2_kdev_dev_spec_heavy_rigging_desc,Kingdom development advancement: Heavy Rigging.
+ne2_kdev_dev_spec_shotgun_plan_name,Shotgun Blueprint
+ne2_kdev_dev_spec_shotgun_plan_desc,Kingdom development advancement: Shotgun Blueprint.
+ne2_kdev_dev_spec_blaster_plan_name,Blaster Blueprint
+ne2_kdev_dev_spec_blaster_plan_desc,Kingdom development advancement: Blaster Blueprint.
+ne2_kdev_dev_spec_ancestors_know_name,Ancestors Know
+ne2_kdev_dev_spec_ancestors_know_desc,Kingdom development advancement: Ancestors Know.
+ne2_kdev_dev_spec_grand_lectures_name,Grand Lectures
+ne2_kdev_dev_spec_grand_lectures_desc,Kingdom development advancement: Grand Lectures.
+ne2_kdev_dev_spec_immortal_archives_name,Immortal Archives
+ne2_kdev_dev_spec_immortal_archives_desc,Kingdom development advancement: Immortal Archives.
+ne2_kdev_dev_spec_veteran_corps_name,Veteran Corps
+ne2_kdev_dev_spec_veteran_corps_desc,Kingdom development advancement: Veteran Corps.
+ne2_kdev_dev_spec_martial_fervor_name,Martial Fervor
+ne2_kdev_dev_spec_martial_fervor_desc,Kingdom development advancement: Martial Fervor.
+ne2_kdev_dev_spec_tower_expansion_name,Tower Expansion
+ne2_kdev_dev_spec_tower_expansion_desc,Kingdom development advancement: Tower Expansion.
+ne2_kdev_dev_spec_frontier_wards_name,Frontier Wards
+ne2_kdev_dev_spec_frontier_wards_desc,Kingdom development advancement: Frontier Wards.
+ne2_kdev_dev_spec_join_or_die_name,Join Or Die
+ne2_kdev_dev_spec_join_or_die_desc,Kingdom development advancement: Join Or Die.
+ne2_kdev_dev_spec_grand_dominion_name,Grand Dominion
+ne2_kdev_dev_spec_grand_dominion_desc,Kingdom development advancement: Grand Dominion.
+ne2_kdev_dev_spec_kin_nurseries_name,Kin Nurseries
+ne2_kdev_dev_spec_kin_nurseries_desc,Kingdom development advancement: Kin Nurseries.
+ne2_kdev_dev_spec_bountiful_realm_name,Bountiful Realm
+ne2_kdev_dev_spec_bountiful_realm_desc,Kingdom development advancement: Bountiful Realm.
+ne2_mgt_group_direction_policy,Direction Policy
+ne2_mgt_group_tax_regime,Tax Regime
+ne2_mgt_group_conscription_rule,Conscription Rule
+ne2_mgt_group_wartime_mobilization,Wartime Mobilization
+ne2_mgt_group_appointment_route,Appointment Route
+ne2_mgt_group_ennoblement_rule,Chief Ennoblement
+ne2_mgt_group_succession_law,Succession Law
+ne2_mgt_group_provincial_edict,Provincial Edict
+ne2_mgt_mgt_dir_balanced_name,Balanced
+ne2_mgt_mgt_dir_balanced_desc,Default balanced allocation across all fields.
+ne2_mgt_mgt_dir_knowledge_name,Knowledge Focus
+ne2_mgt_mgt_dir_knowledge_desc,Prioritizes knowledge and archive progression.
+ne2_mgt_mgt_dir_industry_name,Industry Focus
+ne2_mgt_mgt_dir_industry_desc,Prioritizes agriculture; mining; metallurgy and engineering.
+ne2_mgt_mgt_dir_governance_name,Governance Focus
+ne2_mgt_mgt_dir_governance_desc,Prioritizes administration; diplomacy and civic stability.
+ne2_mgt_mgt_dir_military_name,Military Focus
+ne2_mgt_mgt_dir_military_desc,Prioritizes military doctrine and defense.
+ne2_mgt_mgt_tax_standard_name,Standard Tax
+ne2_mgt_mgt_tax_standard_desc,Retains vanilla local tax and tribute rates.
+ne2_mgt_mgt_tax_low_name,Low Tax
+ne2_mgt_mgt_tax_low_desc,Reduces local tax and tribute to 20%; global loyalty +4.
+ne2_mgt_mgt_tax_high_name,High Tax
+ne2_mgt_mgt_tax_high_desc,Raises local tax and tribute to 70%; global loyalty -5.
+ne2_mgt_mgt_con_tradition_name,Traditional
+ne2_mgt_mgt_con_tradition_desc,Follows native cultural conscription customs.
+ne2_mgt_mgt_con_male_name,Male Only
+ne2_mgt_mgt_con_male_desc,Only adult males are conscripted as warriors.
+ne2_mgt_mgt_con_female_name,Female Only
+ne2_mgt_mgt_con_female_desc,Only adult females are conscripted as warriors.
+ne2_mgt_mgt_con_universal_name,Universal
+ne2_mgt_mgt_con_universal_desc,All eligible adults regardless of gender may serve.
+ne2_mgt_mgt_mob_standard_name,Standard Levy
+ne2_mgt_mgt_mob_standard_desc,Maintains standard wartime operations.
+ne2_mgt_mgt_mob_home_defense_name,Home Defense
+ne2_mgt_mgt_mob_home_defense_desc,Non-capital loyalty +3; favors fortification and settlement.
+ne2_mgt_mgt_mob_war_economy_name,War Economy
+ne2_mgt_mgt_mob_war_economy_desc,Boosts mining and forging progression; global loyalty -2.
+ne2_mgt_mgt_mob_levy_40_name,40% War Levy
+ne2_mgt_mgt_mob_levy_40_desc,Raises wartime army cap to 40%; global loyalty -2.
+ne2_mgt_mgt_mob_levy_65_name,65% Total Levy
+ne2_mgt_mgt_mob_levy_65_desc,Raises wartime army cap to 65%; global loyalty -4.
+ne2_mgt_mgt_app_royal_name,Royal First
+ne2_mgt_mgt_app_royal_desc,Favors royal clan officers; loyalty +4; efficiency x0.95.
+ne2_mgt_mgt_app_clan_name,Clan Nominated
+ne2_mgt_mgt_app_clan_desc,Favors influential noble clans; loyalty +2; efficiency x1.00.
+ne2_mgt_mgt_app_merit_name,Merit Exam
+ne2_mgt_mgt_app_merit_desc,Selects highest-stat candidates; loyalty -4; efficiency x1.15.
+ne2_mgt_mgt_enn_none_name,No Ennoblement
+ne2_mgt_mgt_enn_none_desc,Commoner chiefs do not found new clans.
+ne2_mgt_mgt_enn_appoint_name,On Appointment
+ne2_mgt_mgt_enn_appoint_desc,Commoner chiefs found a new clan upon appointment.
+ne2_mgt_mgt_enn_tenure_name,On Tenure
+ne2_mgt_mgt_enn_tenure_desc,Commoner chiefs found a new clan after 10 years.
+ne2_mgt_mgt_suc_tradition_name,Traditional
+ne2_mgt_mgt_suc_tradition_desc,Uses native cultural royal succession customs.
+ne2_mgt_mgt_suc_oldest_name,Primogeniture
+ne2_mgt_mgt_suc_oldest_desc,Oldest eligible royal clan member inherits the throne.
+ne2_mgt_mgt_suc_youngest_name,Ultimogeniture
+ne2_mgt_mgt_suc_youngest_desc,Youngest eligible royal clan member inherits the throne.
+ne2_mgt_mgt_suc_martial_name,Martial Rule
+ne2_mgt_mgt_suc_martial_desc,Highest-warfare royal clan member inherits the throne.
+ne2_mgt_mgt_suc_merit_name,Meritocratic
+ne2_mgt_mgt_suc_merit_desc,Selects heir by diplomacy; stewardship and renown.
+ne2_mgt_mgt_prov_none_name,Standard
+ne2_mgt_mgt_prov_none_desc,No special provincial edict enacted.
+ne2_mgt_mgt_prov_liaison_name,Provincial Liaison
+ne2_mgt_mgt_prov_liaison_desc,Non-capital cities gain +4 loyalty.
+ne2_mgt_mgt_prov_harmony_name,Cultural Harmony
+ne2_mgt_mgt_prov_harmony_desc,Offsets foreign culture and language loyalty penalties.
+ne2_mgt_mgt_prov_inspect_name,Imperial Inspection
+ne2_mgt_mgt_prov_inspect_desc,Offsets 1/4 of capital distance penalty plus relay bonuses.
+ne2.mob.short_levy_40,40% Levy
+ne2_codex_housing_name,Codex of Housing
+ne2_codex_civic_name,Codex of Civic Works
+ne2_codex_works_name,Codex of Public Crafts
+ne2_codex_military_name,Codex of Fortifications
+ne2_codex_forging_name,Codex of Forging
+ne2_codex_relics_name,Codex of Arcane Relics
+ne2_tech_tech_shelter_name,Shelter
+ne2_tech_tech_shelter_desc,City technology: Shelter.
+ne2_tech_tech_well_name,Well
+ne2_tech_tech_well_desc,City technology: Well.
+ne2_tech_tech_farmland_name,Farmland
+ne2_tech_tech_farmland_desc,City technology: Farmland.
+ne2_tech_tech_wood_weapons_name,Wood Weapons
+ne2_tech_tech_wood_weapons_desc,City technology: Wood Weapons.
+ne2_tech_tech_hide_bone_gear_name,Hide Bone Gear
+ne2_tech_tech_hide_bone_gear_desc,City technology: Hide Bone Gear.
+ne2_tech_tech_house_1_name,House I
+ne2_tech_tech_house_1_desc,City technology: House I.
+ne2_tech_tech_house_2_name,House II
+ne2_tech_tech_house_2_desc,City technology: House II.
+ne2_tech_tech_house_3_name,House III
+ne2_tech_tech_house_3_desc,City technology: House III.
+ne2_tech_tech_house_4_name,House IV
+ne2_tech_tech_house_4_desc,City technology: House IV.
+ne2_tech_tech_house_5_name,House V
+ne2_tech_tech_house_5_desc,City technology: House V.
+ne2_tech_tech_house_6_name,House VI
+ne2_tech_tech_house_6_desc,City technology: House VI.
+ne2_tech_tech_hall_1_name,Hall I
+ne2_tech_tech_hall_1_desc,City technology: Hall I.
+ne2_tech_tech_statue_name,Statue
+ne2_tech_tech_statue_desc,City technology: Statue.
+ne2_tech_tech_hall_2_name,Hall II
+ne2_tech_tech_hall_2_desc,City technology: Hall II.
+ne2_tech_tech_library_name,Library
+ne2_tech_tech_library_desc,City technology: Library.
+ne2_tech_tech_market_name,Market
+ne2_tech_tech_market_desc,City technology: Market.
+ne2_tech_tech_temple_name,Temple
+ne2_tech_tech_temple_desc,City technology: Temple.
+ne2_tech_tech_hall_3_name,Hall III
+ne2_tech_tech_hall_3_desc,City technology: Hall III.
+ne2_tech_tech_windmill_2_name,Windmill II
+ne2_tech_tech_windmill_2_desc,City technology: Windmill II.
+ne2_tech_tech_port_1_name,Port I
+ne2_tech_tech_port_1_desc,City technology: Port I.
+ne2_tech_tech_port_2_name,Port II
+ne2_tech_tech_port_2_desc,City technology: Port II.
+ne2_tech_tech_mine_name,Mine
+ne2_tech_tech_mine_desc,City technology: Mine.
+ne2_tech_tech_barracks_name,Barracks
+ne2_tech_tech_barracks_desc,City technology: Barracks.
+ne2_tech_tech_training_yard_name,Training Yard
+ne2_tech_tech_training_yard_desc,City technology: Training Yard.
+ne2_tech_tech_watchtower_name,Watchtower
+ne2_tech_tech_watchtower_desc,City technology: Watchtower.
+ne2_tech_tech_stone_weapons_name,Stone Weapons
+ne2_tech_tech_stone_weapons_desc,City technology: Stone Weapons.
+ne2_tech_tech_copper_casting_name,Copper Casting
+ne2_tech_tech_copper_casting_desc,City technology: Copper Casting.
+ne2_tech_tech_copper_weapons_name,Copper Weapons
+ne2_tech_tech_copper_weapons_desc,City technology: Copper Weapons.
+ne2_tech_tech_copper_armor_name,Copper Armor
+ne2_tech_tech_copper_armor_desc,City technology: Copper Armor.
+ne2_tech_tech_bronze_casting_name,Bronze Casting
+ne2_tech_tech_bronze_casting_desc,City technology: Bronze Casting.
+ne2_tech_tech_bronze_weapons_name,Bronze Weapons
+ne2_tech_tech_bronze_weapons_desc,City technology: Bronze Weapons.
+ne2_tech_tech_bronze_armor_name,Bronze Armor
+ne2_tech_tech_bronze_armor_desc,City technology: Bronze Armor.
+ne2_tech_tech_silver_working_name,Silver Working
+ne2_tech_tech_silver_working_desc,City technology: Silver Working.
+ne2_tech_tech_iron_casting_name,Iron Casting
+ne2_tech_tech_iron_casting_desc,City technology: Iron Casting.
+ne2_tech_tech_iron_weapons_name,Iron Weapons
+ne2_tech_tech_iron_weapons_desc,City technology: Iron Weapons.
+ne2_tech_tech_iron_armor_name,Iron Armor
+ne2_tech_tech_iron_armor_desc,City technology: Iron Armor.
+ne2_tech_tech_steel_casting_name,Steel Casting
+ne2_tech_tech_steel_casting_desc,City technology: Steel Casting.
+ne2_tech_tech_steel_weapons_name,Steel Weapons
+ne2_tech_tech_steel_weapons_desc,City technology: Steel Weapons.
+ne2_tech_tech_steel_armor_name,Steel Armor
+ne2_tech_tech_steel_armor_desc,City technology: Steel Armor.
+ne2_tech_tech_spec_adamantine_casting_name,Adamantine Casting
+ne2_tech_tech_spec_adamantine_casting_desc,City technology: Adamantine Casting.
+ne2_tech_tech_spec_adamantine_weapons_name,Adamantine Weapons
+ne2_tech_tech_spec_adamantine_weapons_desc,City technology: Adamantine Weapons.
+ne2_tech_tech_spec_adamantine_armor_name,Adamantine Armor
+ne2_tech_tech_spec_adamantine_armor_desc,City technology: Adamantine Armor.
+ne2_tech_tech_spec_mythril_casting_name,Mythril Casting
+ne2_tech_tech_spec_mythril_casting_desc,City technology: Mythril Casting.
+ne2_tech_tech_spec_mythril_weapons_name,Mythril Weapons
+ne2_tech_tech_spec_mythril_weapons_desc,City technology: Mythril Weapons.
+ne2_tech_tech_spec_mythril_armor_name,Mythril Armor
+ne2_tech_tech_spec_mythril_armor_desc,City technology: Mythril Armor.
+ne2_tech_tech_spec_druid_staff_name,Druid Staff
+ne2_tech_tech_spec_druid_staff_desc,City technology: Druid Staff.
+ne2_tech_tech_spec_doctor_staff_name,Doctor Staff
+ne2_tech_tech_spec_doctor_staff_desc,City technology: Doctor Staff.
+ne2_tech_tech_spec_white_staff_name,White Staff
+ne2_tech_tech_spec_white_staff_desc,City technology: White Staff.
+ne2_tech_tech_spec_evil_staff_name,Evil Staff
+ne2_tech_tech_spec_evil_staff_desc,City technology: Evil Staff.
+ne2_tech_tech_spec_necro_staff_name,Necro Staff
+ne2_tech_tech_spec_necro_staff_desc,City technology: Necro Staff.
+ne2_tech_tech_spec_flame_weapon_name,Flame Weapon
+ne2_tech_tech_spec_flame_weapon_desc,City technology: Flame Weapon.
+ne2_tech_tech_spec_ice_weapon_name,Ice Weapon
+ne2_tech_tech_spec_ice_weapon_desc,City technology: Ice Weapon.
+ne2_tech_tech_spec_shotgun_craft_name,Shotgun Craft
+ne2_tech_tech_spec_shotgun_craft_desc,City technology: Shotgun Craft.
+ne2_tech_tech_spec_blaster_craft_name,Blaster Craft
+ne2_tech_tech_spec_blaster_craft_desc,City technology: Blaster Craft.
+ne2_tech_tech_carpentry_joinery_name,Carpentry Joinery
+ne2_tech_tech_carpentry_joinery_desc,City technology: Carpentry Joinery.
+ne2_tech_tech_stone_masonry_name,Stone Masonry
+ne2_tech_tech_stone_masonry_desc,City technology: Stone Masonry.
+ne2_tech_tech_public_builders_name,Public Builders
+ne2_tech_tech_public_builders_desc,City technology: Public Builders.
+ne2_tech_tech_sanitation_name,Sanitation
+ne2_tech_tech_sanitation_desc,City technology: Sanitation.
+ne2_tech_tech_clean_water_name,Clean Water
+ne2_tech_tech_clean_water_desc,City technology: Clean Water.
+ne2_tech_tech_public_health_name,Public Health
+ne2_tech_tech_public_health_desc,City technology: Public Health.
+ne2_tech_tech_market_stalls_name,Market Stalls
+ne2_tech_tech_market_stalls_desc,City technology: Market Stalls.
+ne2_tech_tech_relay_service_name,Relay Service
+ne2_tech_tech_relay_service_desc,City technology: Relay Service.
+ne2_tech_tech_field_ditches_name,Field Ditches
+ne2_tech_tech_field_ditches_desc,City technology: Field Ditches.
+ne2_tech_tech_crop_schedule_name,Crop Schedule
+ne2_tech_tech_crop_schedule_desc,City technology: Crop Schedule.
+ne2_tech_tech_farm_management_name,Farm Management
+ne2_tech_tech_farm_management_desc,City technology: Farm Management.
+ne2_tech_tech_grain_stores_name,Grain Stores
+ne2_tech_tech_grain_stores_desc,City technology: Grain Stores.
+ne2_tech_tech_dock_ops_name,Dock Operations
+ne2_tech_tech_dock_ops_desc,City technology: Dock Operations.
+ne2_tech_tech_fishery_management_name,Fishery Management
+ne2_tech_tech_fishery_management_desc,City technology: Fishery Management.
+ne2_tech_tech_mine_timbering_name,Mine Timbering
+ne2_tech_tech_mine_timbering_desc,City technology: Mine Timbering.
+ne2_tech_tech_ore_yard_name,Ore Yard
+ne2_tech_tech_ore_yard_desc,City technology: Ore Yard.
+ne2_tech_tech_bellows_draft_name,Bellows Draft
+ne2_tech_tech_bellows_draft_desc,City technology: Bellows Draft.
+ne2_tech_tech_forge_tempering_name,Forge Tempering
+ne2_tech_tech_forge_tempering_desc,City technology: Forge Tempering.
+ne2_tech_tech_fine_polishing_name,Fine Polishing
+ne2_tech_tech_fine_polishing_desc,City technology: Fine Polishing.
+ne2_tech_tech_drill_manual_name,Drill Manual
+ne2_tech_tech_drill_manual_desc,City technology: Drill Manual.
+ne2_tech_tech_garrison_watch_name,Garrison Watch
+ne2_tech_tech_garrison_watch_desc,City technology: Garrison Watch.
+ne2_tech_tech_book_scribing_name,Book Scribing
+ne2_tech_tech_book_scribing_desc,City technology: Book Scribing.
+ne2_tech_tech_technical_archives_name,Technical Archives
+ne2_tech_tech_technical_archives_desc,City technology: Technical Archives.
+ne2_tech_tech_research_coord_name,Research Coordination
+ne2_tech_tech_research_coord_desc,City technology: Research Coordination.
+ne2_tech_tech_spec_master_forge_name,Master Forge
+ne2_tech_tech_spec_master_forge_desc,City technology: Master Forge.
+ne2_tech_tech_spec_rune_workshop_name,Rune Workshop
+ne2_tech_tech_spec_rune_workshop_desc,City technology: Rune Workshop.
+ne2_tech_tech_spec_edge_inscribe_name,Edge Inscribe
+ne2_tech_tech_spec_edge_inscribe_desc,City technology: Edge Inscribe.
+ne2_tech_tech_spec_ward_inscribe_name,Ward Inscribe
+ne2_tech_tech_spec_ward_inscribe_desc,City technology: Ward Inscribe.
+ne2_tech_tech_spec_arcane_workshop_name,Arcane Workshop
+ne2_tech_tech_spec_arcane_workshop_desc,City technology: Arcane Workshop.
+ne2_tech_tech_spec_mech_workshop_name,Machinery Workshop
+ne2_tech_tech_spec_mech_workshop_desc,City technology: Machinery Workshop.
+ne2_tech_tech_spec_crane_rigging_name,Crane Rigging
+ne2_tech_tech_spec_crane_rigging_desc,City technology: Crane Rigging.
+ne2_tech_tech_spec_stone_vault_name,Stone Vault
+ne2_tech_tech_spec_stone_vault_desc,City technology: Stone Vault.
+ne2_tech_tech_spec_elite_arsenal_name,Elite Arsenal
+ne2_tech_tech_spec_elite_arsenal_desc,City technology: Elite Arsenal.
+ne2_tech_tech_spec_fortress_walls_name,Fortress Walls
+ne2_tech_tech_spec_fortress_walls_desc,City technology: Fortress Walls.
+ne2_tech_tech_spec_granary_haven_name,Granary Haven
+ne2_tech_tech_spec_granary_haven_desc,City technology: Granary Haven.
+ne2.loyalty.governance,Kingdom Governance & Edicts
+ne2_worldlog_civ_core,$subject$ unlocked core civilization milestone [$node$]!
+ne2_worldlog_era_advance,$subject$ advanced to Era $era$: [$title$]!
+ne2_history_ledger,Evolution Ledger
+ne2.history.window_title,New Era · Evolution Ledger
+ne2.history.open_ledger,Open Evolution Ledger
+ne2.history.filter_all,All
+ne2.history.filter_civ,Civilization
+ne2.history.filter_dev,Development
+ne2.history.filter_mgt,Management
+ne2.history.filter_tech,Technology
+ne2.history.tag_all,Tag: All
+ne2.history.tag_prefix,Tag
+ne2.history.scope_world,Scope: World
+ne2.history.scope_selected,Scope: Selected
+ne2.history.row_total,Records
+ne2.history.badge_civ,Civ
+ne2.history.badge_dev,Dev
+ne2.history.badge_mgt,Mgt
+ne2.history.badge_tech,Tech
+ne2.ui.filter_regular,Regular
+ne2.ui.filter_mastery,Mastery

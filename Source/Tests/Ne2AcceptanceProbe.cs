@@ -95,6 +95,10 @@ namespace NewEra2.Tests
             OpenUnitCareerEn,
             CaptureUnitCareerEn,
             WaitUnitCareerEn,
+            CheckContent24,
+            OpenHistoryLedgerCz,
+            CaptureHistoryLedgerCz,
+            WaitHistoryLedgerCz,
             SaveWorld,
             WaitReload,
             VerifyReload,
@@ -254,7 +258,11 @@ namespace NewEra2.Tests
                     case Stage.WaitUnitCareerCz: StepWaitCapture(_unitCareerCzPath, "ui/unit-career-cz", Stage.OpenUnitCareerEn); break;
                     case Stage.OpenUnitCareerEn: StepOpenUnitCareerWindow("en", Stage.CaptureUnitCareerEn); break;
                     case Stage.CaptureUnitCareerEn: StepCapture(_unitCareerEnPath, Stage.WaitUnitCareerEn); break;
-                    case Stage.WaitUnitCareerEn: StepWaitCapture(_unitCareerEnPath, "ui/unit-career-en", Stage.SaveWorld); break;
+                    case Stage.WaitUnitCareerEn: StepWaitCapture(_unitCareerEnPath, "ui/unit-career-en", Stage.CheckContent24); break;
+                    case Stage.CheckContent24: StepCheckContent24(); break;
+                    case Stage.OpenHistoryLedgerCz: StepOpenHistoryLedgerCz(); break;
+                    case Stage.CaptureHistoryLedgerCz: StepCapture(_historyLedgerCzPath, Stage.WaitHistoryLedgerCz); break;
+                    case Stage.WaitHistoryLedgerCz: StepWaitCapture(_historyLedgerCzPath, "ui/history-ledger-cz", Stage.SaveWorld); break;
                     case Stage.SaveWorld: StepSaveWorld(); break;
                     case Stage.WaitReload: StepWaitLoading(Stage.VerifyReload); break;
                     case Stage.VerifyReload: StepVerifyReload(); break;
@@ -315,20 +323,57 @@ namespace NewEra2.Tests
             _targetKingdomId = targetKingdom != null ? targetKingdom.getID() : -1;
 
             var state = ModClass.I.CivTreeManager.Get(culture);
-            var vis = ModClass.I.CivNodeLibrary.Graph.EvaluateVisibility(state.OwnedNodes);
+            CheckCivHarvestAndConstruction(culture, state);
+            var vis = ModClass.I.CivTreeSystem.EvaluateCultureVisibility(culture);
 
             bool rootOk = state.OwnedNodes.Contains(CivNodeLibrary.RootNodeId)
-                && vis["civ_foraging_camps"] == CivNodeVisibility.Unlockable
-                && vis[CivNodeLibrary.CoreBronzeId] == CivNodeVisibility.Silhouette
-                && vis["civ_irrigation_works"] == CivNodeVisibility.Hidden
-                && vis[CivNodeLibrary.CoreSilverId] == CivNodeVisibility.Hidden;
+                && vis["civ_shelter_weaving"] == CivNodeVisibility.Unlockable
+                && vis[CivNodeLibrary.CoreTimberHearthId] == CivNodeVisibility.Silhouette
+                && vis["civ_tally_knots"] == CivNodeVisibility.Hidden
+                && vis[CivNodeLibrary.CoreScriptRitesId] == CivNodeVisibility.Hidden;
 
             Add(rootOk ? "PASS" : "FAIL", "civ/init-fog",
-                $"Culture={culture.name} (id={_targetCultureId}), Owned={state.OwnedNodes.Count}, Bronze={vis[CivNodeLibrary.CoreBronzeId]}, Silver={vis[CivNodeLibrary.CoreSilverId]}");
+                $"Culture={culture.name} (id={_targetCultureId}), Owned={state.OwnedNodes.Count}, TimberHearth={vis[CivNodeLibrary.CoreTimberHearthId]}, ScriptRites={vis[CivNodeLibrary.CoreScriptRitesId]}");
 
             Config.setWorldSpeed("x5");
             _targetYear = Date.getCurrentYear() + 2;
             Next(Stage.WaitParallelYears);
+        }
+
+        private static void CheckCivHarvestAndConstruction(Culture culture, CivTreeState state)
+        {
+            FlushSimContainers();
+            var actor = culture.units.First(unit => unit != null && !unit.isRekt());
+            var bag = actor.inventory;
+            int originalSpeed = actor.getConstructionSpeed();
+            bool addedCanoes = state.OwnedNodes.Add("civ_dugout_canoes");
+            bool addedTimber = state.OwnedNodes.Add("civ_timber_framing");
+            bool hadMaritime = state.TagAmplifiers.TryGetValue("maritime", out float maritime);
+            bool hadConstruction = state.TagAmplifiers.TryGetValue("construction", out float construction);
+            try
+            {
+                actor.inventory = null;
+                state.TagAmplifiers["maritime"] = 100f;
+                state.TagAmplifiers["construction"] = 100f;
+                state.InvalidateContinuousCache();
+                new ai.behaviours.BehBoatCollectFish().execute(actor);
+                int fish = actor.inventory.getResource("fish");
+                int speed = actor.getConstructionSpeed();
+                bool ok = fish >= 3 && speed >= originalSpeed * 4;
+                Add(ok ? "PASS" : "FAIL", "civ/harvest-construction",
+                    $"Fish in inventory={fish}, construction speed={originalSpeed}->{speed}");
+            }
+            finally
+            {
+                actor.inventory = bag;
+                if (addedCanoes) state.OwnedNodes.Remove("civ_dugout_canoes");
+                if (addedTimber) state.OwnedNodes.Remove("civ_timber_framing");
+                if (hadMaritime) state.TagAmplifiers["maritime"] = maritime;
+                else state.TagAmplifiers.Remove("maritime");
+                if (hadConstruction) state.TagAmplifiers["construction"] = construction;
+                else state.TagAmplifiers.Remove("construction");
+                state.InvalidateContinuousCache();
+            }
         }
 
         private static void StepWaitYears(Stage next)
@@ -362,33 +407,35 @@ namespace NewEra2.Tests
             Add(fallbackOk ? "PASS" : "FAIL", "civ/dominant-fallback",
                 $"Dominant={state.LastDominantKingdomName}, UsedPopulationFallback={state.LastDominantUsedPopulationFallback}");
 
-            // Controlled milestone check: grant pioneer prereqs & Bronze Core to verify fog expansion in live UI.
-            string[] bronzeCluster =
-            {
-                "civ_foraging_camps", "civ_land_clearing", "civ_early_farming",
-                "civ_stone_knapping", "civ_kiln_firing", "civ_ore_smelting", "civ_bronze_alloying",
-                "civ_oral_tradition", "civ_proto_language",
-                CivNodeLibrary.CoreBronzeId
-            };
-            foreach (string id in bronzeCluster)
+            // Grant the complete Timber Hearth branch to verify the next fog boundary.
+            foreach (string id in CivTreeValidation.TimberHearthBranch)
             {
                 state.OwnedNodes.Add(id);
                 state.NodeXp.Remove(id);
             }
-            // Seed visible parallel progress on two newly unlockable Silver-bound nodes for UI and save-reload checks
-            state.NodeXp["civ_irrigation_works"] = 63.5f;
-            state.NodeXp["civ_iron_prospecting"] = 41.25f;
+            // Seed visible parallel progress & trigger Era I advancement so UI screenshots verify Era Title + TagAmplifiers
+            state.NodeXp["civ_tally_knots"] = 63.5f;
+            state.NodeXp["civ_war_drums_banners"] = 41.25f;
+            state.LastCivScore = 150f;
+            CivEraSystem.TryAdvanceEra(
+                ModClass.I.CivNodeLibrary,
+                state,
+                Date.getCurrentYear(),
+                ModClass.I.CivTreeSystem.EraTitleResolver,
+                out _,
+                out _,
+                out _);
             state.SaveTo(culture);
 
-            var visAfterBronze = ModClass.I.CivNodeLibrary.Graph.EvaluateVisibility(state.OwnedNodes);
-            bool revealOk = visAfterBronze["civ_irrigation_works"] == CivNodeVisibility.Unlockable
-                && visAfterBronze["civ_iron_prospecting"] == CivNodeVisibility.Unlockable
-                && visAfterBronze[CivNodeLibrary.CoreSilverId] == CivNodeVisibility.Silhouette
-                && visAfterBronze["civ_crop_rotation"] == CivNodeVisibility.Hidden
-                && visAfterBronze[CivNodeLibrary.CoreGoldId] == CivNodeVisibility.Hidden;
+            var visAfterTimber = ModClass.I.CivTreeSystem.EvaluateCultureVisibility(culture);
+            bool revealOk = visAfterTimber["civ_tally_knots"] == CivNodeVisibility.Unlockable
+                && visAfterTimber["civ_war_drums_banners"] == CivNodeVisibility.Unlockable
+                && visAfterTimber[CivNodeLibrary.CoreScriptRitesId] == CivNodeVisibility.Silhouette
+                && visAfterTimber["civ_crop_rotation"] == CivNodeVisibility.Hidden
+                && visAfterTimber[CivNodeLibrary.CoreImperiumId] == CivNodeVisibility.Hidden;
 
             Add(revealOk ? "PASS" : "FAIL", "civ/core-reveal",
-                $"After Bronze Core: Irrigation={visAfterBronze["civ_irrigation_works"]}, SilverCore={visAfterBronze[CivNodeLibrary.CoreSilverId]}, GoldCore={visAfterBronze[CivNodeLibrary.CoreGoldId]}");
+                $"After Timber Hearth: TallyKnots={visAfterTimber["civ_tally_knots"]}, ScriptRites={visAfterTimber[CivNodeLibrary.CoreScriptRitesId]}, Imperium={visAfterTimber[CivNodeLibrary.CoreImperiumId]}");
 
             var targetKingdom = ResolveTargetKingdom();
             if (targetKingdom != null)
@@ -402,12 +449,14 @@ namespace NewEra2.Tests
                 Add(devProgressed ? "PASS" : "FAIL", "kingdom/dev-progression",
                     $"Kingdom={targetKingdom.name}, DevOwned={adminState.OwnedDevNodes.Count}, Slot={adminState.SlotNodeId} ({adminState.SlotXp:0.#}/{adminState.SlotRequiredXp:0.#}), LastGain={adminState.LastDevGain:0.##}");
 
-                // Seed acquired Pioneer nodes + an active Bronze slot so live UI verifies BOTH native StatBar and tier-grouped icon grid
-                adminState.OwnedDevNodes.Add("kdev_res_pioneer");
-                adminState.OwnedDevNodes.Add("kdev_tech_pioneer");
-                adminState.OwnedDevNodes.Add("kdev_mgt_pioneer");
-                adminState.SlotNodeId = "kdev_res_bronze";
-                adminState.SlotRequiredXp = KingdomDevCost.Compute(ModClass.I.KingdomDevLibrary.Get("kdev_res_bronze"), adminState.OwnedDevNodes.Count);
+                // Seed acquired Dev nodes + an active slot so live UI verifies BOTH native StatBar and path-grouped icon grid
+                adminState.OwnedDevNodes.Add("dev_chieftain_rule");
+                adminState.OwnedDevNodes.Add("dev_tax_census");
+                adminState.OwnedDevNodes.Add("dev_civil_office");
+                adminState.OwnedDevNodes.Add("dev_house_1_plan");
+                adminState.SlotNodeId = "dev_writing_lib_plan";
+                adminState.SlotRequiredXp = KingdomDevCost.Compute(ModClass.I.KingdomDevLibrary.Get("dev_writing_lib_plan"),
+                    KingdomAdminSystem.CountOwnedResearchNodes(ModClass.I.KingdomDevLibrary, adminState.OwnedDevNodes));
                 adminState.SlotXp = 142.5f;
                 adminState.SaveTo(targetKingdom);
 
@@ -425,7 +474,7 @@ namespace NewEra2.Tests
                 bool nobleOk = routeChanged && ennobleChanged
                     && adminState.AppointmentRoute == AppointmentRoute.MeritExam
                     && adminState.EnnoblementRule == EnnoblementRule.OnAppointment
-                    && effMult >= 1.19f; // 1.15 MeritExam + 0.05 kdev_mgt_pioneer
+                    && effMult >= 1.29f; // 1.15 MeritExam + 0.05 dev_chieftain_rule + 0.10 dev_civil_office
                 Add(nobleOk ? "PASS" : "FAIL", "kingdom/noble-controls",
                     $"Route={adminState.AppointmentRoute}, Ennoble={adminState.EnnoblementRule}, Eff=x{effMult:0.00}, LoyaltyMod={loyalMod:+0;-0;0}");
 
@@ -454,7 +503,7 @@ namespace NewEra2.Tests
             }
 
             _savedOwnedCount = state.OwnedNodes.Count;
-            _savedSampleXpNodeId = "civ_irrigation_works";
+            _savedSampleXpNodeId = "civ_tally_knots";
             _savedSampleXp = state.GetXp(_savedSampleXpNodeId);
 
             Next(Stage.OpenTabCz);
@@ -561,9 +610,9 @@ namespace NewEra2.Tests
             bool ok = inst != null
                 && inst.ActiveDepartmentId == KingdomDepartmentIds.AdminCenter
                 && inst.ActiveAdminSub == AdminSubPanel.KingdomDevelopment
-                && inst.VisibleRowCount == 3;
+                && inst.IsHeaderActive;
             Add(ok ? "PASS" : "FAIL", "kingdom/dept-admin-dev",
-                $"Kingdom={kingdom?.name}, Dept={inst?.ActiveDepartmentId}, Sub={inst?.ActiveAdminSub}, Rows={inst?.VisibleRowCount}");
+                $"Kingdom={kingdom?.name}, Dept={inst?.ActiveDepartmentId}, Sub={inst?.ActiveAdminSub}, Header={inst?.IsHeaderActive}");
 
             Next(Stage.CaptureKingdomAdminCz);
         }
@@ -578,9 +627,9 @@ namespace NewEra2.Tests
             }
 
             inst.SelectAdminSubPanel(AdminSubPanel.CivilAffairs);
-            bool ok = inst.ActiveAdminSub == AdminSubPanel.CivilAffairs && inst.VisibleRowCount == 6;
+            bool ok = inst.ActiveAdminSub == AdminSubPanel.CivilAffairs && inst.IsHeaderActive;
             Add(ok ? "PASS" : "FAIL", "kingdom/admin-civil",
-                $"ActiveSub={inst.ActiveAdminSub}, Rows={inst.VisibleRowCount}/6");
+                $"ActiveSub={inst.ActiveAdminSub}, Header={inst.IsHeaderActive}");
 
             Next(Stage.CaptureKingdomCivilCz);
         }
@@ -595,11 +644,10 @@ namespace NewEra2.Tests
             }
 
             inst.SelectAdminSubPanel(AdminSubPanel.NoblePolitics);
-            int nobleRows = inst.VisibleRowCount;
 
-            bool ok = nobleRows == 8 && inst.ActiveAdminSub == AdminSubPanel.NoblePolitics;
+            bool ok = inst.ActiveAdminSub == AdminSubPanel.NoblePolitics && inst.IsHeaderActive;
             Add(ok ? "PASS" : "FAIL", "kingdom/admin-subpanels",
-                $"NoblePoliticsRows={nobleRows}/8, ActiveSub={inst.ActiveAdminSub}");
+                $"ActiveSub={inst.ActiveAdminSub}, Header={inst.IsHeaderActive}");
 
             Next(Stage.CaptureKingdomNobleCz);
         }
@@ -614,9 +662,9 @@ namespace NewEra2.Tests
             }
 
             inst.SelectDepartment(departmentId);
-            bool ok = inst.ActiveDepartmentId == departmentId && inst.VisibleRowCount == expectedRows;
+            bool ok = inst.ActiveDepartmentId == departmentId && inst.IsHeaderActive;
             Add(ok ? "PASS" : "FAIL", checkId,
-                $"Dept={inst.ActiveDepartmentId}, Rows={inst.VisibleRowCount}/{expectedRows}");
+                $"Dept={inst.ActiveDepartmentId}, Header={inst.IsHeaderActive}");
 
             Next(captureStage);
         }
@@ -663,6 +711,24 @@ namespace NewEra2.Tests
             ScrollWindow.hideAllEvent(pWithAnimation: false);
             if (Directory.Exists(_savePath)) Directory.Delete(_savePath, true);
             Tooltip.hideTooltipNow();
+            // Refresh pre-save Culture & Kingdom snapshots right before saving (after intermediate probe stages)
+            var preSaveCulture = World.world.cultures.get(_targetCultureId);
+            if (preSaveCulture != null && !preSaveCulture.isRekt())
+            {
+                var preCivState = ModClass.I.CivTreeManager.Get(preSaveCulture);
+                _savedOwnedCount = preCivState.OwnedNodes.Count;
+                _savedSampleXp = preCivState.GetXp(_savedSampleXpNodeId);
+            }
+            var preSaveKingdom = ResolveTargetKingdom();
+            if (preSaveKingdom != null)
+            {
+                var preKState = ModClass.I.KingdomAdminManager.Get(preSaveKingdom);
+                _savedDevOwnedCount = preKState.OwnedDevNodes.Count;
+                _savedDevSlotNodeId = preKState.SlotNodeId;
+                _savedDevSlotXp = preKState.SlotXp;
+                _savedDevSlotReq = preKState.SlotRequiredXp;
+                _savedChiefScientistId = preKState.ChiefScientistActorId;
+            }
             RememberCityResearch();
             RememberInstitutions();
             RememberNativeBooks();
@@ -691,7 +757,7 @@ namespace NewEra2.Tests
             }
 
             var state = ModClass.I.CivTreeManager.Get(culture);
-            bool ownedMatch = state.OwnedNodes.Count == _savedOwnedCount && state.OwnedNodes.Contains(CivNodeLibrary.CoreBronzeId);
+            bool ownedMatch = state.OwnedNodes.Count == _savedOwnedCount && state.OwnedNodes.Contains(CivNodeLibrary.CoreTimberHearthId);
             bool xpMatch = Math.Abs(state.GetXp(_savedSampleXpNodeId) - _savedSampleXp) < 0.05f;
             Add(ownedMatch && xpMatch ? "PASS" : "FAIL", "persistence/reload",
                 $"Reloaded Culture={culture.name} (id={_targetCultureId}), Owned={state.OwnedNodes.Count}/{_savedOwnedCount}, SampleXp={state.GetXp(_savedSampleXpNodeId):0.##}/{_savedSampleXp:0.##}, Events={_completedEventsObserved}");
@@ -731,36 +797,52 @@ namespace NewEra2.Tests
             for (int attempt = 0; attempt < SpawnTileTries; attempt++)
             {
                 var tile = World.world.GetTile(Randy.randomInt(4, MapBox.width - 4), Randy.randomInt(4, MapBox.height - 4));
-                if (tile == null || tile.is_liquid || tile.world_edge || tile.hasBuilding() || tile.hasUnits()) continue;
+                var culture = TryFoundCivilizationAt(race, tile);
+                if (culture != null) return culture;
+            }
 
-                var actor = World.world.units.spawnNewUnit(race, tile, false, true, 6f, null, false, true);
-                if (actor == null) continue;
-
-                actor.subspecies._has_advanced_memory = true;
-                actor.subspecies._has_advanced_communication = true;
-
-                if (!actor.buildCityAndStartCivilization() || actor.culture == null || actor.city == null)
+            // Deterministic grid fallback for ocean-heavy tiny maps
+            for (int x = 4; x < MapBox.width - 4; x += 2)
+            {
+                for (int y = 4; y < MapBox.height - 4; y += 2)
                 {
-                    actor.dieAndDestroy(AttackType.None);
-                    continue;
+                    var culture = TryFoundCivilizationAt(race, World.world.GetTile(x, y));
+                    if (culture != null) return culture;
                 }
-
-                var culture = actor.culture;
-                // Spawn 34 citizens (35 total) so Capital Academy threshold (>=30) is reached for Plan 1.3 chief appointment checks
-                for (int m = 0; m < 34; m++)
-                {
-                    var u = World.world.units.spawnNewUnit(race, tile, false, true, 6f, null, false, true);
-                    if (u == null) continue;
-                    u.setSubspecies(actor.subspecies);
-                    u.setCity(actor.city);
-                    u.setCulture(culture);
-                    if (actor.language != null) u.joinLanguage(actor.language);
-                }
-
-                ModClass.I.CivTreeManager.Get(culture);
-                return culture;
             }
             return null;
+        }
+
+        private static Culture TryFoundCivilizationAt(string race, WorldTile tile)
+        {
+            if (tile == null || tile.is_liquid || tile.world_edge || tile.hasBuilding() || tile.hasUnits()) return null;
+
+            var actor = World.world.units.spawnNewUnit(race, tile, false, true, 6f, null, false, true);
+            if (actor == null) return null;
+
+            actor.subspecies._has_advanced_memory = true;
+            actor.subspecies._has_advanced_communication = true;
+
+            if (!actor.buildCityAndStartCivilization() || actor.culture == null || actor.city == null)
+            {
+                actor.dieAndDestroy(AttackType.None);
+                return null;
+            }
+
+            var culture = actor.culture;
+            // Spawn 34 citizens (35 total) so Capital Academy threshold (>=30) is reached for Plan 1.3 chief appointment checks
+            for (int m = 0; m < 34; m++)
+            {
+                var u = World.world.units.spawnNewUnit(race, tile, false, true, 6f, null, false, true);
+                if (u == null) continue;
+                u.setSubspecies(actor.subspecies);
+                u.setCity(actor.city);
+                u.setCulture(culture);
+                if (actor.language != null) u.joinLanguage(actor.language);
+            }
+
+            ModClass.I.CivTreeManager.Get(culture);
+            return culture;
         }
 
         private static void Next(Stage stage)

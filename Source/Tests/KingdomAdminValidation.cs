@@ -7,8 +7,8 @@ using NewEra2.KingdomManagement;
 namespace NewEra2.Tests
 {
     /// <summary>
-    /// Deterministic structural and rule self-tests for Plan 1.3
-    /// (1.0-format Tag/Path/Node schema + single-slot two-round pool + Civil Affairs + Noble Politics).
+    /// Deterministic structural and rule self-tests for Kingdom Development (109 nodes, 21 paths)
+    /// and Kingdom Management (8 groups, 32 nodes).
     /// </summary>
     public static class KingdomAdminValidation
     {
@@ -23,9 +23,16 @@ namespace NewEra2.Tests
 
         private static void VerifyTagPathNodeSchema(KingdomDevLibrary lib)
         {
-            Assert(lib != null && lib.Tags.List.Count == 18, $"Expected 18 native-aligned tags, got {lib?.Tags.List.Count}.");
-            Assert(lib.Paths.List.Count >= 12, $"Expected >= 12 paths, got {lib.Paths.List.Count}.");
-            Assert(lib.List.Count >= 20, $"Expected >= 20 dev nodes, got {lib.List.Count}.");
+            Assert(lib != null && lib.Tags.List.Count >= 18, $"Expected >= 18 tags, got {lib?.Tags.List.Count}.");
+            Assert(lib.Paths.List.Count == 21, $"Expected 21 dev paths (12 regular + 9 mastery), got {lib.Paths.List.Count}.");
+            Assert(lib.List.Count == 109, $"Expected 109 sealed dev nodes, got {lib.List.Count}.");
+            Assert(lib.RegularResearchableCount == 72, $"Expected 72 regular researchable dev nodes, got {lib.RegularResearchableCount}.");
+
+            var house6 = lib.Get("dev_house_6_plan");
+            Assert(house6 != null && house6.required_civ_node_ids.Count == 2
+                && house6.required_civ_node_ids.Contains(CivNodeLibrary.CoreImperiumId)
+                && house6.required_civ_node_ids.Contains(CivNodeLibrary.CoreSteelCraftId),
+                "dev_house_6_plan must require both civ_core_imperium and civ_core_steel_craft.");
 
             foreach (var node in lib.List)
             {
@@ -40,36 +47,34 @@ namespace NewEra2.Tests
         {
             var pool = new KingdomDevPool();
             var civOwned = new HashSet<string> { CivNodeLibrary.RootNodeId };
-            var devOwned = new HashSet<string>();
-
-            int count = pool.Build(null, lib, civOwned, devOwned, KingdomDirectionPolicy.Balanced, WartimeMobilizationMode.None);
-            Assert(count == 5, $"Expected 5 Pioneer eligible nodes, got {count}.");
-            var drawn = pool.Draw(new Random(42));
-            Assert(drawn != null && drawn.tier == KingdomDevTier.Pioneer, "Drawn node must be a Pioneer node.");
-
-            foreach (var n in lib.List)
+            var devOwned = new HashSet<string>
             {
-                if (n.tier == KingdomDevTier.Pioneer) devOwned.Add(n.id);
-            }
-            int gatedCount = pool.Build(null, lib, civOwned, devOwned, KingdomDirectionPolicy.Balanced, WartimeMobilizationMode.None);
-            Assert(gatedCount == 0, $"Bronze dev nodes must stay gated before Bronze Civ Core, got {gatedCount}.");
+                "dev_tent_plan", "dev_camp_well_plan", "dev_farmland_plan",
+                "dev_fishing_craft", "dev_wood_wpn_plan", "dev_hide_bone_plan"
+            };
 
-            civOwned.Add(CivNodeLibrary.CoreBronzeId);
-            int bronzeCount = pool.Build(null, lib, civOwned, devOwned, KingdomDirectionPolicy.Science, WartimeMobilizationMode.None);
-            Assert(bronzeCount == 5, $"Expected 5 Bronze eligible nodes after Bronze Civ Core, got {bronzeCount}.");
-            var drawnBronze = pool.Draw(new Random(7));
-            Assert(drawnBronze != null && drawnBronze.tier == KingdomDevTier.Bronze, "Drawn node must be a Bronze node.");
+            int beforeCore = pool.Build(null, lib, civOwned, devOwned, KingdomDirectionPolicy.Balanced, WartimeMobilizationMode.None);
+            Assert(beforeCore == 0, $"Researchable dev nodes must stay gated before first civ_core_*, got {beforeCore}.");
+
+            civOwned.Add(CivNodeLibrary.CoreTimberHearthId);
+            int afterTimber = pool.Build(null, lib, civOwned, devOwned, KingdomDirectionPolicy.Balanced, WartimeMobilizationMode.None);
+            Assert(afterTimber == 3, $"Expected 3 eligible dev nodes after civ_core_timber_hearth (house_1, chieftain_rule, clan_totem), got {afterTimber}.");
+            var drawn = pool.Draw(new Random(42));
+            Assert(drawn != null && drawn.acquisition == KingdomDevAcquisition.Research, "Drawn node must be a researchable dev node.");
         }
 
         private static void VerifyCostAndIncomeFormulas(KingdomDevLibrary lib)
         {
-            var pioneer = lib.Get("kdev_res_pioneer");
-            var bronze = lib.Get("kdev_res_bronze");
-            float c0 = KingdomDevCost.Compute(pioneer, 0);
-            float c10 = KingdomDevCost.Compute(pioneer, 10);
-            float cb = KingdomDevCost.Compute(bronze, 5);
-            // kdev_res_bronze has Knowledge (0.0) + Research (0.30) -> tag multiplier 1.30x on Bronze 300
-            Assert(c0 == 100f && c10 > c0 && cb > 380f, $"Unexpected KingdomDevCost scaling: c0={c0}, c10={c10}, cb={cb}");
+            var early = lib.Get("dev_house_1_plan");
+            var mid = lib.Get("dev_civil_office");
+            var mastery = lib.Get("dev_spec_weaponsmith");
+            float c0 = KingdomDevCost.Compute(early, 0);
+            float c10 = KingdomDevCost.Compute(early, 10);
+            float cm = KingdomDevCost.Compute(mid, 5);
+            float cDisc = KingdomDevCost.Compute(mid, 5, 0.95f);
+            float cSpec = KingdomDevCost.Compute(mastery, 10);
+            Assert(c0 > 0f && c10 > c0 && cm > c0 && cDisc < cm && cSpec > cm,
+                $"Unexpected KingdomDevCost scaling: c0={c0}, c10={c10}, cm={cm}, cDisc={cDisc}, cSpec={cSpec}");
 
             float incSmall = KingdomAdminSystem.ComputeResearchIncome(10, 4f);
             float incLarge = KingdomAdminSystem.ComputeResearchIncome(80, 12f);
@@ -92,10 +97,10 @@ namespace NewEra2.Tests
                 > KingdomAdminSystem.GetAppointmentLoyaltyModifier(AppointmentRoute.MeritExam),
                 "ClanRecommendation loyalty must exceed MeritExam.");
 
-            var researchNode = lib.Get("kdev_res_bronze");
-            var livelihoodNode = lib.Get("kdev_liv_pioneer");
+            var researchNode = lib.Get("dev_scholarship");
+            var livelihoodNode = lib.Get("dev_seed_selection");
             Assert(KingdomAdminSystem.GetPolicyNodeWeightMultiplier(KingdomDirectionPolicy.Science, researchNode) > 1.2f,
-                "Science policy must boost Research-tagged node.");
+                "Science policy must boost Knowledge-tagged node.");
             Assert(KingdomAdminSystem.GetMobilizationNodeWeightMultiplier(WartimeMobilizationMode.TotalWar, livelihoodNode) < 0.85f,
                 "TotalWar mobilization must penalize Lifestyle-tagged node.");
         }

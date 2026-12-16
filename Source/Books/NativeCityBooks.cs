@@ -50,7 +50,30 @@ namespace NewEra2.Books
                 return GetVanillaBooks(city).Any(book => book.Volumes.Any(volume => volume.Id == volumeId));
 
             var records = GetRecords(city, GetState(city), section);
-            return records != null && records.Any(book => book.Contains(volumeId));
+            if (records == null) return false;
+            for (int i = 0; i < records.Count; i++)
+            {
+                if (records[i].Contains(volumeId)) return true;
+            }
+            return false;
+        }
+
+        public int CountVolumes(City city, BookSection section)
+        {
+            if (!IsUsable(city)) return 0;
+            if (section == BookSection.Vanilla) return GetVanillaBooks(city).Count();
+
+            var records = GetRecords(city, GetState(city), section);
+            if (records == null) return 0;
+            int total = 0;
+            for (int i = 0; i < records.Count; i++)
+                total += records[i].Volumes.Count;
+            return total;
+        }
+
+        public int GetRevision(City city)
+        {
+            return IsUsable(city) ? GetState(city).Revision : -1;
         }
 
         public float GetScatteredStrength(City city, string volumeId)
@@ -304,10 +327,8 @@ namespace NewEra2.Books
             var book = records?.Find(candidate => candidate.Id == bookId);
             if (book == null) return false;
 
-            var lost = book.Volumes.FindAll(_ => Roll(chance));
+            var lost = book.RemoveVolumes(_ => Roll(chance));
             if (lost.Count == 0) return false;
-
-            foreach (var volume in lost) book.Volumes.Remove(volume);
             bool destroyed = book.Volumes.Count == 0;
             if (destroyed)
             {
@@ -826,7 +847,11 @@ namespace NewEra2.Books
             return book;
         }
 
-        private static void Save(City city, CityBooksState state) => city.data.set(DataKey, JsonConvert.SerializeObject(state));
+        private static void Save(City city, CityBooksState state)
+        {
+            state.Revision++;
+            city.data.set(DataKey, JsonConvert.SerializeObject(state));
+        }
 
         private static List<CityBookRecord> GetRecords(City city, CityBooksState state, BookSection section)
         {

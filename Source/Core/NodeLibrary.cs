@@ -28,6 +28,7 @@ namespace NewEra2.Core
     {
         private readonly Dictionary<string, NodeDefinition> _nodes = new Dictionary<string, NodeDefinition>(StringComparer.Ordinal);
         public bool IsLinked { get; private set; }
+        public int Count => _nodes.Count;
 
         public NodeDefinition Get(string id) => id != null && _nodes.TryGetValue(id, out var node) ? node : null;
 

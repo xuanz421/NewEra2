@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NewEra2.Civilization;
+using NewEra2.Core;
 using UnityEngine;
 
 namespace NewEra2.KingdomManagement
@@ -13,9 +14,6 @@ namespace NewEra2.KingdomManagement
         Gold = 3
     }
 
-    /// <summary>
-    /// Tag asset mirroring 1.0 EraNodeTagAsset: provides category identity, tooltip color, and additive cost weight.
-    /// </summary>
     [Serializable]
     public sealed class KingdomDevTagAsset : Asset, ILocalizedAsset
     {
@@ -35,9 +33,6 @@ namespace NewEra2.KingdomManagement
         }
     }
 
-    /// <summary>
-    /// Path asset mirroring 1.0 EraNodePath: groups related development nodes into regular or mastery paths.
-    /// </summary>
     [Serializable]
     public sealed class KingdomDevPathAsset : Asset, ILocalizedAsset
     {
@@ -53,8 +48,8 @@ namespace NewEra2.KingdomManagement
     }
 
     /// <summary>
-    /// Kingdom Development node asset aligned with 1.0 EraNode format:
-    /// identity / localization / icon / tier / path / tags / civ prerequisite / dev prerequisites / draw weight / effects.
+    /// Sealed 2.0 Kingdom Development node asset (109 nodes: 79 regular across 12 paths + 30 mastery across 9 paths).
+    /// Uses explicit base_cost + DAG prerequisites + Civ core/spec gates + external conditions (no legacy era-tier lock).
     /// </summary>
     [Serializable]
     public sealed class KingdomDevNodeAsset : Asset, IDescriptionAsset
@@ -63,6 +58,7 @@ namespace NewEra2.KingdomManagement
 
         public KingdomDevTier tier = KingdomDevTier.Pioneer;
         public KingdomDevAcquisition acquisition = KingdomDevAcquisition.Research;
+        public float base_cost = 120f;
 
         public bool mastery;
         public bool IsSpecialization => mastery || mastery_path != null;
@@ -83,15 +79,17 @@ namespace NewEra2.KingdomManagement
         [NonSerialized]
         public KingdomDevTagAsset[] tags;
 
-        /// <summary>2.0 stepped prerequisite: owning kingdom's culture must own this Civilization Tree node.</summary>
+        /// <summary>Primary Civilization Tree prerequisite (first entry of required_civ_node_ids, for compatibility).</summary>
         public string required_civ_node_id;
+
+        /// <summary>All Civilization Tree prerequisites (AND semantics; supports multi-core gates such as dev_house_6_plan).</summary>
+        public List<string> required_civ_node_ids = new List<string>();
 
         /// <summary>Direct prerequisite Kingdom Development node IDs (AND semantics).</summary>
         public List<string> requirement_ids = new List<string>();
         [NonSerialized]
         public KingdomDevNodeAsset[] requirements;
 
-        // Optional paired-choice / exclusivity hooks matching 1.0 EraNode
         [NonSerialized]
         public KingdomDevNodeAsset alternative;
         public bool alternate_candidate;
@@ -109,7 +107,6 @@ namespace NewEra2.KingdomManagement
 
         public BaseStats base_stats;
 
-        // Structured 2.0 hooks consumed by 1.3 / 1.4 / 1.5 / 2.5
         public float research_speed_bonus;
         public float admin_efficiency_bonus;
         public float loyalty_bonus;
@@ -153,7 +150,15 @@ namespace NewEra2.KingdomManagement
                 return false;
             }
 
-            if (!string.IsNullOrEmpty(required_civ_node_id)
+            if (required_civ_node_ids != null && required_civ_node_ids.Count > 0)
+            {
+                if (ownedCivNodes == null) return false;
+                for (int i = 0; i < required_civ_node_ids.Count; i++)
+                {
+                    if (!ownedCivNodes.Contains(required_civ_node_ids[i])) return false;
+                }
+            }
+            else if (!string.IsNullOrEmpty(required_civ_node_id)
                 && (ownedCivNodes == null || !ownedCivNodes.Contains(required_civ_node_id)))
             {
                 return false;
@@ -196,55 +201,59 @@ namespace NewEra2.KingdomManagement
     }
 
     /// <summary>
-    /// 18-tag library migrated directly from 1.0 EraNodeTagLibrary.
+    /// Tag library aligned with the 17 canonical NodeTagLibrary tags plus legacy compatibility tags.
     /// </summary>
     public sealed class KingdomDevTagLibrary
     {
         public const string Research = "research";
         public const string Ideology = "ideology";
-        public const string Knowledge = "knowledge";
-        public const string Inheritance = "inheritance";
-        public const string Smelting = "smelting";
-        public const string Mining = "mining";
-        public const string Craft = "craft";
+        public const string Knowledge = NodeTagLibrary.Knowledge;
+        public const string Inheritance = NodeTagLibrary.Inheritance;
+        public const string Smelting = NodeTagLibrary.Smelting;
+        public const string Mining = NodeTagLibrary.Mining;
+        public const string Craft = NodeTagLibrary.Craft;
         public const string Blueprint = "blueprint";
-        public const string Administration = "administration";
-        public const string Diplomacy = "diplomacy";
-        public const string Military = "military";
-        public const string War = "war";
-        public const string Lifestyle = "lifestyle";
-        public const string Culture = "culture";
-        public const string Settlement = "settlement";
-        public const string Agriculture = "agriculture";
-        public const string Construction = "construction";
-        public const string Engineering = "engineering";
+        public const string Administration = NodeTagLibrary.Administration;
+        public const string Diplomacy = NodeTagLibrary.Diplomacy;
+        public const string Military = NodeTagLibrary.Military;
+        public const string War = NodeTagLibrary.War;
+        public const string Lifestyle = NodeTagLibrary.Lifestyle;
+        public const string Culture = NodeTagLibrary.Culture;
+        public const string Settlement = NodeTagLibrary.Settlement;
+        public const string Agriculture = NodeTagLibrary.Agriculture;
+        public const string Construction = NodeTagLibrary.Construction;
+        public const string Engineering = NodeTagLibrary.Engineering;
+        public const string Maritime = NodeTagLibrary.Maritime;
+        public const string Hygiene = NodeTagLibrary.Hygiene;
 
         public readonly List<KingdomDevTagAsset> List = new List<KingdomDevTagAsset>();
-        public readonly Dictionary<string, KingdomDevTagAsset> Dict = new Dictionary<string, KingdomDevTagAsset>();
+        public readonly Dictionary<string, KingdomDevTagAsset> Dict = new Dictionary<string, KingdomDevTagAsset>(StringComparer.Ordinal);
 
         public void Init()
         {
             List.Clear();
             Dict.Clear();
 
-            Add(Research, 0.30f, "#7EC8E3");
-            Add(Ideology, 0.25f, "#C792EA");
-            Add(Knowledge, 0.00f, "#4DD0E1");
-            Add(Inheritance, 0.25f, "#82AAFF");
-            Add(Smelting, 0.20f, "#F78C6C");
-            Add(Mining, 0.15f, "#B2A492");
-            Add(Craft, 0.15f, "#FFCB6B");
+            Add(Research, 0.20f, "#7EC8E3");
+            Add(Ideology, 0.18f, "#C792EA");
+            Add(Knowledge, 0.08f, "#4DD0E1");
+            Add(Inheritance, 0.16f, "#82AAFF");
+            Add(Smelting, 0.15f, "#F78C6C");
+            Add(Mining, 0.12f, "#B2A492");
+            Add(Craft, 0.12f, "#FFCB6B");
             Add(Blueprint, 0.00f, "#FFD166");
-            Add(Administration, 0.20f, "#C3E88D");
-            Add(Diplomacy, 0.15f, "#89DDFF");
+            Add(Administration, 0.16f, "#C3E88D");
+            Add(Diplomacy, 0.12f, "#89DDFF");
             Add(Military, 0.10f, "#BC5A5A");
             Add(War, 0.10f, "#F07178");
             Add(Lifestyle, 0.05f, "#A8C69F");
-            Add(Culture, 0.00f, "#E6A4B4");
-            Add(Settlement, 0.05f, "#A89172");
+            Add(Culture, 0.05f, "#E6A4B4");
+            Add(Settlement, 0.06f, "#A89172");
             Add(Agriculture, 0.05f, "#C8B66B");
             Add(Construction, 0.10f, "#A8A5A0");
-            Add(Engineering, 0.15f, "#8FAAB0");
+            Add(Engineering, 0.14f, "#8FAAB0");
+            Add(Maritime, 0.08f, "#63B8D8");
+            Add(Hygiene, 0.08f, "#87D3A6");
         }
 
         public KingdomDevTagAsset Get(string id)
@@ -261,35 +270,42 @@ namespace NewEra2.KingdomManagement
     }
 
     /// <summary>
-    /// Path library aligned with 1.0 EraNodePathLibrary (regular development paths + mastery paths).
+    /// Sealed 21-path library (12 Regular + 9 Mastery paths). Each path maps to 1 expandable Development Compendium book.
     /// </summary>
     public sealed class KingdomDevPathLibrary
     {
         public readonly List<KingdomDevPathAsset> List = new List<KingdomDevPathAsset>();
-        public readonly Dictionary<string, KingdomDevPathAsset> Dict = new Dictionary<string, KingdomDevPathAsset>();
+        public readonly Dictionary<string, KingdomDevPathAsset> Dict = new Dictionary<string, KingdomDevPathAsset>(StringComparer.Ordinal);
 
         public void Init()
         {
             List.Clear();
             Dict.Clear();
 
+            // 12 Regular Development Paths
             Add("housing", 0, "ui/Icons/iconResWood");
-            Add("agriculture", 1, "ui/Icons/iconResBread");
-            Add("fishing", 2, "ui/Icons/iconResFish");
-            Add("mining", 3, "ui/Icons/iconResStone");
-            Add("metallurgy", 4, "ui/Icons/iconReforge");
-            Add("civic", 5, "ui/Icons/iconCrown");
-            Add("military", 6, "ui/Icons/iconWarriors");
-            Add("roads", 7, "ui/Icons/iconResStone");
-            Add("knowledge", 8, "ui/Icons/iconKnowledge");
-            Add("culture", 9, "ui/Icons/iconCulture");
-            Add("ruling", 10, "ui/Icons/iconCrown");
-            Add("biology", 11, "ui/Icons/iconResBread");
+            Add("civic", 1, "ui/Icons/iconCity");
+            Add("agriculture", 2, "ui/Icons/iconResBread");
+            Add("fishing", 3, "ui/Icons/iconResFish");
+            Add("mining", 4, "ui/Icons/iconResStone");
+            Add("metallurgy", 5, "ui/Icons/iconReforge");
+            Add("roads", 6, "ui/Icons/iconResStone");
+            Add("knowledge", 7, "ui/Icons/iconKnowledge");
+            Add("ruling", 8, "ui/Icons/iconCrown");
+            Add("military", 9, "ui/Icons/iconWarriors");
+            Add("culture", 10, "ui/Icons/iconCulture");
+            Add("hygiene", 11, "ui/Icons/iconHealth");
 
-            Add("academy_mastery", 20, "ui/Icons/iconBooks", KingdomDevPathKind.Mastery);
-            Add("blacksmith_mastery", 21, "ui/Icons/iconReforge", KingdomDevPathKind.Mastery);
-            Add("war_mastery", 22, "ui/Icons/iconWarriors", KingdomDevPathKind.Mastery);
-            Add("hegemony_mastery", 23, "ui/Icons/iconCrown", KingdomDevPathKind.Mastery);
+            // 9 Mastery Specialization Paths (is_mastery = true)
+            Add("mastery_forge", 20, "ui/Icons/iconAnvil", KingdomDevPathKind.Mastery);
+            Add("mastery_enchant", 21, "ui/Icons/iconReforge", KingdomDevPathKind.Mastery);
+            Add("mastery_arcane", 22, "ui/Icons/iconKnowledge", KingdomDevPathKind.Mastery);
+            Add("mastery_machinery", 23, "ui/Icons/iconReforge", KingdomDevPathKind.Mastery);
+            Add("mastery_academy", 24, "ui/Icons/iconBooks", KingdomDevPathKind.Mastery);
+            Add("mastery_legion", 25, "ui/Icons/iconWarriors", KingdomDevPathKind.Mastery);
+            Add("mastery_bastion", 26, "ui/Icons/iconCity", KingdomDevPathKind.Mastery);
+            Add("mastery_hegemony", 27, "ui/Icons/iconCrown", KingdomDevPathKind.Mastery);
+            Add("mastery_prosperity", 28, "ui/Icons/iconResBread", KingdomDevPathKind.Mastery);
         }
 
         public KingdomDevPathAsset Get(string id)
@@ -313,16 +329,15 @@ namespace NewEra2.KingdomManagement
     }
 
     /// <summary>
-    /// Kingdom Development cost formula mirroring 1.0 EraCost:
-    /// RequiredXp = Round(TierBase * (1 + Sum(tag.cost_weight)) * MasteryMult * Min(1 + 0.01 * OwnedCount, 2.0)).
+    /// Kingdom Development cost formula:
+    /// RequiredXp = Round(BaseCost * (1 + Sum(tag.cost_weight)) * Min(1 + 0.01 * OwnedResearchCount, 2.0) * DiscountMult).
     /// </summary>
     public static class KingdomDevCost
     {
         public const float PioneerBase = 100f;
-        public const float BronzeBase = 300f;
-        public const float SilverBase = 900f;
-        public const float GoldBase = 2700f;
-        public const float MasteryMultiplier = 3f;
+        public const float BronzeBase = 240f;
+        public const float SilverBase = 480f;
+        public const float GoldBase = 860f;
         public const float CountPenaltyPerNode = 0.01f;
         public const float CountPenaltyCap = 2.0f;
 
@@ -348,29 +363,29 @@ namespace NewEra2.KingdomManagement
             return mult;
         }
 
-        public static float GetMasteryMultiplier(KingdomDevNodeAsset node)
-        {
-            return node != null && node.mastery && node.alternative == null ? MasteryMultiplier : 1f;
-        }
-
-        public static float Compute(KingdomDevNodeAsset node, int ownedCount)
+        public static float Compute(KingdomDevNodeAsset node, int ownedCount, float discountMult = 1f)
         {
             if (node == null) return 0f;
+            float baseCost = node.base_cost > 0f ? node.base_cost : GetTierBase(node.tier);
             float countMult = Mathf.Min(1f + CountPenaltyPerNode * Mathf.Max(0, ownedCount), CountPenaltyCap);
-            return Mathf.Max(1f, Mathf.Round(
-                GetTierBase(node.tier) * GetTagMultiplier(node) * GetMasteryMultiplier(node) * countMult));
+            float mult = discountMult > 0f ? discountMult : 1f;
+            return Mathf.Max(1f, Mathf.Round(baseCost * GetTagMultiplier(node) * countMult * mult));
         }
     }
 
     /// <summary>
-    /// Kingdom Development library using 1.0's Tag + Path + Node asset schema (structural baseline; expanded in Plan 2.4).
+    /// Sealed 109-node Kingdom Development library (79 regular + 30 mastery).
     /// </summary>
     public sealed class KingdomDevLibrary
     {
         public readonly KingdomDevTagLibrary Tags = new KingdomDevTagLibrary();
         public readonly KingdomDevPathLibrary Paths = new KingdomDevPathLibrary();
-        public readonly List<KingdomDevNodeAsset> List = new List<KingdomDevNodeAsset>();
-        public readonly Dictionary<string, KingdomDevNodeAsset> Dict = new Dictionary<string, KingdomDevNodeAsset>();
+        public readonly List<KingdomDevNodeAsset> List = new List<KingdomDevNodeAsset>(112);
+        public readonly Dictionary<string, KingdomDevNodeAsset> Dict = new Dictionary<string, KingdomDevNodeAsset>(112, StringComparer.Ordinal);
+        public int RegularResearchableCount { get; private set; }
+
+        public static bool HasNativeRoads(Kingdom kingdom)
+            => kingdom?.culture != null && !kingdom.culture.isRekt() && kingdom.culture.hasTrait("roads");
 
         public void Init()
         {
@@ -379,57 +394,340 @@ namespace NewEra2.KingdomManagement
             List.Clear();
             Dict.Clear();
 
-            // === Knowledge / Research path (科研/典籍) ===
-            Add("kdev_res_pioneer", KingdomDevTier.Pioneer, "knowledge", CivNodeLibrary.RootNodeId, null, "ui/Icons/iconKnowledge",
-                new[] { KingdomDevTagLibrary.Knowledge }, resBonus: 0.05f);
-            Add("kdev_res_bronze", KingdomDevTier.Bronze, "knowledge", CivNodeLibrary.CoreBronzeId, new[] { "kdev_res_pioneer" }, "ui/Icons/iconKnowledge",
-                new[] { KingdomDevTagLibrary.Knowledge, KingdomDevTagLibrary.Research }, resBonus: 0.08f);
-            Add("kdev_res_silver", KingdomDevTier.Silver, "knowledge", CivNodeLibrary.CoreSilverId, new[] { "kdev_res_bronze" }, "ui/Icons/iconBooks",
-                new[] { KingdomDevTagLibrary.Research, KingdomDevTagLibrary.Inheritance }, resBonus: 0.12f);
-            Add("dev_academy_system", KingdomDevTier.Silver, "knowledge", CivNodeLibrary.CoreSilverId, new[] { "kdev_res_silver" }, "ui/Icons/iconKnowledge",
-                new[] { KingdomDevTagLibrary.Research, KingdomDevTagLibrary.Knowledge }, secondSlot: true);
-            Add("kdev_res_gold", KingdomDevTier.Gold, "knowledge", CivNodeLibrary.CoreGoldId, new[] { "kdev_res_silver" }, "ui/Icons/iconBooks",
-                new[] { KingdomDevTagLibrary.Research, KingdomDevTagLibrary.Inheritance }, resBonus: 0.18f);
+            string TAgri = KingdomDevTagLibrary.Agriculture;
+            string TMari = KingdomDevTagLibrary.Maritime;
+            string TMine = KingdomDevTagLibrary.Mining;
+            string TSmelt = KingdomDevTagLibrary.Smelting;
+            string TCraft = KingdomDevTagLibrary.Craft;
+            string TConst = KingdomDevTagLibrary.Construction;
+            string TEng = KingdomDevTagLibrary.Engineering;
+            string TSettle = KingdomDevTagLibrary.Settlement;
+            string THyg = KingdomDevTagLibrary.Hygiene;
+            string TKnow = KingdomDevTagLibrary.Knowledge;
+            string TInh = KingdomDevTagLibrary.Inheritance;
+            string TCul = KingdomDevTagLibrary.Culture;
+            string TAdmin = KingdomDevTagLibrary.Administration;
+            string TDip = KingdomDevTagLibrary.Diplomacy;
+            string TMil = KingdomDevTagLibrary.Military;
+            string TWar = KingdomDevTagLibrary.War;
+            string TLife = KingdomDevTagLibrary.Lifestyle;
+            string TBp = KingdomDevTagLibrary.Blueprint;
 
-            // === Metallurgy / Craft path (工艺/技术前置) ===
-            Add("kdev_tech_pioneer", KingdomDevTier.Pioneer, "metallurgy", CivNodeLibrary.RootNodeId, null, "ui/Icons/iconReforge",
-                new[] { KingdomDevTagLibrary.Craft, KingdomDevTagLibrary.Blueprint });
-            Add("kdev_tech_bronze", KingdomDevTier.Bronze, "metallurgy", CivNodeLibrary.CoreBronzeId, new[] { "kdev_tech_pioneer" }, "ui/Icons/iconResCommonMetals",
-                new[] { KingdomDevTagLibrary.Smelting, KingdomDevTagLibrary.Blueprint });
-            Add("kdev_tech_silver", KingdomDevTier.Silver, "metallurgy", CivNodeLibrary.CoreSilverId, new[] { "kdev_tech_bronze" }, "ui/Icons/iconReforge",
-                new[] { KingdomDevTagLibrary.Smelting, KingdomDevTagLibrary.Mining, KingdomDevTagLibrary.Blueprint });
-            Add("kdev_tech_gold", KingdomDevTier.Gold, "metallurgy", CivNodeLibrary.CoreGoldId, new[] { "kdev_tech_silver" }, "ui/Icons/iconResGold",
-                new[] { KingdomDevTagLibrary.Smelting, KingdomDevTagLibrary.Engineering, KingdomDevTagLibrary.Blueprint });
+            // =========================================================================
+            // 1. Housing Path (8 nodes: 1 initial + 7 research)
+            // =========================================================================
+            AddInitial("dev_tent_plan", "housing", "ui/Icons/iconResWood", new[] { TConst, TSettle, TBp });
+            AddNode("dev_house_1_plan", 110f, "housing", new[] { CivNodeLibrary.CoreTimberHearthId },
+                new[] { "dev_tent_plan" }, "ui/Icons/iconResWood", new[] { TConst, TSettle, TBp });
+            AddNode("dev_house_2_plan", 160f, "housing", new[] { CivNodeLibrary.CoreFarmingWaterId },
+                new[] { "dev_house_1_plan", "dev_hall_1_plan" }, "ui/Icons/iconResWood", new[] { TConst, TSettle, TBp });
+            AddNode("dev_house_3_plan", 320f, "housing", new[] { CivNodeLibrary.CoreWalledPolisId },
+                new[] { "dev_house_2_plan", "dev_hall_2_plan" }, "ui/Icons/iconResStone", new[] { TConst, TSettle, TBp });
+            AddNode("dev_house_4_plan", 380f, "housing", new[] { CivNodeLibrary.CoreWalledPolisId },
+                new[] { "dev_house_3_plan" }, "ui/Icons/iconResStone", new[] { TConst, TSettle, TBp });
+            AddNode("dev_dense_quarters", 360f, "housing", new[] { CivNodeLibrary.CoreWalledPolisId },
+                new[] { "dev_house_3_plan" }, "ui/Icons/iconCity", new[] { TSettle, TConst, TAdmin });
+            AddNode("dev_house_5_plan", 580f, "housing", new[] { CivNodeLibrary.CoreImperiumId },
+                new[] { "dev_house_4_plan", "dev_hall_3_plan" }, "ui/Icons/iconCity", new[] { TConst, TSettle, TBp });
+            AddNode("dev_house_6_plan", 680f, "housing", new[] { CivNodeLibrary.CoreImperiumId, CivNodeLibrary.CoreSteelCraftId },
+                new[] { "dev_house_5_plan" }, "ui/Icons/iconCity", new[] { TConst, TEng, TBp });
 
-            // === Ruling / Civic path (治理/行政) ===
-            Add("kdev_mgt_pioneer", KingdomDevTier.Pioneer, "ruling", CivNodeLibrary.RootNodeId, null, "ui/Icons/iconCrown",
-                new[] { KingdomDevTagLibrary.Settlement }, effBonus: 0.05f);
-            Add("kdev_mgt_bronze", KingdomDevTier.Bronze, "ruling", CivNodeLibrary.CoreBronzeId, new[] { "kdev_mgt_pioneer" }, "ui/Icons/iconCrown",
-                new[] { KingdomDevTagLibrary.Administration }, effBonus: 0.08f, loyaltyBonus: 2f);
-            Add("kdev_mgt_silver", KingdomDevTier.Silver, "ruling", CivNodeLibrary.CoreSilverId, new[] { "kdev_mgt_bronze" }, "ui/Icons/iconCrown",
-                new[] { KingdomDevTagLibrary.Administration, KingdomDevTagLibrary.Diplomacy }, effBonus: 0.12f, loyaltyBonus: 3f);
-            Add("kdev_mgt_gold", KingdomDevTier.Gold, "ruling", CivNodeLibrary.CoreGoldId, new[] { "kdev_mgt_silver" }, "ui/Icons/iconCrown",
-                new[] { KingdomDevTagLibrary.Administration, KingdomDevTagLibrary.Ideology }, effBonus: 0.16f, loyaltyBonus: 5f);
+            // =========================================================================
+            // 2. Civic Path (8 nodes: 1 initial + 7 research)
+            // =========================================================================
+            AddInitial("dev_camp_well_plan", "civic", "ui/Icons/iconFire", new[] { TSettle, THyg, TBp });
+            AddNode("dev_hall_1_plan", 120f, "civic", new[] { CivNodeLibrary.CoreTimberHearthId },
+                new[] { "dev_house_1_plan" }, "ui/Icons/iconCity", new[] { TSettle, TAdmin, TBp });
+            AddNode("dev_statue_plan", 220f, "civic", new[] { CivNodeLibrary.CoreScriptRitesId },
+                new[] { "dev_quarrying", "dev_hall_1_plan" }, "ui/Icons/iconCulture", new[] { TCul, TConst, TBp });
+            AddNode("dev_hall_2_plan", 340f, "civic", new[] { CivNodeLibrary.CoreWalledPolisId },
+                new[] { "dev_hall_1_plan", "dev_house_2_plan" }, "ui/Icons/iconCity", new[] { TSettle, TAdmin, TBp });
+            AddNode("dev_market_plan", 350f, "civic", new[] { CivNodeLibrary.CoreWalledPolisId },
+                new[] { "dev_hall_2_plan" }, "ui/Icons/iconResGold", new[] { TSettle, TLife, TBp });
+            AddNode("dev_temple_plan", 360f, "civic", new[] { CivNodeLibrary.CoreWalledPolisId },
+                new[] { "dev_hall_2_plan", "dev_statue_plan" }, "ui/Icons/iconCulture", new[] { TCul, TSettle, TBp });
+            AddNode("dev_public_works", 420f, "civic", new[] { CivNodeLibrary.CoreBureaucracyId },
+                new[] { "dev_hall_2_plan" }, "ui/Icons/citizen_jobs/iconCitizenJobBuilder", new[] { TConst, TEng, TAdmin });
+            AddNode("dev_hall_3_plan", 620f, "civic", new[] { CivNodeLibrary.CoreImperiumId },
+                new[] { "dev_hall_2_plan", "dev_house_4_plan", "dev_statue_plan", "dev_barracks_plan" },
+                "ui/Icons/iconCrown", new[] { TSettle, TAdmin, TBp });
 
-            // === Agriculture / Biology path (农耕/民生) ===
-            Add("kdev_liv_pioneer", KingdomDevTier.Pioneer, "agriculture", CivNodeLibrary.RootNodeId, null, "ui/Icons/iconResBread",
-                new[] { KingdomDevTagLibrary.Agriculture, KingdomDevTagLibrary.Lifestyle }, loyaltyBonus: 1f);
-            Add("kdev_liv_bronze", KingdomDevTier.Bronze, "agriculture", CivNodeLibrary.CoreBronzeId, new[] { "kdev_liv_pioneer" }, "ui/Icons/iconResBread",
-                new[] { KingdomDevTagLibrary.Agriculture, KingdomDevTagLibrary.Construction }, loyaltyBonus: 2f);
-            Add("kdev_liv_silver", KingdomDevTier.Silver, "biology", CivNodeLibrary.CoreSilverId, new[] { "kdev_liv_bronze" }, "ui/Icons/iconResFish",
-                new[] { KingdomDevTagLibrary.Lifestyle, KingdomDevTagLibrary.Settlement }, loyaltyBonus: 3f);
-            Add("kdev_liv_gold", KingdomDevTier.Gold, "civic", CivNodeLibrary.CoreGoldId, new[] { "kdev_liv_silver" }, "ui/Icons/iconResBread",
-                new[] { KingdomDevTagLibrary.Lifestyle, KingdomDevTagLibrary.Administration }, loyaltyBonus: 5f);
+            // =========================================================================
+            // 3. Agriculture Path (5 nodes: 1 initial + 4 research)
+            // =========================================================================
+            AddInitial("dev_farmland_plan", "agriculture", "ui/Icons/iconResBread", new[] { TAgri, TLife, TBp });
+            AddNode("dev_seed_selection", 130f, "agriculture", new[] { CivNodeLibrary.CoreFarmingWaterId },
+                new[] { "dev_farmland_plan" }, "ui/Icons/iconResWheat", new[] { TAgri, TLife });
+            AddNode("dev_grain_tallies", 340f, "agriculture", new[] { CivNodeLibrary.CoreAgronomyMedId },
+                new[] { "dev_seed_selection" }, "ui/Icons/iconResBread", new[] { TAgri, TAdmin },
+                stats: MakeStats(("stewardship", 1f)));
+            AddNode("dev_windmill_2_plan", 360f, "agriculture", new[] { CivNodeLibrary.CoreAgronomyMedId },
+                new[] { "dev_seed_selection" }, "ui/Icons/iconResWheat", new[] { TAgri, TEng, TBp });
+            AddNode("dev_ever_normal_granary", 440f, "agriculture", new[] { CivNodeLibrary.CoreBureaucracyId },
+                new[] { "dev_grain_tallies" }, "ui/Icons/iconResBread", new[] { TAgri, TAdmin, TLife });
 
-            // === Culture / Military path (军礼/威望) ===
-            Add("kdev_bon_pioneer", KingdomDevTier.Pioneer, "culture", CivNodeLibrary.RootNodeId, null, "ui/Icons/iconFavoriteStar",
-                new[] { KingdomDevTagLibrary.Culture }, resBonus: 0.03f, effBonus: 0.03f);
-            Add("kdev_bon_bronze", KingdomDevTier.Bronze, "military", CivNodeLibrary.CoreBronzeId, new[] { "kdev_bon_pioneer" }, "ui/Icons/iconWarriors",
-                new[] { KingdomDevTagLibrary.Military, KingdomDevTagLibrary.Culture }, resBonus: 0.05f, effBonus: 0.05f);
-            Add("kdev_bon_silver", KingdomDevTier.Silver, "military", CivNodeLibrary.CoreSilverId, new[] { "kdev_bon_bronze" }, "ui/Icons/iconWarriors",
-                new[] { KingdomDevTagLibrary.Military, KingdomDevTagLibrary.War }, resBonus: 0.08f, effBonus: 0.08f);
-            Add("kdev_bon_gold", KingdomDevTier.Gold, "culture", CivNodeLibrary.CoreGoldId, new[] { "kdev_bon_silver" }, "ui/Icons/iconFavoriteStar",
-                new[] { KingdomDevTagLibrary.Culture, KingdomDevTagLibrary.Ideology }, resBonus: 0.12f, effBonus: 0.12f);
+            // =========================================================================
+            // 4. Fishing Path (5 nodes: 1 initial + 4 research)
+            // =========================================================================
+            AddInitial("dev_fishing_craft", "fishing", "ui/Icons/iconResFish", new[] { TMari, TLife });
+            AddNode("dev_port_1_plan", 140f, "fishing", new[] { CivNodeLibrary.CoreCoastalCraftId },
+                new[] { "dev_fishing_craft" }, "ui/Icons/iconBoat", new[] { TMari, TConst, TBp });
+            AddNode("dev_fishing_nets", 160f, "fishing", new[] { CivNodeLibrary.CoreCoastalCraftId },
+                new[] { "dev_port_1_plan" }, "ui/Icons/iconResFish", new[] { TMari, TCraft });
+            AddNode("dev_harbor_charter", 340f, "fishing", new[] { CivNodeLibrary.CoreOceanTradeId },
+                new[] { "dev_port_1_plan" }, "ui/Icons/iconBoat", new[] { TMari, TSettle, TEng });
+            AddNode("dev_port_2_plan", 390f, "fishing", new[] { CivNodeLibrary.CoreOceanTradeId },
+                new[] { "dev_harbor_charter", "dev_quarrying" }, "ui/Icons/iconBoat", new[] { TMari, TEng, TBp });
+
+            // =========================================================================
+            // 5. Mining Path (8 nodes: 8 research)
+            // =========================================================================
+            AddNode("dev_quarrying", 115f, "mining", new[] { CivNodeLibrary.CoreStoneCopperId },
+                null, "ui/Icons/iconResStone", new[] { TMine, TConst });
+            AddNode("dev_mine_plan", 140f, "mining", new[] { CivNodeLibrary.CoreStoneCopperId },
+                new[] { "dev_quarrying", "dev_hall_1_plan" }, "ui/Icons/iconResStone", new[] { TMine, TConst, TBp });
+            AddNode("dev_copper_picks", 155f, "mining", new[] { CivNodeLibrary.CoreStoneCopperId },
+                new[] { "dev_mine_plan" }, "ui/Icons/iconResCommonMetals", new[] { TMine, TCraft });
+            AddNode("dev_bronze_picks", 220f, "mining", new[] { CivNodeLibrary.CoreBronzeArmsId },
+                new[] { "dev_copper_picks" }, "ui/Icons/iconResCommonMetals", new[] { TMine, TSmelt });
+            AddNode("dev_iron_survey", 360f, "mining", new[] { CivNodeLibrary.CoreIronForgingId },
+                new[] { "dev_bronze_picks" }, "ui/Icons/iconResCommonMetals", new[] { TMine, TEng });
+            AddNode("dev_ore_grading", 390f, "mining", new[] { CivNodeLibrary.CoreIronForgingId },
+                new[] { "dev_iron_survey" }, "ui/Icons/iconResCommonMetals", new[] { TMine, TSmelt });
+            AddNode("dev_iron_picks", 380f, "mining", new[] { CivNodeLibrary.CoreIronForgingId },
+                new[] { "dev_bronze_picks" }, "ui/Icons/iconResCommonMetals", new[] { TMine, TSmelt });
+            AddNode("dev_steel_picks", 560f, "mining", new[] { CivNodeLibrary.CoreSteelCraftId },
+                new[] { "dev_iron_picks" }, "ui/Icons/iconResCommonMetals", new[] { TMine, TSmelt, TEng });
+
+            // =========================================================================
+            // 6. Metallurgy Path (12 nodes: 2 initial + 10 research)
+            // =========================================================================
+            AddInitial("dev_wood_wpn_plan", "metallurgy", "ui/Icons/iconResWood", new[] { TCraft, TBp });
+            AddInitial("dev_hide_bone_plan", "metallurgy", "ui/Icons/iconResLeather", new[] { TCraft, TBp });
+            AddNode("dev_stone_wpn_plan", 115f, "metallurgy", new[] { CivNodeLibrary.CoreStoneCopperId },
+                new[] { "dev_wood_wpn_plan" }, "ui/Icons/iconResStone", new[] { TCraft, TMine, TBp });
+            AddNode("dev_copper_smelt_craft", 145f, "metallurgy", new[] { CivNodeLibrary.CoreStoneCopperId },
+                new[] { "dev_mine_plan" }, "ui/Icons/iconResCommonMetals", new[] { TSmelt, TCraft });
+            AddNode("dev_copper_arms_plan", 165f, "metallurgy", new[] { CivNodeLibrary.CoreStoneCopperId },
+                new[] { "dev_copper_smelt_craft", "dev_stone_wpn_plan", "dev_hide_bone_plan" },
+                "ui/Icons/iconReforge", new[] { TSmelt, TMil, TBp });
+            AddNode("dev_bronze_smelt_craft", 225f, "metallurgy", new[] { CivNodeLibrary.CoreBronzeArmsId },
+                new[] { "dev_copper_smelt_craft" }, "ui/Icons/iconReforge", new[] { TSmelt, TCraft });
+            AddNode("dev_bronze_arms_plan", 250f, "metallurgy", new[] { CivNodeLibrary.CoreBronzeArmsId },
+                new[] { "dev_bronze_smelt_craft", "dev_copper_arms_plan" },
+                "ui/Icons/iconReforge", new[] { TSmelt, TMil, TBp });
+            AddNode("dev_silver_plan", 360f, "metallurgy", new[] { CivNodeLibrary.CoreIronForgingId },
+                new[] { "dev_bronze_smelt_craft" }, "ui/Icons/iconResSilver", new[] { TSmelt, TCraft, TBp });
+            AddNode("dev_iron_smelt_craft", 380f, "metallurgy", new[] { CivNodeLibrary.CoreIronForgingId },
+                new[] { "dev_bronze_smelt_craft" }, "ui/Icons/iconAnvil", new[] { TSmelt, TCraft });
+            AddNode("dev_iron_arms_plan", 410f, "metallurgy", new[] { CivNodeLibrary.CoreIronForgingId },
+                new[] { "dev_iron_smelt_craft", "dev_bronze_arms_plan" },
+                "ui/Icons/iconAnvil", new[] { TSmelt, TMil, TBp });
+            AddNode("dev_steel_smelt_craft", 560f, "metallurgy", new[] { CivNodeLibrary.CoreSteelCraftId },
+                new[] { "dev_iron_smelt_craft" }, "ui/Icons/iconAnvil", new[] { TSmelt, TEng });
+            AddNode("dev_steel_arms_plan", 610f, "metallurgy", new[] { CivNodeLibrary.CoreSteelCraftId },
+                new[] { "dev_steel_smelt_craft", "dev_iron_arms_plan" },
+                "ui/Icons/iconAnvil", new[] { TSmelt, TMil, TBp });
+
+            // =========================================================================
+            // 7. Roads Path (4 nodes: 1 conditional + 3 research, gated by native_roads)
+            // =========================================================================
+            AddCondition("dev_road_build", "roads", "ui/Icons/iconResStone", new[] { TConst, TSettle }, HasNativeRoads);
+            AddNode("dev_road_1", 130f, "roads", new[] { CivNodeLibrary.CoreTimberHearthId },
+                new[] { "dev_road_build" }, "ui/Icons/iconResStone", new[] { TConst, TSettle },
+                externalCheck: HasNativeRoads);
+            AddNode("dev_road_2", 330f, "roads", new[] { CivNodeLibrary.CoreWalledPolisId },
+                new[] { "dev_road_1" }, "ui/Icons/iconResStone", new[] { TConst, TEng },
+                externalCheck: HasNativeRoads);
+            AddNode("dev_road_3", 580f, "roads", new[] { CivNodeLibrary.CoreImperiumId },
+                new[] { "dev_road_2" }, "ui/Icons/iconResStone", new[] { TConst, TEng, TAdmin },
+                externalCheck: HasNativeRoads);
+
+            // =========================================================================
+            // 8. Knowledge Path (8 nodes: 8 research)
+            // =========================================================================
+            AddNode("dev_writing_lib_plan", 200f, "knowledge", new[] { CivNodeLibrary.CoreScriptRitesId },
+                new[] { "dev_hall_1_plan" }, "ui/Icons/iconBooks", new[] { TKnow, TInh, TBp }, resBonus: 0.05f);
+            AddNode("dev_scholarship", 330f, "knowledge", new[] { CivNodeLibrary.CoreScholarshipId },
+                new[] { "dev_writing_lib_plan" }, "ui/Icons/iconKnowledge", new[] { TKnow, TInh }, resBonus: 0.06f);
+            AddNode("dev_attentive_read", 340f, "knowledge", new[] { CivNodeLibrary.CoreScholarshipId },
+                new[] { "dev_writing_lib_plan" }, "ui/Icons/iconBooks", new[] { TKnow, TCul });
+            AddNode("dev_chronicles", 380f, "knowledge", new[] { CivNodeLibrary.CoreScholarshipId },
+                new[] { "dev_scholarship" }, "ui/Icons/iconBooks", new[] { TKnow, TInh });
+            AddNode("dev_academy_system", 410f, "knowledge", new[] { CivNodeLibrary.CoreScholarshipId },
+                new[] { "dev_scholarship" }, "ui/Icons/iconKnowledge", new[] { TKnow, TInh, TAdmin },
+                resBonus: 0.08f, secondSlot: true, stats: MakeStats(("intelligence", 1f)));
+            AddNode("dev_reading_lovers", 560f, "knowledge", new[] { CivNodeLibrary.CoreGrandCanonId },
+                new[] { "dev_attentive_read" }, "ui/Icons/iconBooks", new[] { TKnow, TCul, TLife });
+            AddNode("dev_fast_learners", 600f, "knowledge", new[] { CivNodeLibrary.CoreGrandCanonId },
+                new[] { "dev_academy_system" }, "ui/Icons/iconKnowledge", new[] { TKnow, TInh }, resBonus: 0.10f);
+            AddNode("dev_compendiums", 620f, "knowledge", new[] { CivNodeLibrary.CoreGrandCanonId },
+                new[] { "dev_chronicles" }, "ui/Icons/iconBooks", new[] { TKnow, TInh });
+
+            // =========================================================================
+            // 9. Ruling Path (7 nodes: 7 research)
+            // =========================================================================
+            AddNode("dev_chieftain_rule", 110f, "ruling", new[] { CivNodeLibrary.CoreTimberHearthId },
+                null, "ui/Icons/iconCrown", new[] { TAdmin, TSettle }, effBonus: 0.05f);
+            AddNode("dev_tax_census", 210f, "ruling", new[] { CivNodeLibrary.CoreScriptRitesId },
+                new[] { "dev_chieftain_rule" }, "ui/Icons/iconResGold", new[] { TAdmin, TSettle });
+            AddNode("dev_royal_genealogy", 215f, "ruling", new[] { CivNodeLibrary.CoreScriptRitesId },
+                new[] { "dev_chieftain_rule" }, "ui/Icons/iconClan", new[] { TAdmin, TInh, TCul });
+            AddNode("dev_civil_office", 380f, "ruling", new[] { CivNodeLibrary.CoreBureaucracyId },
+                new[] { "dev_tax_census" }, "ui/Icons/iconCrown", new[] { TAdmin, TSettle }, effBonus: 0.10f);
+            AddNode("dev_legal_code", 430f, "ruling", new[] { CivNodeLibrary.CoreBureaucracyId },
+                new[] { "dev_royal_genealogy", "dev_civil_office" }, "ui/Icons/iconCrown", new[] { TAdmin, TCul },
+                loyaltyBonus: 3f);
+            AddNode("dev_diplomacy_envoy", 410f, "ruling", new[] { CivNodeLibrary.CoreBureaucracyId },
+                new[] { "dev_civil_office" }, "ui/Icons/iconDiplomacy", new[] { TDip, TAdmin },
+                stats: MakeStats(("diplomacy", 1f)));
+            AddNode("dev_royal_chancery", 640f, "ruling", new[] { CivNodeLibrary.CoreImperiumId },
+                new[] { "dev_legal_code" }, "ui/Icons/iconCrown", new[] { TAdmin, TInh }, effBonus: 0.12f);
+
+            // =========================================================================
+            // 10. Military Path (8 nodes: 8 research)
+            // =========================================================================
+            AddNode("dev_barracks_plan", 220f, "military", new[] { CivNodeLibrary.CoreBronzeArmsId },
+                new[] { "dev_hall_1_plan" }, "ui/Icons/iconWarriors", new[] { TMil, TConst, TBp });
+            AddNode("dev_muster_roll", 240f, "military", new[] { CivNodeLibrary.CoreBronzeArmsId },
+                new[] { "dev_barracks_plan" }, "ui/Icons/iconWarriors", new[] { TMil, TAdmin });
+            AddNode("dev_fitness", 235f, "military", new[] { CivNodeLibrary.CoreBronzeArmsId },
+                new[] { "dev_barracks_plan" }, "ui/Icons/iconHealth", new[] { TMil, TLife },
+                stats: MakeStats(("health", 10f)));
+            AddNode("dev_training_plan", 370f, "military", new[] { CivNodeLibrary.CoreFortWarfareId },
+                new[] { "dev_barracks_plan", "dev_hall_2_plan" }, "ui/Icons/iconWarriors", new[] { TMil, TConst, TBp });
+            AddNode("dev_annual_drill", 400f, "military", new[] { CivNodeLibrary.CoreFortWarfareId },
+                new[] { "dev_fitness" }, "ui/Icons/iconWarriors", new[] { TMil, TWar });
+            AddNode("dev_watchtower_plan", 410f, "military", new[] { CivNodeLibrary.CoreFortWarfareId },
+                new[] { "dev_training_plan" }, "ui/Icons/iconCity", new[] { TMil, TConst, TBp });
+            AddNode("dev_officer_corps", 440f, "military", new[] { CivNodeLibrary.CoreFortWarfareId },
+                new[] { "dev_annual_drill" }, "ui/Icons/iconWarriors", new[] { TMil, TWar },
+                stats: MakeStats(("armor", 1f), ("warfare", 1f)));
+            AddNode("dev_training_pot", 640f, "military", new[] { CivNodeLibrary.CoreImperiumId },
+                new[] { "dev_officer_corps" }, "ui/Icons/iconWarriors", new[] { TMil, TWar });
+
+            // =========================================================================
+            // 11. Culture Path (3 nodes: 3 research)
+            // =========================================================================
+            AddNode("dev_clan_totem", 115f, "culture", new[] { CivNodeLibrary.CoreTimberHearthId },
+                null, "ui/Icons/iconClan", new[] { TCul, TSettle }, loyaltyBonus: 2f);
+            AddNode("dev_expertise_talk", 220f, "culture", new[] { CivNodeLibrary.CoreScriptRitesId },
+                new[] { "dev_clan_totem" }, "ui/Icons/iconCulture", new[] { TCul, TKnow });
+            AddNode("dev_true_roots", 600f, "culture", new[] { CivNodeLibrary.CoreImperiumId },
+                new[] { "dev_expertise_talk" }, "ui/Icons/iconCulture", new[] { TCul, TInh });
+
+            // =========================================================================
+            // 12. Hygiene Path (3 nodes: 3 research)
+            // =========================================================================
+            AddNode("dev_clean_drinking", 145f, "hygiene", new[] { CivNodeLibrary.CoreFarmingWaterId },
+                new[] { "dev_camp_well_plan" }, "ui/Icons/iconHealth", new[] { THyg, TLife },
+                stats: MakeStats(("lifespan", 3f)));
+            AddNode("dev_public_hygiene", 350f, "hygiene", new[] { CivNodeLibrary.CoreAgronomyMedId },
+                new[] { "dev_clean_drinking" }, "ui/Icons/iconHealth", new[] { THyg, TSettle },
+                stats: MakeStats(("lifespan", 3f)));
+            AddNode("dev_herbal_care", 390f, "hygiene", new[] { CivNodeLibrary.CoreAgronomyMedId },
+                new[] { "dev_public_hygiene" }, "ui/Icons/iconHealth", new[] { THyg, TKnow });
+
+            // =========================================================================
+            // 13. Mastery: Forge (4 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_weaponsmith", 920f, "mastery_forge", CivNodeLibrary.SpecDivineForgeId,
+                new[] { "dev_steel_arms_plan" }, "ui/Icons/iconAnvil", new[] { TSmelt, TCraft, TMil });
+            AddMastery("dev_spec_armorsmith", 920f, "mastery_forge", CivNodeLibrary.SpecDivineForgeId,
+                new[] { "dev_steel_arms_plan" }, "ui/Icons/iconAnvil", new[] { TSmelt, TCraft, TMil });
+            AddMastery("dev_spec_adamantine_smelt", 980f, "mastery_forge", CivNodeLibrary.SpecDivineForgeId,
+                new[] { "dev_steel_smelt_craft", "dev_steel_picks" }, "ui/Icons/iconResAdamantine", new[] { TSmelt, TMine });
+            AddMastery("dev_spec_adamantine_arms_plan", 1180f, "mastery_forge", CivNodeLibrary.SpecDivineForgeId,
+                new[] { "dev_spec_adamantine_smelt", "dev_spec_weaponsmith", "dev_spec_armorsmith" },
+                "ui/Icons/iconResAdamantine", new[] { TSmelt, TCraft, TBp });
+
+            // =========================================================================
+            // 14. Mastery: Enchant (4 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_mythril_smelt", 940f, "mastery_enchant", CivNodeLibrary.SpecRunicEnchantId,
+                new[] { "dev_silver_plan", "dev_steel_smelt_craft" }, "ui/Icons/iconResMythril", new[] { TSmelt, TCraft, TKnow });
+            AddMastery("dev_spec_mythril_arms_plan", 1140f, "mastery_enchant", CivNodeLibrary.SpecRunicEnchantId,
+                new[] { "dev_spec_mythril_smelt", "dev_steel_arms_plan" }, "ui/Icons/iconResMythril", new[] { TSmelt, TCraft, TBp });
+            AddMastery("dev_spec_edge_runes", 1040f, "mastery_enchant", CivNodeLibrary.SpecRunicEnchantId,
+                new[] { "dev_spec_mythril_smelt" }, "ui/Icons/iconReforge", new[] { TCraft, TKnow });
+            AddMastery("dev_spec_ward_runes", 1040f, "mastery_enchant", CivNodeLibrary.SpecRunicEnchantId,
+                new[] { "dev_spec_mythril_smelt" }, "ui/Icons/iconReforge", new[] { TCraft, TKnow });
+
+            // =========================================================================
+            // 15. Mastery: Arcane (8 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_arcane_sanctum", 900f, "mastery_arcane", CivNodeLibrary.SpecArcaneStavesId,
+                new[] { "dev_academy_system" }, "ui/Icons/iconKnowledge", new[] { TKnow, TCul, TInh });
+            AddMastery("dev_spec_druid_staff_plan", 1080f, "mastery_arcane", CivNodeLibrary.SpecArcaneStavesId,
+                new[] { "dev_spec_arcane_sanctum", "dev_herbal_care" }, "ui/Icons/iconKnowledge", new[] { TKnow, THyg, TBp });
+            AddMastery("dev_spec_doctor_staff_plan", 1080f, "mastery_arcane", CivNodeLibrary.SpecArcaneStavesId,
+                new[] { "dev_spec_arcane_sanctum", "dev_herbal_care" }, "ui/Icons/iconHealth", new[] { TKnow, THyg, TBp });
+            AddMastery("dev_spec_white_staff_plan", 1080f, "mastery_arcane", CivNodeLibrary.SpecArcaneStavesId,
+                new[] { "dev_spec_arcane_sanctum", "dev_temple_plan" }, "ui/Icons/iconCulture", new[] { TKnow, TCul, TBp });
+            AddMastery("dev_spec_evil_staff_plan", 1080f, "mastery_arcane", CivNodeLibrary.SpecArcaneStavesId,
+                new[] { "dev_spec_arcane_sanctum", "dev_temple_plan" }, "ui/Icons/iconCulture", new[] { TKnow, TCul, TBp });
+            AddMastery("dev_spec_necro_staff_plan", 1080f, "mastery_arcane", CivNodeLibrary.SpecArcaneStavesId,
+                new[] { "dev_spec_arcane_sanctum", "dev_chronicles" }, "ui/Icons/iconBooks", new[] { TKnow, TInh, TBp });
+            AddMastery("dev_spec_flame_weapon_plan", 1120f, "mastery_arcane", CivNodeLibrary.SpecArcaneStavesId,
+                new[] { "dev_spec_arcane_sanctum", "dev_steel_arms_plan" }, "ui/Icons/iconFire", new[] { TKnow, TCraft, TBp });
+            AddMastery("dev_spec_ice_weapon_plan", 1120f, "mastery_arcane", CivNodeLibrary.SpecArcaneStavesId,
+                new[] { "dev_spec_arcane_sanctum", "dev_steel_arms_plan" }, "ui/Icons/iconReforge", new[] { TKnow, TCraft, TBp });
+
+            // =========================================================================
+            // 16. Mastery: Machinery (3 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_heavy_rigging", 960f, "mastery_machinery", CivNodeLibrary.SpecWondrousMechId,
+                new[] { "dev_public_works", "dev_windmill_2_plan" }, "ui/Icons/iconReforge", new[] { TEng, TConst, TCraft });
+            AddMastery("dev_spec_shotgun_plan", 1180f, "mastery_machinery", CivNodeLibrary.SpecWondrousMechId,
+                new[] { "dev_spec_heavy_rigging", "dev_steel_arms_plan" }, "ui/Icons/iconWarriors", new[] { TEng, TCraft, TBp });
+            AddMastery("dev_spec_blaster_plan", 1350f, "mastery_machinery", CivNodeLibrary.SpecWondrousMechId,
+                new[] { "dev_spec_shotgun_plan", "dev_academy_system" }, "ui/Icons/iconKnowledge", new[] { TEng, TKnow, TBp });
+
+            // =========================================================================
+            // 17. Mastery: Academy (3 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_ancestors_know", 940f, "mastery_academy", CivNodeLibrary.SpecLineageCanonId,
+                new[] { "dev_fast_learners" }, "ui/Icons/iconClan", new[] { TKnow, TInh });
+            AddMastery("dev_spec_grand_lectures", 1020f, "mastery_academy", CivNodeLibrary.SpecLineageCanonId,
+                new[] { "dev_compendiums", "dev_reading_lovers" }, "ui/Icons/iconBooks", new[] { TKnow, TCul, TInh });
+            AddMastery("dev_spec_immortal_archives", 1160f, "mastery_academy", CivNodeLibrary.SpecLineageCanonId,
+                new[] { "dev_spec_grand_lectures" }, "ui/Icons/iconBooks", new[] { TKnow, TInh });
+
+            // =========================================================================
+            // 18. Mastery: Legion (2 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_veteran_corps", 980f, "mastery_legion", CivNodeLibrary.SpecIronLegionId,
+                new[] { "dev_training_pot" }, "ui/Icons/iconWarriors", new[] { TMil, TWar },
+                stats: MakeStats(("damage", 2f), ("armor", 1f), ("critical_chance", 0.05f)));
+            AddMastery("dev_spec_martial_fervor", 1140f, "mastery_legion", CivNodeLibrary.SpecIronLegionId,
+                new[] { "dev_spec_veteran_corps" }, "ui/Icons/citizen_jobs/iconCitizenJobAttacker", new[] { TMil, TWar },
+                stats: MakeStats(("warfare", 3f), ("diplomacy", -1f)));
+
+            // =========================================================================
+            // 19. Mastery: Bastion (2 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_tower_expansion", 940f, "mastery_bastion", CivNodeLibrary.SpecBastionGuardId,
+                new[] { "dev_watchtower_plan", "dev_hall_3_plan" }, "ui/Icons/iconCity", new[] { TConst, TMil, TSettle });
+            AddMastery("dev_spec_frontier_wards", 1100f, "mastery_bastion", CivNodeLibrary.SpecBastionGuardId,
+                new[] { "dev_spec_tower_expansion", "dev_royal_chancery" }, "ui/Icons/iconCrown", new[] { TConst, TMil, TSettle });
+
+            // =========================================================================
+            // 20. Mastery: Hegemony (2 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_join_or_die", 1020f, "mastery_hegemony", CivNodeLibrary.SpecHegemonyId,
+                new[] { "dev_true_roots", "dev_royal_chancery" }, "ui/Icons/iconWarriors", new[] { TAdmin, TWar, TDip });
+            AddMastery("dev_spec_grand_dominion", 1140f, "mastery_hegemony", CivNodeLibrary.SpecHegemonyId,
+                new[] { "dev_diplomacy_envoy", "dev_royal_chancery" }, "ui/Icons/iconCrown", new[] { TAdmin, TDip },
+                loyaltyBonus: 5f);
+
+            // =========================================================================
+            // 21. Mastery: Prosperity (2 nodes)
+            // =========================================================================
+            AddMastery("dev_spec_kin_nurseries", 940f, "mastery_prosperity", CivNodeLibrary.SpecProsperityId,
+                new[] { "dev_herbal_care", "dev_ever_normal_granary" }, "ui/Icons/iconPopulation", new[] { TLife, THyg, TSettle },
+                stats: MakeStats(("offspring", 1f)));
+            AddMastery("dev_spec_bountiful_realm", 1080f, "mastery_prosperity", CivNodeLibrary.SpecProsperityId,
+                new[] { "dev_ever_normal_granary" }, "ui/Icons/iconResBread", new[] { TAgri, TMari, TLife });
 
             LinkAssets();
         }
@@ -441,13 +739,15 @@ namespace NewEra2.KingdomManagement
 
         private void LinkAssets()
         {
-            // Link tags, paths, and prerequisites with strict validation (mirrors 1.0 EraNodeLibrary.linkAssets)
             foreach (var node in List)
             {
                 if (!string.IsNullOrEmpty(node.path_id))
                     node.path = Paths.Get(node.path_id);
                 if (!string.IsNullOrEmpty(node.mastery_path_id))
                     node.mastery_path = Paths.Get(node.mastery_path_id);
+
+                if (node.path == null)
+                    throw new InvalidOperationException($"KingdomDevNode '{node.id}' references unknown path '{node.path_id}'.");
 
                 if (node.tag_ids != null && node.tag_ids.Count > 0)
                 {
@@ -494,11 +794,20 @@ namespace NewEra2.KingdomManagement
             }
 
             VerifyAcyclic();
+
+            int regularCount = 0;
+            for (int i = 0; i < List.Count; i++)
+            {
+                var dn = List[i];
+                if (dn != null && !dn.IsSpecialization && dn.acquisition == KingdomDevAcquisition.Research)
+                    regularCount++;
+            }
+            RegularResearchableCount = regularCount;
         }
 
         private void VerifyAcyclic()
         {
-            var state = new Dictionary<string, int>(); // 0 = unvisited, 1 = visiting, 2 = done
+            var state = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var node in List)
                 Visit(node, state);
         }
@@ -519,31 +828,127 @@ namespace NewEra2.KingdomManagement
             state[node.id] = 2;
         }
 
-        private void Add(
+        private static BaseStats MakeStats(params (string Key, float Value)[] entries)
+        {
+            var bs = new BaseStats();
+            for (int i = 0; i < entries.Length; i++)
+                bs[entries[i].Key] = entries[i].Value;
+            return bs;
+        }
+
+        private void AddInitial(string id, string pathId, string iconPath, string[] tagIds)
+        {
+            var node = new KingdomDevNodeAsset
+            {
+                id = id,
+                acquisition = KingdomDevAcquisition.InitialGrant,
+                base_cost = 0f,
+                tier = KingdomDevTier.Pioneer,
+                path_id = pathId,
+                icon_path = iconPath,
+                pool_weight = 0f
+            };
+            if (tagIds != null) node.tag_ids.AddRange(tagIds);
+            List.Add(node);
+            Dict[id] = node;
+        }
+
+        private void AddCondition(string id, string pathId, string iconPath, string[] tagIds, Func<Kingdom, bool> check)
+        {
+            var node = new KingdomDevNodeAsset
+            {
+                id = id,
+                acquisition = KingdomDevAcquisition.ConditionGrant,
+                base_cost = 0f,
+                tier = KingdomDevTier.Pioneer,
+                path_id = pathId,
+                icon_path = iconPath,
+                pool_weight = 0f,
+                external_unlock_check = check
+            };
+            if (tagIds != null) node.tag_ids.AddRange(tagIds);
+            List.Add(node);
+            Dict[id] = node;
+        }
+
+        private void AddNode(
             string id,
-            KingdomDevTier tier,
+            float baseCost,
             string pathId,
-            string reqCivNodeId,
+            string[] reqCivNodeIds,
             string[] reqDevIds,
             string iconPath,
             string[] tagIds,
             float resBonus = 0f,
             float effBonus = 0f,
             float loyaltyBonus = 0f,
-            bool secondSlot = false)
+            bool secondSlot = false,
+            BaseStats stats = null,
+            Func<Kingdom, bool> externalCheck = null)
         {
+            var tier = baseCost < 180f ? KingdomDevTier.Pioneer
+                : baseCost < 320f ? KingdomDevTier.Bronze
+                : baseCost < 540f ? KingdomDevTier.Silver
+                : KingdomDevTier.Gold;
+
             var node = new KingdomDevNodeAsset
             {
                 id = id,
                 tier = tier,
+                acquisition = KingdomDevAcquisition.Research,
+                base_cost = baseCost,
                 path_id = pathId,
-                required_civ_node_id = reqCivNodeId,
                 icon_path = iconPath,
                 research_speed_bonus = resBonus,
                 admin_efficiency_bonus = effBonus,
                 loyalty_bonus = loyaltyBonus,
-                unlocks_second_research_slot = secondSlot
+                unlocks_second_research_slot = secondSlot,
+                base_stats = stats,
+                external_unlock_check = externalCheck
             };
+            if (reqCivNodeIds != null && reqCivNodeIds.Length > 0)
+            {
+                node.required_civ_node_id = reqCivNodeIds[0];
+                node.required_civ_node_ids.AddRange(reqCivNodeIds);
+            }
+            if (reqDevIds != null) node.requirement_ids.AddRange(reqDevIds);
+            if (tagIds != null) node.tag_ids.AddRange(tagIds);
+
+            List.Add(node);
+            Dict[id] = node;
+        }
+
+        private void AddMastery(
+            string id,
+            float baseCost,
+            string masteryPathId,
+            string reqCivSpecId,
+            string[] reqDevIds,
+            string iconPath,
+            string[] tagIds,
+            float resBonus = 0f,
+            float effBonus = 0f,
+            float loyaltyBonus = 0f,
+            BaseStats stats = null)
+        {
+            var node = new KingdomDevNodeAsset
+            {
+                id = id,
+                tier = KingdomDevTier.Gold,
+                acquisition = KingdomDevAcquisition.Research,
+                base_cost = baseCost,
+                mastery = true,
+                path_id = masteryPathId,
+                mastery_path_id = masteryPathId,
+                required_civ_node_id = reqCivSpecId,
+                icon_path = iconPath,
+                research_speed_bonus = resBonus,
+                admin_efficiency_bonus = effBonus,
+                loyalty_bonus = loyaltyBonus,
+                base_stats = stats
+            };
+            if (!string.IsNullOrEmpty(reqCivSpecId))
+                node.required_civ_node_ids.Add(reqCivSpecId);
             if (reqDevIds != null) node.requirement_ids.AddRange(reqDevIds);
             if (tagIds != null) node.tag_ids.AddRange(tagIds);
 

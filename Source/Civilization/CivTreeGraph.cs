@@ -6,7 +6,8 @@ namespace NewEra2.Civilization
 {
     /// <summary>
     /// Validates unique-root DAG invariants, computes deterministic node layout coordinates,
-    /// and resolves four-state visibility using core-node downstream BFS (stopping at the next core boundary).
+    /// and resolves four-state visibility in a single linear topological pass over pre-indexed arrays
+    /// (stopping downstream expansion at uncompleted Core node boundaries without BFS queues or hash churn).
     /// </summary>
     public sealed class CivTreeGraph
     {
@@ -19,13 +20,21 @@ namespace NewEra2.Civilization
             public readonly HashSet<string> AncestorCores = new HashSet<string>();
         }
 
-        public const float HorizontalSpacing = 96f;
-        public const float VerticalSpacing = 58f;
-        public const float PaddingX = 52f;
+        public const float HorizontalSpacing = 84f;
+        public const float VerticalSpacing = 56f;
+        public const float PaddingX = 48f;
         public const float PaddingY = 36f;
 
-        private readonly Dictionary<string, NodeLayout> _layouts = new Dictionary<string, NodeLayout>();
+        private readonly Dictionary<string, NodeLayout> _layouts = new Dictionary<string, NodeLayout>(StringComparer.Ordinal);
         private readonly List<CivNodeAsset> _topologicalOrder = new List<CivNodeAsset>();
+
+        // Pre-indexed topological arrays for O(V + E) zero-allocation visibility evaluation
+        private readonly int[][] _parentIndices;
+        private readonly int[][] _ancestorCoreIndices;
+        private readonly bool[] _isCore;
+        private readonly bool[] _isRootOrCore;
+        private readonly bool[] _completedScratch;
+        private readonly bool[] _canExpandScratch;
 
         public string RootId { get; }
         public IReadOnlyList<CivNodeAsset> TopologicalOrder => _topologicalOrder;
@@ -38,7 +47,7 @@ namespace NewEra2.Civilization
             if (nodes == null || nodes.Count == 0)
                 throw new InvalidOperationException("Civilization tree cannot be empty.");
 
-            var byId = new Dictionary<string, CivNodeAsset>();
+            var byId = new Dictionary<string, CivNodeAsset>(nodes.Count, StringComparer.Ordinal);
             string rootId = null;
 
             foreach (var node in nodes)
@@ -80,8 +89,8 @@ namespace NewEra2.Civilization
             }
 
             // Cycle detection & topological ordering
-            var visiting = new HashSet<string>();
-            var visited = new HashSet<string>();
+            var visiting = new HashSet<string>(StringComparer.Ordinal);
+            var visited = new HashSet<string>(StringComparer.Ordinal);
 
             void Visit(string id)
             {
@@ -112,7 +121,7 @@ namespace NewEra2.Civilization
             foreach (var node in nodes) Visit(node.id);
 
             // Verify every node is reachable from RootId
-            var reachable = new HashSet<string>();
+            var reachable = new HashSet<string>(StringComparer.Ordinal);
             var queue = new Queue<string>();
             reachable.Add(RootId);
             queue.Enqueue(RootId);
@@ -128,20 +137,62 @@ namespace NewEra2.Civilization
             if (reachable.Count != nodes.Count)
                 throw new InvalidOperationException("Civilization tree contains nodes unreachable from the unique root.");
 
+            // Build pre-indexed topological adjacency tables
+            int count = _topologicalOrder.Count;
+            var topoIndexById = new Dictionary<string, int>(count, StringComparer.Ordinal);
+            for (int i = 0; i < count; i++)
+                topoIndexById[_topologicalOrder[i].id] = i;
+
+            _parentIndices = new int[count][];
+            _ancestorCoreIndices = new int[count][];
+            _isCore = new bool[count];
+            _isRootOrCore = new bool[count];
+            _completedScratch = new bool[count];
+            _canExpandScratch = new bool[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                var node = _topologicalOrder[i];
+                var layout = _layouts[node.id];
+                _isCore[i] = node.Kind == CivNodeKind.Core;
+                _isRootOrCore[i] = node.Kind == CivNodeKind.Root || node.Kind == CivNodeKind.Core;
+
+                int reqCount = node.Requirements.Count;
+                var pIdx = reqCount > 0 ? new int[reqCount] : Array.Empty<int>();
+                for (int r = 0; r < reqCount; r++)
+                    pIdx[r] = topoIndexById[node.Requirements[r]];
+                _parentIndices[i] = pIdx;
+
+                int ancCount = layout.AncestorCores.Count;
+                if (ancCount > 0)
+                {
+                    var aIdx = new int[ancCount];
+                    int k = 0;
+                    foreach (string coreId in layout.AncestorCores)
+                        aIdx[k++] = topoIndexById[coreId];
+                    _ancestorCoreIndices[i] = aIdx;
+                }
+                else
+                {
+                    _ancestorCoreIndices[i] = Array.Empty<int>();
+                }
+            }
+
             // Compute bottom-up layered DAG coordinates (x = lane across width, y grows upward from Root at bottom)
             int maxDepth = 0;
             int maxCol = 0;
             var occupied = new HashSet<long>();
-            var assignedCol = new Dictionary<string, int>(_layouts.Count);
+            var assignedCol = new int[count];
 
-            foreach (var node in _topologicalOrder)
+            for (int i = 0; i < count; i++)
             {
+                var node = _topologicalOrder[i];
                 var layout = _layouts[node.id];
                 int depth = layout.Depth;
-                int col = Math.Max(0, node.VisualLane);
-                while (occupied.Contains(((long)depth << 32) | (uint)col)) col++;
+                int desiredCol = Math.Max(0, node.VisualLane);
+                int col = ResolveNearestFreeColumn(occupied, depth, desiredCol);
                 occupied.Add(((long)depth << 32) | (uint)col);
-                assignedCol[node.id] = col;
+                assignedCol[i] = col;
 
                 if (depth > maxDepth) maxDepth = depth;
                 if (col > maxCol) maxCol = col;
@@ -151,12 +202,11 @@ namespace NewEra2.Civilization
             CanvasHeight = PaddingY * 2f + maxDepth * VerticalSpacing + 64f;
 
             float baseBottomY = CanvasHeight - PaddingY - 26f;
-            foreach (var node in _topologicalOrder)
+            for (int i = 0; i < count; i++)
             {
+                var node = _topologicalOrder[i];
                 var layout = _layouts[node.id];
-                int col = assignedCol[node.id];
-                float x = PaddingX + 34f + col * HorizontalSpacing;
-                // Unity top-left anchored coordinates: smaller magnitude negative Y is higher on screen.
+                float x = PaddingX + 34f + assignedCol[i] * HorizontalSpacing;
                 float y = -(baseBottomY - layout.Depth * VerticalSpacing);
                 layout.Position = new Vector2(x, y);
             }
@@ -164,87 +214,137 @@ namespace NewEra2.Civilization
 
         /// <summary>
         /// Computes four-state visibility for every node given the currently completed node set.
-        /// Rule: completing a Root or Core node reveals all downstream nodes up to and including
-        /// the next Core node boundary (stopping traversal at that Core node). Any revealed node
-        /// whose prerequisites are all completed transitions from Silhouette to Unlockable.
         /// </summary>
-        public Dictionary<string, CivNodeVisibility> EvaluateVisibility(HashSet<string> completedNodes)
+        public Dictionary<string, CivNodeVisibility> EvaluateVisibility(
+            HashSet<string> completedNodes,
+            Func<CivNodeAsset, bool> externalGate = null)
         {
-            var result = new Dictionary<string, CivNodeVisibility>(_layouts.Count);
-            foreach (var pair in _layouts)
-                result[pair.Key] = CivNodeVisibility.Hidden;
+            var result = new Dictionary<string, CivNodeVisibility>(_topologicalOrder.Count, StringComparer.Ordinal);
+            EvaluateVisibilityInto(completedNodes, result, externalGate);
+            return result;
+        }
 
-            bool AreAncestorCoresCompleted(string nodeId)
+        /// <summary>
+        /// Single-pass O(V + E) topological visibility evaluator that reuses caller's dictionary without allocating.
+        /// </summary>
+        public void EvaluateVisibilityInto(
+            HashSet<string> completedNodes,
+            Dictionary<string, CivNodeVisibility> target,
+            Func<CivNodeAsset, bool> externalGate = null)
+        {
+            if (target == null) return;
+            target.Clear();
+
+            int count = _topologicalOrder.Count;
+            for (int i = 0; i < count; i++)
             {
-                foreach (string coreId in _layouts[nodeId].AncestorCores)
-                {
-                    if (!completedNodes.Contains(coreId)) return false;
-                }
-                return true;
-            }
+                var node = _topologicalOrder[i];
+                bool isCompleted = completedNodes != null && completedNodes.Contains(node.id);
+                _completedScratch[i] = isCompleted;
 
-            var revealed = new HashSet<string>();
-            var queue = new Queue<string>();
-
-            // Seed BFS from every completed Root or Core node.
-            foreach (var node in _topologicalOrder)
-            {
-                if (!completedNodes.Contains(node.id)) continue;
-                revealed.Add(node.id);
-                if (node.Kind == CivNodeKind.Root || node.Kind == CivNodeKind.Core)
+                if (isCompleted)
                 {
-                    foreach (string childId in _layouts[node.id].Children)
+                    // Completed Root/Core seeds downstream visibility; completed Ordinary passes along upstream expansion
+                    bool expandedFromParent = false;
+                    if (!_isRootOrCore[i])
                     {
-                        if (AreAncestorCoresCompleted(childId) && revealed.Add(childId))
-                            queue.Enqueue(childId);
+                        var parents = _parentIndices[i];
+                        for (int p = 0; p < parents.Length; p++)
+                        {
+                            if (_canExpandScratch[parents[p]])
+                            {
+                                expandedFromParent = true;
+                                break;
+                            }
+                        }
                     }
-                }
-            }
 
-            while (queue.Count > 0)
-            {
-                string currentId = queue.Dequeue();
-                var currentAsset = _layouts[currentId].Asset;
-
-                // Stop expanding past an uncompleted Core node (boundary node itself stays revealed as Silhouette/Unlockable).
-                if (currentAsset.Kind == CivNodeKind.Core && !completedNodes.Contains(currentId))
-                    continue;
-
-                foreach (string childId in _layouts[currentId].Children)
-                {
-                    if (AreAncestorCoresCompleted(childId) && revealed.Add(childId))
-                        queue.Enqueue(childId);
-                }
-            }
-
-            foreach (var node in _topologicalOrder)
-            {
-                if (completedNodes.Contains(node.id))
-                {
-                    result[node.id] = CivNodeVisibility.Completed;
-                    continue;
-                }
-
-                if (!revealed.Contains(node.id))
-                {
-                    result[node.id] = CivNodeVisibility.Hidden;
-                    continue;
-                }
-
-                bool allMet = true;
-                foreach (string req in node.Requirements)
-                {
-                    if (!completedNodes.Contains(req))
+                    bool ancMet = true;
+                    var ancCores = _ancestorCoreIndices[i];
+                    for (int a = 0; a < ancCores.Length; a++)
                     {
-                        allMet = false;
+                        if (!_completedScratch[ancCores[a]])
+                        {
+                            ancMet = false;
+                            break;
+                        }
+                    }
+
+                    _canExpandScratch[i] = _isRootOrCore[i] || (expandedFromParent && ancMet);
+                    target[node.id] = CivNodeVisibility.Completed;
+                    continue;
+                }
+
+                // Uncompleted node: revealed iff all AncestorCores are completed AND at least one parent can expand
+                bool allAncCoresDone = true;
+                var cores = _ancestorCoreIndices[i];
+                for (int a = 0; a < cores.Length; a++)
+                {
+                    if (!_completedScratch[cores[a]])
+                    {
+                        allAncCoresDone = false;
                         break;
                     }
                 }
 
-                result[node.id] = allMet ? CivNodeVisibility.Unlockable : CivNodeVisibility.Silhouette;
-            }
+                bool anyParentExpands = false;
+                if (allAncCoresDone)
+                {
+                    var parents = _parentIndices[i];
+                    for (int p = 0; p < parents.Length; p++)
+                    {
+                        if (_canExpandScratch[parents[p]])
+                        {
+                            anyParentExpands = true;
+                            break;
+                        }
+                    }
+                }
 
-            return result;
+                if (!anyParentExpands)
+                {
+                    _canExpandScratch[i] = false;
+                    target[node.id] = CivNodeVisibility.Hidden;
+                    continue;
+                }
+
+                // Stop expanding past an uncompleted Core boundary node; non-Core revealed nodes continue expanding
+                _canExpandScratch[i] = !_isCore[i];
+
+                bool allPrereqsDone = true;
+                var reqs = _parentIndices[i];
+                for (int r = 0; r < reqs.Length; r++)
+                {
+                    if (!_completedScratch[reqs[r]])
+                    {
+                        allPrereqsDone = false;
+                        break;
+                    }
+                }
+
+                if (allPrereqsDone && externalGate != null && !externalGate(node))
+                    allPrereqsDone = false;
+
+                target[node.id] = allPrereqsDone ? CivNodeVisibility.Unlockable : CivNodeVisibility.Silhouette;
+            }
+        }
+
+        private static int ResolveNearestFreeColumn(HashSet<long> occupied, int depth, int desiredCol)
+        {
+            if (!occupied.Contains(((long)depth << 32) | (uint)desiredCol))
+                return desiredCol;
+
+            for (int delta = 1; delta <= 64; delta++)
+            {
+                int right = desiredCol + delta;
+                if (!occupied.Contains(((long)depth << 32) | (uint)right))
+                    return right;
+
+                int left = desiredCol - delta;
+                if (left >= 0 && !occupied.Contains(((long)depth << 32) | (uint)left))
+                    return left;
+            }
+            return desiredCol;
         }
     }
 }

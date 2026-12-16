@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using NeoModLoader.General;
 using NewEra2.Civilization;
 using NewEra2.Const;
 using UnityEngine;
@@ -12,8 +11,7 @@ namespace NewEra2.UI
 {
     /// <summary>
     /// Native WorldBox-styled, bottom-up fog-of-war Civilization Tree window.
-    /// Uses native CultureTraitButton pixel plates, native ui/Icons sprites, native font sizing,
-    /// native dual-axis ScrollRect, and native Tooltip (tooltips/tooltip_normal).
+    /// Pools node plates and dependency edges across refreshes to avoid Destroy/Instantiate churn.
     /// </summary>
     public sealed class CivTreeWindow : MonoBehaviour
     {
@@ -25,12 +23,25 @@ namespace NewEra2.UI
         private const float ZoomStep = 0.15f;
 
         private const float NodeSlotWidth = 72f;
-        private const float NodeSlotHeight = 46f;
+        private const float NodeSlotHeight = 48f;
         private const float OrdinaryPlateSize = 24f;
-        private const float CorePlateSize = 28f;
+        private const float CorePlateSize = 30f;
 
         internal static CivTreeWindow Instance { get; private set; }
         private static bool _tooltipRegistered;
+
+        private sealed class NodeVisual
+        {
+            public string NodeId;
+            public GameObject Root;
+            public RectTransform Rect;
+            public Image Plate;
+            public Outline PlateOutline;
+            public Image Icon;
+            public GameObject ProgressBg;
+            public RectTransform ProgressFill;
+            public Text Label;
+        }
 
         private ScrollWindow _window;
         private RectTransform _rect;
@@ -39,8 +50,13 @@ namespace NewEra2.UI
         private RectTransform _edgesLayer;
         private RectTransform _nodesLayer;
 
-        private Image _nativePlateTemplate;
-        private Text _fontReference;
+        private Sprite _innerSlicedSprite;
+        private int _nativeFontSize = 7;
+        private Text _zoomLabel;
+
+        private readonly List<Image> _edgePool = new List<Image>(160);
+        private readonly List<NodeVisual> _nodePool = new List<NodeVisual>(112);
+        private readonly Dictionary<string, CivNodeVisibility> _visibilityScratch = new Dictionary<string, CivNodeVisibility>(128, StringComparer.Ordinal);
 
         private Culture _targetCulture;
         private float _zoom = 1f;
@@ -58,8 +74,9 @@ namespace NewEra2.UI
             Instance._targetCulture = culture;
             Instance._zoom = 1f;
             Instance._scrollToRootFrames = 4;
+            bool wasActive = Instance.isActiveAndEnabled;
             ScrollWindow.showWindow(Ne2Const.CivTreeWindowId);
-            Instance.Refresh();
+            if (wasActive || !Instance.isActiveAndEnabled) Instance.Refresh();
         }
 
         private static void Create()
@@ -71,7 +88,7 @@ namespace NewEra2.UI
                 Ne2Const.CivTreeWindowId,
                 "culture",
                 "iconCulture",
-                ResolveWindowWidth(frameMargin),
+                DesignWidth,
                 DesignHeight);
 
             var inst = window.gameObject.AddComponent<CivTreeWindow>();
@@ -79,10 +96,11 @@ namespace NewEra2.UI
             inst._window = window;
             inst._rect = (RectTransform)window.transform;
             inst._frameMargin = frameMargin;
-            inst._fontReference = Resources.Load<KeyValueField>("ui/KeyValueFieldStats").name_text;
-            inst._nativePlateTemplate = Resources.Load<Transform>("ui/culture_window_elements/CultureTraitButton")
-                .GetComponentInChildren<IconOutline>(true)
-                .GetComponent<Image>();
+            Ne2WindowFactory.FitWindowToCanvas(inst._rect, DesignWidth, DesignHeight, frameMargin);
+
+            var statRow = Ne2WindowFactory.GetStatRowPrefab();
+            if (statRow?.name_text != null) inst._nativeFontSize = statRow.name_text.fontSize;
+            inst._innerSlicedSprite = SpriteTextureLoader.getSprite("ui/special/windowInnerSliced");
 
             var content = window.transform_content;
             inst._canvasRoot = Ne2WindowFactory.CreateRect("TreeCanvas", content);
@@ -95,8 +113,83 @@ namespace NewEra2.UI
             inst._nodesLayer = Ne2WindowFactory.CreateRect("NodesLayer", inst._canvasRoot);
             Ne2WindowFactory.Stretch(inst._nodesLayer, Vector2.zero, Vector2.zero);
 
+            inst.BuildFloatingHud(window.transform_scrollRect);
+
             ScrollWindow._all_windows[Ne2Const.CivTreeWindowId] = window;
             window.create();
+        }
+
+        private void BuildFloatingHud(Transform scrollArea)
+        {
+            if (scrollArea == null) return;
+            var hud = new GameObject("TreeZoomHud", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup));
+            hud.transform.SetParent(scrollArea, false);
+            var rect = (RectTransform)hud.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-4f, -4f);
+            rect.sizeDelta = new Vector2(96f, 18f);
+
+            var bg = hud.GetComponent<Image>();
+            bg.sprite = _innerSlicedSprite;
+            bg.type = Image.Type.Sliced;
+            bg.color = new Color(0.55f, 0.58f, 0.54f, 0.85f);
+            bg.raycastTarget = true;
+
+            var h = hud.GetComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(3, 3, 2, 2);
+            h.spacing = 2f;
+            h.childAlignment = TextAnchor.MiddleCenter;
+            h.childControlWidth = true;
+            h.childForceExpandWidth = false;
+            h.childControlHeight = true;
+            h.childForceExpandHeight = true;
+
+            CreateHudButton(hud.transform, "-", 16f, () =>
+            {
+                _zoom = Mathf.Clamp(_zoom - ZoomStep, MinZoom, MaxZoom);
+                ApplyZoomLayout();
+            });
+
+            _zoomLabel = Ne2WindowFactory.CreateText("ZoomPct", hud.transform, Mathf.Max(5, _nativeFontSize - 1), Color.white, TextAnchor.MiddleCenter);
+            _zoomLabel.text = "100%";
+            var zlLe = _zoomLabel.gameObject.AddComponent<LayoutElement>();
+            zlLe.minWidth = 28f;
+            zlLe.preferredWidth = 28f;
+
+            CreateHudButton(hud.transform, "+", 16f, () =>
+            {
+                _zoom = Mathf.Clamp(_zoom + ZoomStep, MinZoom, MaxZoom);
+                ApplyZoomLayout();
+            });
+
+            CreateHudButton(hud.transform, "\u25CE", 18f, () =>
+            {
+                _zoom = 1f;
+                ApplyZoomLayout();
+                _scrollToRootFrames = 2;
+            });
+        }
+
+        private void CreateHudButton(Transform parent, string label, float width, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = new GameObject("HudBtn_" + label, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = _innerSlicedSprite;
+            img.type = Image.Type.Sliced;
+            img.color = new Color(0.28f, 0.31f, 0.27f, 0.85f);
+            var le = go.GetComponent<LayoutElement>();
+            le.minWidth = width;
+            le.preferredWidth = width;
+
+            var btn = go.GetComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(onClick);
+
+            var txt = Ne2WindowFactory.CreateText("Label", go.transform, Mathf.Max(5, _nativeFontSize - 1), Ne2WindowFactory.GoldAccentColor, TextAnchor.MiddleCenter);
+            Ne2WindowFactory.Stretch(txt.rectTransform, Vector2.zero, Vector2.zero);
+            txt.text = label;
         }
 
         private static void EnsureTooltipRegistered()
@@ -114,16 +207,9 @@ namespace NewEra2.UI
             _tooltipRegistered = true;
         }
 
-        private static float ResolveWindowWidth(float frameMargin)
-        {
-            var canvas = (RectTransform)CanvasMain.instance.canvas_windows.rootCanvas.transform;
-            return Mathf.Min(DesignWidth, canvas.rect.width - 2f * frameMargin);
-        }
-
         private void OnEnable()
         {
-            if (_rect != null)
-                _rect.sizeDelta = new Vector2(ResolveWindowWidth(_frameMargin), DesignHeight);
+            Ne2WindowFactory.FitWindowToCanvas(_rect, DesignWidth, DesignHeight, _frameMargin);
             if (_targetCulture == null || _targetCulture.isRekt())
                 _targetCulture = SelectedMetas.selected_culture;
             Refresh();
@@ -171,6 +257,11 @@ namespace NewEra2.UI
             _canvasRoot.sizeDelta = new Vector2(cw, ch);
             _canvasRoot.localScale = new Vector3(_zoom, _zoom, 1f);
             _window.transform_content.sizeDelta = new Vector2(cw * _zoom, ch * _zoom);
+            if (_zoomLabel != null)
+            {
+                _zoomLabel.font = LocalizedTextManager.current_font;
+                _zoomLabel.text = $"{Mathf.RoundToInt(_zoom * 100f)}%";
+            }
         }
 
         internal void Refresh()
@@ -180,21 +271,24 @@ namespace NewEra2.UI
 
             var graph = mod.CivNodeLibrary.Graph;
             var state = mod.CivTreeManager.Get(_targetCulture);
-            var visibility = graph.EvaluateVisibility(state.OwnedNodes);
+            graph.EvaluateVisibilityInto(
+                state.OwnedNodes,
+                _visibilityScratch,
+                node => mod.CivTreeSystem.IsExternalConditionMet(_targetCulture, state, node));
 
-            // Native title rule: localized window name only, without culture name or slashes.
             _window.titleText.font = LocalizedTextManager.current_font;
-            _window.titleText.text = GetLoc("ne2.ui.civ_tree_title");
-
-            ClearChildren(_edgesLayer);
-            ClearChildren(_nodesLayer);
+            string baseTitle = Ne2WindowFactory.Localize("ne2.ui.civ_tree_title");
+            string eraTag = CultureCivTab.FormatEraSummary(state);
+            _window.titleText.text = $"{baseTitle} · {eraTag}";
 
             // Dynamically fit canvas height to revealed nodes only (hidden fog leaves no empty dead space).
             float highestVisibleY = float.MinValue;
             float lowestVisibleY = float.MaxValue;
-            foreach (var node in graph.TopologicalOrder)
+            var topo = graph.TopologicalOrder;
+            for (int i = 0; i < topo.Count; i++)
             {
-                if (visibility[node.id] == CivNodeVisibility.Hidden) continue;
+                var node = topo[i];
+                if (_visibilityScratch[node.id] == CivNodeVisibility.Hidden) continue;
                 float ny = graph.Layouts[node.id].Position.y;
                 if (ny > highestVisibleY) highestVisibleY = ny;
                 if (ny < lowestVisibleY) lowestVisibleY = ny;
@@ -214,19 +308,24 @@ namespace NewEra2.UI
             float xCenterOffset = (_activeCanvasWidth - graph.CanvasWidth) * 0.5f;
             Vector2 ToCanvas(Vector2 raw) => new Vector2(raw.x + xCenterOffset, raw.y + yShift);
 
-            // Draw pixel-clean dependency lines behind plates
-            foreach (var node in graph.TopologicalOrder)
+            // Bind pooled dependency edges
+            int edgeIndex = 0;
+            for (int i = 0; i < topo.Count; i++)
             {
-                if (visibility[node.id] == CivNodeVisibility.Hidden) continue;
+                var node = topo[i];
+                var nodeVis = _visibilityScratch[node.id];
+                if (nodeVis == CivNodeVisibility.Hidden) continue;
                 Vector2 toPos = ToCanvas(graph.Layouts[node.id].Position);
 
-                foreach (string reqId in node.Requirements)
+                for (int r = 0; r < node.Requirements.Count; r++)
                 {
-                    if (visibility[reqId] == CivNodeVisibility.Hidden) continue;
+                    string reqId = node.Requirements[r];
+                    var reqVis = _visibilityScratch[reqId];
+                    if (reqVis == CivNodeVisibility.Hidden) continue;
                     Vector2 fromPos = ToCanvas(graph.Layouts[reqId].Position);
 
-                    bool bothDone = visibility[reqId] == CivNodeVisibility.Completed && visibility[node.id] == CivNodeVisibility.Completed;
-                    bool unlocking = visibility[reqId] == CivNodeVisibility.Completed && visibility[node.id] == CivNodeVisibility.Unlockable;
+                    bool bothDone = reqVis == CivNodeVisibility.Completed && nodeVis == CivNodeVisibility.Completed;
+                    bool unlocking = reqVis == CivNodeVisibility.Completed && nodeVis == CivNodeVisibility.Unlockable;
 
                     Color lineColor = bothDone
                         ? Toolbox.makeColor("#d8bd75")
@@ -234,33 +333,35 @@ namespace NewEra2.UI
                             ? new Color(0.68f, 0.78f, 0.72f, 0.80f)
                             : new Color(0.28f, 0.27f, 0.25f, 0.55f);
 
-                    DrawEdge(fromPos, toPos, lineColor, bothDone ? 1.8f : 1.3f);
+                    BindEdge(ref edgeIndex, fromPos, toPos, lineColor, bothDone ? 1.8f : 1.3f);
                 }
             }
+            for (int i = edgeIndex; i < _edgePool.Count; i++)
+                _edgePool[i].gameObject.SetActive(false);
 
-            // Build native pixel-art node plates + icons + native-sized labels
-            foreach (var node in graph.TopologicalOrder)
+            // Bind pooled node plates
+            int nodeIndex = 0;
+            for (int i = 0; i < topo.Count; i++)
             {
-                var vis = visibility[node.id];
+                var node = topo[i];
+                var vis = _visibilityScratch[node.id];
                 if (vis == CivNodeVisibility.Hidden) continue;
-                BuildNativeNode(node, ToCanvas(graph.Layouts[node.id].Position), vis, state);
+                BindNode(ref nodeIndex, mod.CivNodeLibrary, node, ToCanvas(graph.Layouts[node.id].Position), vis, state);
             }
+            for (int i = nodeIndex; i < _nodePool.Count; i++)
+                _nodePool[i].Root.SetActive(false);
 
             ApplyZoomLayout();
         }
 
-        private void BuildNativeNode(CivNodeAsset node, Vector2 centerPos, CivNodeVisibility vis, CivTreeState state)
+        private NodeVisual CreateNodeVisual(int index)
         {
-            bool isCore = node.Kind == CivNodeKind.Core || node.Kind == CivNodeKind.Root;
-            float plateSize = isCore ? CorePlateSize : OrdinaryPlateSize;
-
-            var go = new GameObject("Node_" + node.id, typeof(RectTransform), typeof(Image), typeof(Button));
+            var go = new GameObject("NodeSlot_" + index, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(_nodesLayer, false);
             var rect = (RectTransform)go.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(NodeSlotWidth, NodeSlotHeight);
-            rect.anchoredPosition = centerPos;
 
             var hitBg = go.GetComponent<Image>();
             hitBg.color = Color.clear;
@@ -271,90 +372,193 @@ namespace NewEra2.UI
             btn.transition = Selectable.Transition.None;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
 
-            // Native CultureTraitButton pixel plate
             var plate = Ne2WindowFactory.CreateImage("Plate", rect);
-            Ne2WindowFactory.CopyImage(plate, _nativePlateTemplate);
+            plate.sprite = _innerSlicedSprite;
+            plate.type = Image.Type.Sliced;
             var plateRect = plate.rectTransform;
             plateRect.anchorMin = plateRect.anchorMax = plateRect.pivot = new Vector2(0.5f, 1f);
             plateRect.anchoredPosition = new Vector2(0f, -1f);
-            plateRect.sizeDelta = new Vector2(plateSize, plateSize);
 
-            // Preserve native CultureTraitButton dark pixel plate tint instead of tinting to stark white.
-            Color basePlateColor = _nativePlateTemplate != null ? _nativePlateTemplate.color : new Color(0.20f, 0.22f, 0.19f, 0.92f);
-            plate.color = vis switch
+            var outline = plate.gameObject.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(0.85f, -0.85f);
+            outline.enabled = false;
+
+            var icon = Ne2WindowFactory.CreateImage("Icon", plateRect);
+            icon.preserveAspect = true;
+            Ne2WindowFactory.Stretch(icon.rectTransform, new Vector2(3f, 3f), new Vector2(-3f, -3f));
+
+            var progBg = Ne2WindowFactory.CreateImage("ProgressBg", plateRect, new Color(0.08f, 0.08f, 0.08f, 0.82f));
+            progBg.rectTransform.anchorMin = new Vector2(0.08f, 0.06f);
+            progBg.rectTransform.anchorMax = new Vector2(0.92f, 0.19f);
+            progBg.rectTransform.offsetMin = Vector2.zero;
+            progBg.rectTransform.offsetMax = Vector2.zero;
+
+            var progFill = Ne2WindowFactory.CreateImage("ProgressFill", progBg.rectTransform, Toolbox.makeColor("#d8bd75"));
+            progFill.rectTransform.anchorMin = Vector2.zero;
+            progFill.rectTransform.anchorMax = Vector2.one;
+            progFill.rectTransform.offsetMin = Vector2.zero;
+            progFill.rectTransform.offsetMax = Vector2.zero;
+            progBg.gameObject.SetActive(false);
+
+            var label = Ne2WindowFactory.CreateText("Name", rect, _nativeFontSize, Color.white, TextAnchor.UpperCenter);
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(1f, 0f);
+
+            var visual = new NodeVisual
             {
-                CivNodeVisibility.Completed => isCore
-                    ? Color.Lerp(basePlateColor, Toolbox.makeColor("#d8bd75"), 0.28f)
-                    : basePlateColor,
-                CivNodeVisibility.Unlockable => basePlateColor,
-                _ => new Color(basePlateColor.r * 0.72f, basePlateColor.g * 0.72f, basePlateColor.b * 0.72f, basePlateColor.a * 0.78f)
+                Root = go,
+                Rect = rect,
+                Plate = plate,
+                PlateOutline = outline,
+                Icon = icon,
+                ProgressBg = progBg.gameObject,
+                ProgressFill = progFill.rectTransform,
+                Label = label
             };
 
-            if (isCore && vis != CivNodeVisibility.Silhouette)
+            var pointer = go.AddComponent<CivTreeNodePointer>();
+            pointer.Scroll = _window.scrollRect;
+            pointer.OnShowTip = () => ShowTooltipForNode(visual.Root, visual.NodeId);
+            pointer.OnHideTip = () => Tooltip.hideTooltipNow();
+            btn.onClick.AddListener(() => ShowTooltipForNode(visual.Root, visual.NodeId));
+
+            return visual;
+        }
+
+        private void BindNode(
+            ref int nodeIndex,
+            CivNodeLibrary library,
+            CivNodeAsset node,
+            Vector2 centerPos,
+            CivNodeVisibility vis,
+            CivTreeState state)
+        {
+            while (_nodePool.Count <= nodeIndex)
+                _nodePool.Add(CreateNodeVisual(_nodePool.Count));
+
+            var visual = _nodePool[nodeIndex++];
+            visual.NodeId = node.id;
+            visual.Root.name = "Node_" + node.id;
+            visual.Root.SetActive(true);
+            visual.Rect.anchoredPosition = centerPos;
+
+            bool isCore = node.Kind == CivNodeKind.Core || node.Kind == CivNodeKind.Root || node.Kind == CivNodeKind.Specialization;
+            bool isSpec = node.Kind == CivNodeKind.Specialization;
+            float plateSize = isCore ? CorePlateSize : OrdinaryPlateSize;
+            visual.Plate.rectTransform.sizeDelta = new Vector2(plateSize, plateSize);
+
+            visual.Plate.color = vis switch
             {
-                var outline = plate.gameObject.AddComponent<Outline>();
-                outline.effectColor = vis == CivNodeVisibility.Completed
-                    ? new Color(0.86f, 0.74f, 0.44f, 0.55f)
-                    : new Color(0.65f, 0.72f, 0.60f, 0.36f);
-                outline.effectDistance = new Vector2(0.5f, -0.5f);
+                CivNodeVisibility.Completed => isCore
+                    ? (isSpec ? new Color(0.92f, 0.78f, 1f, 0.96f) : new Color(1f, 0.94f, 0.74f, 0.96f))
+                    : new Color(0.96f, 0.96f, 0.90f, 0.88f),
+                CivNodeVisibility.Unlockable => new Color(0.88f, 0.92f, 0.86f, 0.80f),
+                _ => new Color(0.62f, 0.65f, 0.60f, 0.56f)
+            };
+
+            visual.PlateOutline.enabled = true;
+            if (vis == CivNodeVisibility.Silhouette)
+            {
+                visual.PlateOutline.effectColor = isCore
+                    ? new Color(0.68f, 0.62f, 0.44f, 0.55f)
+                    : new Color(0.45f, 0.48f, 0.44f, 0.40f);
+            }
+            else if (vis == CivNodeVisibility.Completed)
+            {
+                visual.PlateOutline.effectColor = isSpec
+                    ? Toolbox.makeColor("#C792EA")
+                    : isCore
+                        ? Toolbox.makeColor("#F5CE57")
+                        : new Color(0.85f, 0.74f, 0.46f, 0.75f);
+            }
+            else
+            {
+                visual.PlateOutline.effectColor = isCore
+                    ? new Color(0.95f, 0.82f, 0.40f, 0.72f)
+                    : new Color(0.68f, 0.78f, 0.68f, 0.58f);
             }
 
-            // Native pixel icon inside plate
-            var icon = Ne2WindowFactory.CreateImage("Icon", plateRect);
-            icon.sprite = ResolveNodeSprite(node, vis);
-            icon.preserveAspect = true;
-            icon.color = vis switch
+            visual.Icon.sprite = ResolveNodeSprite(node, vis);
+            visual.Icon.color = vis switch
             {
                 CivNodeVisibility.Completed => Color.white,
                 CivNodeVisibility.Unlockable => new Color(0.76f, 0.78f, 0.74f, 1f),
                 _ => new Color(0.32f, 0.33f, 0.30f, 0.85f)
             };
-            Ne2WindowFactory.Stretch(icon.rectTransform, new Vector2(3f, 3f), new Vector2(-3f, -3f));
 
-            // Warm native progress bar on bottom edge of plate for parallel Unlockable nodes
             if (vis == CivNodeVisibility.Unlockable)
             {
                 float xp = state.GetXp(node.id);
-                float ratio = node.BaseCost > 0f ? Mathf.Clamp01(xp / node.BaseCost) : 1f;
-
-                var progBg = Ne2WindowFactory.CreateImage("ProgressBg", plateRect, new Color(0.08f, 0.08f, 0.08f, 0.82f));
-                progBg.rectTransform.anchorMin = new Vector2(0.08f, 0.06f);
-                progBg.rectTransform.anchorMax = new Vector2(0.92f, 0.19f);
-                progBg.rectTransform.offsetMin = Vector2.zero;
-                progBg.rectTransform.offsetMax = Vector2.zero;
-
-                var progFill = Ne2WindowFactory.CreateImage("ProgressFill", progBg.rectTransform, Toolbox.makeColor("#d8bd75"));
-                progFill.rectTransform.anchorMin = Vector2.zero;
-                progFill.rectTransform.anchorMax = new Vector2(ratio, 1f);
-                progFill.rectTransform.offsetMin = Vector2.zero;
-                progFill.rectTransform.offsetMax = Vector2.zero;
+                float reqCost = CivEraSystem.GetEffectiveNodeCost(library, state, node);
+                float ratio = reqCost > 0f ? Mathf.Clamp01(xp / reqCost) : 1f;
+                visual.ProgressBg.SetActive(true);
+                visual.ProgressFill.anchorMax = new Vector2(ratio, 1f);
+            }
+            else
+            {
+                visual.ProgressBg.SetActive(false);
             }
 
-            // Native-sized text label below plate (matches KeyValueFieldStats fontSize ~7)
-            var label = Ne2WindowFactory.CreateText(
-                "Name",
-                rect,
-                _fontReference != null ? _fontReference.fontSize : 7,
-                vis == CivNodeVisibility.Silhouette
-                    ? new Color(0.55f, 0.53f, 0.49f, 0.88f)
-                    : vis == CivNodeVisibility.Completed
-                        ? (isCore ? Toolbox.makeColor("#f6dc93") : new Color(0.95f, 0.93f, 0.87f, 1f))
-                        : new Color(0.84f, 0.88f, 0.86f, 0.95f),
-                TextAnchor.UpperCenter);
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = new Vector2(1f, 0f);
-            label.rectTransform.offsetMax = new Vector2(-1f, -(plateSize + 3f));
-            label.text = vis == CivNodeVisibility.Silhouette ? "???" : GetLoc(node.NameKey);
+            visual.Label.font = LocalizedTextManager.current_font;
+            visual.Label.color = vis == CivNodeVisibility.Silhouette
+                ? new Color(0.55f, 0.53f, 0.49f, 0.88f)
+                : vis == CivNodeVisibility.Completed
+                    ? (isCore ? Toolbox.makeColor("#f6dc93") : new Color(0.95f, 0.93f, 0.87f, 1f))
+                    : new Color(0.84f, 0.88f, 0.86f, 0.95f);
+            visual.Label.rectTransform.offsetMax = new Vector2(-1f, -(plateSize + 3f));
+            visual.Label.text = vis == CivNodeVisibility.Silhouette ? "???" : Ne2WindowFactory.Localize(node.NameKey);
+        }
 
-            // Pointer forwarding: native Tooltip on hover/click while passing drag/scroll straight to ScrollRect
-            var pointer = go.AddComponent<CivTreeNodePointer>();
-            pointer.Scroll = _window.scrollRect;
-            string capturedId = node.id;
-            pointer.OnShowTip = () => ShowTooltipForNode(go, capturedId);
-            pointer.OnHideTip = () => Tooltip.hideTooltipNow();
-            btn.onClick.AddListener(() => ShowTooltipForNode(go, capturedId));
+        private void BindEdge(ref int edgeIndex, Vector2 from, Vector2 to, Color color, float thickness)
+        {
+            Vector2 start = new Vector2(from.x, from.y + 24f);
+            Vector2 end = new Vector2(to.x, to.y - 22f);
+            float dx = end.x - start.x;
+            float dy = end.y - start.y;
+            if (Mathf.Abs(dx) < 1f && Mathf.Abs(dy) < 1f) return;
+
+            // Orthogonal 3-segment stepped routing (vertical -> horizontal -> vertical)
+            if (Mathf.Abs(dx) < 1.5f)
+            {
+                DrawAxisSegment(ref edgeIndex, start.x, Mathf.Min(start.y, end.y), thickness, Mathf.Abs(dy), color, isHorizontal: false);
+                return;
+            }
+
+            float midY = (start.y + end.y) * 0.5f;
+            DrawAxisSegment(ref edgeIndex, start.x, Mathf.Min(start.y, midY), thickness, Mathf.Abs(midY - start.y), color, isHorizontal: false);
+            DrawAxisSegment(ref edgeIndex, Mathf.Min(start.x, end.x) - thickness * 0.5f, midY, Mathf.Abs(dx) + thickness, thickness, color, isHorizontal: true);
+            DrawAxisSegment(ref edgeIndex, end.x, Mathf.Min(midY, end.y), thickness, Mathf.Abs(end.y - midY), color, isHorizontal: false);
+        }
+
+        private void DrawAxisSegment(ref int edgeIndex, float x, float y, float w, float h, Color color, bool isHorizontal)
+        {
+            if (w < 0.5f || h < 0.5f) return;
+            while (_edgePool.Count <= edgeIndex)
+            {
+                var created = Ne2WindowFactory.CreateImage("Edge_" + _edgePool.Count, _edgesLayer, color);
+                created.rectTransform.anchorMin = created.rectTransform.anchorMax = new Vector2(0f, 1f);
+                _edgePool.Add(created);
+            }
+
+            var img = _edgePool[edgeIndex++];
+            img.gameObject.SetActive(true);
+            img.color = color;
+            var rect = img.rectTransform;
+            rect.localRotation = Quaternion.identity;
+            if (isHorizontal)
+            {
+                rect.pivot = new Vector2(0f, 0.5f);
+                rect.anchoredPosition = new Vector2(x, y);
+                rect.sizeDelta = new Vector2(w, h);
+            }
+            else
+            {
+                rect.pivot = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2(x, y);
+                rect.sizeDelta = new Vector2(w, h);
+            }
         }
 
         internal void TriggerTooltipForTest(string nodeId)
@@ -365,7 +569,7 @@ namespace NewEra2.UI
 
         private void ShowTooltipForNode(GameObject anchor, string nodeId)
         {
-            if (_targetCulture == null || _targetCulture.isRekt()) return;
+            if (_targetCulture == null || _targetCulture.isRekt() || string.IsNullOrEmpty(nodeId)) return;
             _tooltipCulture = _targetCulture;
             _tooltipNodeId = nodeId;
             Tooltip.show(anchor, TooltipId, new TooltipData { custom_data_string = new CustomDataContainer<string>() });
@@ -381,51 +585,97 @@ namespace NewEra2.UI
             if (node == null) return;
 
             var state = mod.CivTreeManager.Get(culture);
-            var visibility = mod.CivNodeLibrary.Graph.EvaluateVisibility(state.OwnedNodes);
+            var visibility = mod.CivTreeSystem.EvaluateCultureVisibility(culture);
             var vis = visibility[node.id];
 
             if (vis == CivNodeVisibility.Silhouette || vis == CivNodeVisibility.Hidden)
             {
-                tooltip.setTitle(node.Kind == CivNodeKind.Core ? GetLoc("ne2.ui.silhouette_core") : GetLoc("ne2.ui.silhouette_node"));
-                tooltip.setDescription(GetLoc("ne2.ui.silhouette_hint"));
+                if (node.Kind == CivNodeKind.Specialization && vis == CivNodeVisibility.Silhouette)
+                {
+                    var gate = CivEraSystem.EvaluateSpecializationGate(mod.CivNodeLibrary, state, node);
+                    string specTitle = Ne2WindowFactory.Localize(node.NameKey);
+                    tooltip.setTitle(Toolbox.coloredText(specTitle, "#f6dc93"));
+                    var specSb = new StringBuilder();
+                    specSb.Append(Ne2WindowFactory.Localize(node.DescKey)).AppendLine();
+                    AppendSpecializationGateDetails(specSb, gate);
+                    tooltip.setDescription(specSb.ToString());
+                    return;
+                }
+
+                tooltip.setTitle(node.Kind == CivNodeKind.Core
+                    ? Ne2WindowFactory.Localize("ne2.ui.silhouette_core")
+                    : Ne2WindowFactory.Localize("ne2.ui.silhouette_node"));
+                tooltip.setDescription(Ne2WindowFactory.Localize("ne2.ui.silhouette_hint"));
                 return;
             }
 
-            string title = GetLoc(node.NameKey);
-            tooltip.setTitle(node.Kind == CivNodeKind.Core || node.Kind == CivNodeKind.Root
+            string title = Ne2WindowFactory.Localize(node.NameKey);
+            tooltip.setTitle(node.Kind == CivNodeKind.Core || node.Kind == CivNodeKind.Root || node.Kind == CivNodeKind.Specialization
                 ? Toolbox.coloredText(title, "#f6dc93")
                 : title);
 
             var sb = new StringBuilder();
-            sb.Append(GetLoc(node.DescKey));
+            sb.Append(Ne2WindowFactory.Localize(node.DescKey));
             sb.AppendLine();
 
             if (vis == CivNodeVisibility.Completed)
             {
-                sb.AppendLine().Append(GetLoc("ne2.ui.detail_completed"));
+                sb.AppendLine().Append(Ne2WindowFactory.Localize("ne2.ui.detail_completed"));
             }
             else if (vis == CivNodeVisibility.Unlockable)
             {
                 float xp = state.GetXp(node.id);
                 float gain = state.GetLastGain(node.id);
-                sb.AppendLine().AppendFormat(GetLoc("ne2.ui.detail_progress"), xp.ToString("0.0"), node.BaseCost.ToString("0"), gain.ToString("0.0"));
+                float reqCost = CivEraSystem.GetEffectiveNodeCost(mod.CivNodeLibrary, state, node);
+                sb.AppendLine().AppendFormat(
+                    Ne2WindowFactory.Localize("ne2.ui.detail_progress"),
+                    xp.ToString("0.0"),
+                    reqCost.ToString("0"),
+                    gain.ToString("0.0"));
+            }
+
+            if (node.Kind == CivNodeKind.Specialization && vis != CivNodeVisibility.Completed)
+            {
+                var gate = CivEraSystem.EvaluateSpecializationGate(mod.CivNodeLibrary, state, node);
+                AppendSpecializationGateDetails(sb, gate);
             }
 
             if (node.Requirements.Count > 0)
             {
-                string reqCat = GetLoc("ne2.ui.req_category");
-                foreach (string reqId in node.Requirements)
+                string reqCat = Ne2WindowFactory.Localize("ne2.ui.req_category");
+                for (int i = 0; i < node.Requirements.Count; i++)
                 {
+                    string reqId = node.Requirements[i];
                     var reqNode = mod.CivNodeLibrary.Get(reqId);
                     if (reqNode == null) continue;
                     bool met = state.OwnedNodes.Contains(reqId);
                     char mark = met ? '✓' : '✗';
                     string sym = LocalizedTextManager.current_font.HasCharacter(mark) ? mark.ToString() : met ? "√" : "×";
-                    sb.AppendLine().Append(reqCat).Append(" · ").Append(GetLoc(reqNode.NameKey)).Append(' ').Append(sym);
+                    sb.AppendLine().Append(reqCat).Append(" · ").Append(Ne2WindowFactory.Localize(reqNode.NameKey)).Append(' ').Append(sym);
                 }
             }
 
             tooltip.setDescription(sb.ToString());
+        }
+
+        private static void AppendSpecializationGateDetails(StringBuilder sb, SpecializationGateReport gate)
+        {
+            sb.AppendLine()
+              .AppendFormat(
+                  Ne2WindowFactory.LocalizeOr("ne2.ui.spec_gate_era", "Era: {0} / {1}"),
+                  gate.CurrentEraLevel,
+                  CivEraSystem.RequiredSpecEraLevel);
+            sb.AppendLine()
+              .AppendFormat(
+                  Ne2WindowFactory.LocalizeOr("ne2.ui.spec_gate_tags", "Tag Amp: +{0}% / +{1}% (Top +{2}% / +{3}%)"),
+                  Mathf.RoundToInt(gate.TagAmpSum * 100f),
+                  Mathf.RoundToInt(gate.RequiredTagAmpSum * 100f),
+                  Mathf.RoundToInt(gate.TopSingleTagAmp * 100f),
+                  Mathf.RoundToInt(gate.RequiredTopSingleTagAmp * 100f));
+            sb.AppendLine()
+              .AppendFormat(
+                  Ne2WindowFactory.LocalizeOr("ne2.ui.spec_gate_cost", "Effective Cost: {0}"),
+                  Mathf.RoundToInt(gate.EffectiveXpCost));
         }
 
         private static Sprite ResolveNodeSprite(CivNodeAsset node, CivNodeVisibility vis)
@@ -458,34 +708,6 @@ namespace NewEra2.UI
         {
             return SpriteTextureLoader.getSprite(path) ?? SpriteTextureLoader.getSprite(fallback);
         }
-
-        private void DrawEdge(Vector2 from, Vector2 to, Color color, float thickness)
-        {
-            var img = Ne2WindowFactory.CreateImage("Edge", _edgesLayer, color);
-            var rect = img.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 0.5f);
-
-            // Connect cleanly from the top of the lower plate to below the upper label without crossing text.
-            Vector2 start = new Vector2(from.x, from.y + 23f);
-            Vector2 end = new Vector2(to.x, to.y - 21f);
-            Vector2 delta = end - start;
-            float len = delta.magnitude;
-            if (len < 1f) return;
-
-            float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
-            rect.anchoredPosition = start;
-            rect.sizeDelta = new Vector2(len, thickness);
-            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }
-
-        private static void ClearChildren(Transform parent)
-        {
-            for (int i = parent.childCount - 1; i >= 0; i--)
-                Destroy(parent.GetChild(i).gameObject);
-        }
-
-        private static string GetLoc(string key) => LM.Has(key) ? LM.Get(key) : key;
     }
 
     internal sealed class CivTreeNodePointer : MonoBehaviour,

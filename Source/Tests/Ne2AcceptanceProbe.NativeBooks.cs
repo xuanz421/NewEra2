@@ -128,12 +128,12 @@ namespace NewEra2.Tests
             var mod = ModClass.I;
 
             // 1. Kingdom Development single-book compendium per DevPath: 2 nodes on "metallurgy" -> 1 Book entity with 2 volumes!
-            books.QueueDevelopment(capital, "metallurgy", "kdev_tech_pioneer", 1);
+            books.QueueDevelopment(capital, "metallurgy", "dev_stone_wpn_plan", 1);
             books.ProcessYear(capital, year + 1);
             var comp1 = books.GetBooks(capital, BookSection.Local).FirstOrDefault(b => b.Id == "development:metallurgy");
             long compIdBefore = comp1?.NativeBookId ?? -1L;
 
-            books.QueueDevelopment(capital, "metallurgy", "kdev_tech_bronze", 1);
+            books.QueueDevelopment(capital, "metallurgy", "dev_copper_smelt_craft", 1);
             books.ProcessYear(capital, year + 2);
             var comp2 = books.GetBooks(capital, BookSection.Local).FirstOrDefault(b => b.Id == "development:metallurgy");
             var compEntity = comp2 != null && comp2.NativeBookId >= 0 ? World.world.books.get(comp2.NativeBookId) : null;

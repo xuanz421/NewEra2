@@ -25,8 +25,8 @@ $targetMod = Join-Path $modsRoot 'NewEra2'
 $runId = [Guid]::NewGuid().ToString('N')
 $reportDir = Join-Path $repo 'bin\acceptance'
 New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
-$report = Join-Path $reportDir "ne2-2.3-$runId.tsv"
-$log = Join-Path $reportDir "ne2-2.3-$runId.log"
+$report = Join-Path $reportDir "ne2-2.4-$runId.tsv"
+$log = Join-Path $reportDir "ne2-2.4-$runId.log"
 
 $backedUp1x = $false
 $process = $null
@@ -96,7 +96,8 @@ try {
         '.kingdom-academy-cz.png', '.kingdom-library-cz.png', '.kingdom-admin-en.png',
         '.city-technology-cz.png', '.city-books-cz.png', '.book-tooltip-cz.png',
         '.clan-tab-cz.png', '.clan-affairs-cz.png', '.clan-affairs-en.png',
-        '.unit-career-cz.png', '.unit-career-en.png'
+        '.unit-career-cz.png', '.unit-career-en.png',
+        '.history-ledger-cz.png'
     )) {
         $shot = [IO.Path]::ChangeExtension($report, $suffix)
         if (!(Test-Path -LiteralPath $shot)) { throw "Missing screenshot: $shot" }

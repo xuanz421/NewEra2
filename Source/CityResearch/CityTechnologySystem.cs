@@ -27,6 +27,8 @@ namespace NewEra2.CityResearch
         private Func<City, CityTechnologyAsset, float> _researchRate;
         private KingdomInstitutionsSystem _institutions;
 
+        public event Action<City, CityTechnologyAsset, int> OnCityTechCompleted;
+
         public CityTechnologySystem(CityTechnologyLibrary library, KingdomAdminSystem kingdoms,
             KingdomDevLibrary development, CivTreeManager cultures, ICityBooks books,
             int secondSlotPopulation = DefaultSecondSlotPopulation)
@@ -57,6 +59,9 @@ namespace NewEra2.CityResearch
         {
             var state = GetState(city);
             if (state == null || state.LastYear >= year) return;
+
+            EnsureInitialGrants(city, state, year);
+
             foreach (string id in state.Learned.Keys.ToArray())
             {
                 if (!IsLive(state, id, year) && _library.Get(id) != null) state.Learned.Remove(id);
@@ -67,7 +72,8 @@ namespace NewEra2.CityResearch
             city.data.get(CityResearchState.ResourceKey, out resourceExperience, 0f);
             city.data.set(CityResearchState.ResourceKey, 0f);
             float libraryXpMult = _institutions != null ? _institutions.GetSystemWideXpMultiplier(city.kingdom) : 1f;
-            state.AnnualExperience = (income + resourceExperience) * _kingdoms.GetResearchSpeedMultiplier(city.kingdom) * libraryXpMult;
+            float archiveBonus = 1f + GetNumericalEffect(city, "tech_technical_archives") + GetNumericalEffect(city, "tech_spec_stone_vault");
+            state.AnnualExperience = (income + resourceExperience) * _kingdoms.GetResearchSpeedMultiplier(city.kingdom) * libraryXpMult * archiveBonus;
             int activeSlots = SlotCount(city, population);
             var assigned = new HashSet<string>(StringComparer.Ordinal);
             for (int index = 0; index < state.Slots.Count; index++)
@@ -85,20 +91,56 @@ namespace NewEra2.CityResearch
                 state.Slots[index] = new CityResearchSlot { TechnologyId = selected.Id };
                 assigned.Add(selected.Id);
             }
+            float coordDiscount = GetNumericalEffect(city, "tech_research_coord") > 0f ? 0.95f : 1f;
             for (int index = 0; index < activeSlots; index++)
             {
                 var slot = state.Slots[index];
                 if (slot == null) continue;
                 var technology = _library.Get(slot.TechnologyId);
                 slot.Experience += GetProjectExperience(city, technology, state.AnnualExperience);
-                if (slot.Experience < technology.BaseCost) continue;
+                float requiredCost = Math.Max(1f, technology.BaseCost * coordDiscount);
+                if (slot.Experience < requiredCost) continue;
                 state.Learned[technology.Id] = year;
                 state.Slots[index] = null;
-                _books.QueueTechnology(city, technology.Id, technology.CodexGroupId, technology.WriteBookYears);
+                int writeYears = ComputeWriteBookYears(city, technology.WriteBookYears);
+                _books.QueueTechnology(city, technology.Id, technology.CodexGroupId, writeYears);
+                OnCityTechCompleted?.Invoke(city, technology, year);
             }
             state.LastYear = year;
             state.Save(city);
             _books.ProcessYear(city, year);
+        }
+
+        private int ComputeWriteBookYears(City city, int baseYears)
+        {
+            float mult = 1f;
+            if (GetNumericalEffect(city, "tech_book_scribing") > 0f) mult *= 0.75f;
+            if (GetNumericalEffect(city, "tech_spec_stone_vault") > 0f) mult *= 0.75f;
+            return Math.Max(1, (int)Math.Round(baseYears * mult));
+        }
+
+        internal void EnsureInitialGrants(City city, CityResearchState state, int year)
+        {
+            if (city == null || state == null) return;
+            for (int i = 0; i < _library.Technologies.Count; i++)
+            {
+                var tech = _library.Technologies[i];
+                if (!tech.IsInitialGrant || state.Learned.ContainsKey(tech.Id)) continue;
+                bool ok = true;
+                var node = _library.GetNode(tech.Id);
+                if (node != null)
+                {
+                    foreach (var req in node.Requirements)
+                    {
+                        if (req.System == NodeSystemKind.Development && !_kingdoms.HasDevelopment(city.kingdom, req.Id))
+                        {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+                if (ok) state.Learned[tech.Id] = year;
+            }
         }
 
         internal void RecordProduction(City city, int quantity)
@@ -110,11 +152,14 @@ namespace NewEra2.CityResearch
                 city.data.set(CityResearchState.ResourceKey, Math.Min(ResourceExperienceCap, current + quantity * ResourceExperiencePerUnit));
         }
 
-        public CityResearchOverview GetOverview(City city)
+        public CityResearchOverview GetOverview(City city) => GetOverview(city, out _);
+
+        internal CityResearchOverview GetOverview(City city, out int population)
         {
+            population = 0;
             var state = GetState(city);
             if (state == null) return new CityResearchOverview(Array.Empty<CityResearchProject>(), Array.Empty<CityTechnologyEntry>(), 0f);
-            MeasureIncome(city, out int population);
+            population = city.units?.Count(actor => actor != null && !actor.isRekt()) ?? 0;
             int slotCount = SlotCount(city, population);
             int year = CurrentYear;
             var projects = new List<CityResearchProject>(slotCount);
@@ -147,19 +192,37 @@ namespace NewEra2.CityResearch
             float raw = Math.Max(local, scattered);
             if (raw <= 0f) return 0f;
             float gainMult = _institutions != null ? _institutions.GetTechGainMultiplier(city.kingdom) : 1f;
-            return raw * gainMult;
+            float cultureMultiplier = ModClass.I?.CivTreeSystem?.GetTagMultiplier(city.culture, technology.Tags) ?? 1f;
+            return raw * gainMult * cultureMultiplier;
         }
 
         public bool HasPermit(City city, string technologyId)
         {
+            var tech = _library.Get(technologyId);
+            if (tech == null || !tech.IsPermit) return false;
             var state = GetState(city);
-            return state != null && _library.Get(technologyId)?.IsPermit == true
-                && (IsLive(state, technologyId, CurrentYear) || _books.HasVolume(city, BookSection.Scattered, technologyId));
+            if (state == null) return false;
+            if (tech.IsInitialGrant)
+            {
+                EnsureInitialGrants(city, state, CurrentYear);
+                return state.Learned.ContainsKey(technologyId);
+            }
+            return IsLive(state, technologyId, CurrentYear) || _books.HasVolume(city, BookSection.Scattered, technologyId);
+        }
+
+        public bool HasCityTechOrBooked(City city, string technologyId)
+        {
+            if (city == null || city.isRekt() || string.IsNullOrEmpty(technologyId)) return false;
+            var state = GetState(city);
+            if (state == null) return false;
+            return IsLive(state, technologyId, CurrentYear)
+                || _books.HasVolume(city, BookSection.Local, technologyId)
+                || _books.HasVolume(city, BookSection.Scattered, technologyId);
         }
 
         internal bool IsEligible(City city, CityResearchState state, CityTechnologyAsset technology, int year)
         {
-            if (technology == null || IsLive(state, technology.Id, year)) return false;
+            if (technology == null || technology.IsInitialGrant || IsLive(state, technology.Id, year)) return false;
             if (technology.ExternalCondition != null && !technology.ExternalCondition(city)) return false;
             Kingdom kingdom = city.kingdom;
             foreach (var prerequisite in _library.GetNode(technology.Id).Requirements)
@@ -183,6 +246,7 @@ namespace NewEra2.CityResearch
             if (!CityTechnologyAsset.IsFinitePositive(income)) return null;
             Func<double> sample = nextRoll ?? Randy.rnd.NextDouble;
             var candidates = new List<(CityTechnologyAsset Node, double Weight)>();
+            double totalWeight = 0d;
 
             foreach (var node in _library.Technologies)
             {
@@ -194,11 +258,15 @@ namespace NewEra2.CityResearch
 
                 double weight = ResearchWeight(node.BaseCost, GetProjectExperience(city, node, income));
                 if (suppressed) weight *= KingdomInstitutionsSystem.SuppressedCandidateWeightFactor;
-                if (weight > 0d) candidates.Add((node, weight));
+                if (weight > 0d)
+                {
+                    candidates.Add((node, weight));
+                    totalWeight += weight;
+                }
             }
 
             if (candidates.Count == 0) return null;
-            double roll = sample() * candidates.Sum(candidate => candidate.Weight);
+            double roll = sample() * totalWeight;
             foreach (var candidate in candidates)
             {
                 roll -= candidate.Weight;

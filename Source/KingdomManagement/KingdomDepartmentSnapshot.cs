@@ -33,22 +33,34 @@ namespace NewEra2.KingdomManagement
         public int DevTotalPop;
         public readonly List<KingdomDevNodeAsset> OwnedDevNodes = new List<KingdomDevNodeAsset>();
 
-        // Admin Center -> Civil Affairs (Plan 1.3)
+        // Admin Center -> Civil Affairs (4 groups)
         public bool DirectionPolicyUnlocked;
         public KingdomDirectionPolicy ActiveDirectionPolicy = KingdomDirectionPolicy.Balanced;
         public string ActiveDirectionPolicyKey = "ne2.policy.balanced";
         public bool ManualPolicyLocked;
+        public TaxRegime ActiveTaxRegime = TaxRegime.Standard;
+        public string TaxRegimeKey = "ne2_mgt_mgt_tax_standard_name";
+        public bool ManualTaxLocked;
+        public ConscriptionRule ActiveConscriptionRule = ConscriptionRule.Tradition;
+        public string ConscriptionRuleKey = "ne2_mgt_mgt_con_tradition_name";
+        public bool ManualConscriptionLocked;
         public WartimeMobilizationMode ActiveMobilizationMode = WartimeMobilizationMode.None;
         public string WartimeMobilizationKey = "ne2.mob.peacetime";
         public bool ManualMobilizationLocked;
 
-        // Admin Center -> Noble Politics (Plan 1.3 / 2.2)
+        // Admin Center -> Noble Politics (4 groups)
         public AppointmentRoute ActiveAppointmentRoute = AppointmentRoute.RoyalFirst;
         public string AppointmentRouteKey = "ne2.appoint.royal_first";
         public bool ManualAppointmentLocked;
-        public EnnoblementRule ActiveEnnoblementRule = EnnoblementRule.OnTenure;
-        public string EnnoblementRuleKey = "ne2.ennoble.on_tenure";
+        public EnnoblementRule ActiveEnnoblementRule = EnnoblementRule.None;
+        public string EnnoblementRuleKey = "ne2.ennoble.none";
         public bool ManualEnnoblementLocked;
+        public SuccessionLaw ActiveSuccessionLaw = SuccessionLaw.Tradition;
+        public string SuccessionLawKey = "ne2_mgt_mgt_suc_tradition_name";
+        public bool ManualSuccessionLocked;
+        public ProvincialEdict ActiveProvincialEdict = ProvincialEdict.None;
+        public string ProvincialEdictKey = "ne2_mgt_mgt_prov_none_name";
+        public bool ManualProvincialLocked;
         public int ClanCount;
         public int NonCapitalCityCount;
         public float AverageCityLoyalty;

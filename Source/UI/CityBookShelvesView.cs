@@ -24,6 +24,10 @@ namespace NewEra2.UI
         private ShelfVisual _localShelf;
         private ShelfVisual _scatteredShelf;
         private float _refreshAt;
+        private long _lastCityId = -1L;
+        private int _lastBooksRevision = int.MinValue;
+        private int _lastVanillaBookCount = -1;
+        private string _lastLanguage = string.Empty;
 
         internal int ActiveLocalBookIcons => _localShelf?.ActiveCount ?? 0;
         internal int ActiveScatteredBookIcons => _scatteredShelf?.ActiveCount ?? 0;
@@ -36,6 +40,10 @@ namespace NewEra2.UI
             public Transform BooksGrid;
             public ObjectPoolGenericMono<CultureBookButton> Pool;
             public int ActiveCount;
+            public readonly List<Book> Bound = new List<Book>();
+            public readonly List<Book> Live = new List<Book>();
+            public City City;
+            public string Language;
         }
 
         internal static WindowMetaTab FindBooksTab(ScrollWindow window)
@@ -53,6 +61,13 @@ namespace NewEra2.UI
         internal static void Ensure(CityWindow owner)
         {
             var window = owner?.scroll_window;
+            var view = Find(window);
+            if (view != null)
+            {
+                if (view.isActiveAndEnabled) view.Refresh();
+                return;
+            }
+
             var tab = FindBooksTab(window);
             if (tab == null) return;
 
@@ -62,35 +77,29 @@ namespace NewEra2.UI
                 .FirstOrDefault(c => c != null);
             if (nativeContainer == null || nativeContainer._books_grid == null) return;
 
-            var view = Find(window);
-            if (view == null)
-            {
-                var root = Ne2WindowFactory.CreateRect(ContentName, window.transform_content);
-                var layout = root.gameObject.AddComponent<VerticalLayoutGroup>();
-                layout.padding = new RectOffset(0, 0, 4, 4);
-                layout.spacing = 6f;
-                layout.childAlignment = TextAnchor.UpperCenter;
-                layout.childControlWidth = true;
-                layout.childForceExpandWidth = true;
-                layout.childControlHeight = true;
-                layout.childForceExpandHeight = false;
+            var root = Ne2WindowFactory.CreateRect(ContentName, window.transform_content);
+            var layout = root.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(0, 0, 4, 4);
+            layout.spacing = 6f;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childControlWidth = true;
+            layout.childForceExpandWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandHeight = false;
 
-                root.gameObject.SetActive(false);
-                var lastEl = tab.tab_elements.LastOrDefault(el => el != null);
-                if (lastEl != null) root.SetSiblingIndex(lastEl.GetSiblingIndex() + 1);
+            root.gameObject.SetActive(false);
+            var lastEl = tab.tab_elements.LastOrDefault(el => el != null);
+            if (lastEl != null) root.SetSiblingIndex(lastEl.GetSiblingIndex() + 1);
 
-                view = root.gameObject.AddComponent<CityBookShelvesView>();
-                view._owner = owner;
-                view._nativeTemplate = nativeContainer;
-                view._nativeBannerTemplate = ResolveBannerTemplate(window.transform_content, tab, nativeContainer);
-                view.Build(root);
+            view = root.gameObject.AddComponent<CityBookShelvesView>();
+            view._owner = owner;
+            view._nativeTemplate = nativeContainer;
+            view._nativeBannerTemplate = ResolveBannerTemplate(window.transform_content, tab, nativeContainer);
+            view.Build(root);
 
-                window.tabs.addTabContent(tab, root);
-                window.tabs.refillTabsWithContent();
-                if (window.tabs.isActiveTab(tab)) root.gameObject.SetActive(true);
-            }
-
-            if (view.isActiveAndEnabled) view.Refresh();
+            window.tabs.addTabContent(tab, root);
+            window.tabs.refillTabsWithContent();
+            if (window.tabs.isActiveTab(tab)) root.gameObject.SetActive(true);
         }
 
         private void Build(RectTransform root)
@@ -199,7 +208,25 @@ namespace NewEra2.UI
 
         private void Update()
         {
-            if (Time.unscaledTime >= _refreshAt) Refresh();
+            if (Time.unscaledTime < _refreshAt) return;
+            _refreshAt = Time.unscaledTime + 0.5f;
+
+            var city = _owner != null ? _owner.meta_object : null;
+            bool validCity = city != null && !city.isRekt();
+            long cityId = validCity ? city.getID() : -1L;
+            int rev = validCity && ModClass.I?.CityBooks != null ? ModClass.I.CityBooks.GetRevision(city) : -1;
+            int vanillaCount = validCity ? city.countBooks() : 0;
+            string lang = LocalizedTextManager.instance != null ? LocalizedTextManager.instance.language : string.Empty;
+
+            if (cityId == _lastCityId
+                && rev == _lastBooksRevision
+                && vanillaCount == _lastVanillaBookCount
+                && string.Equals(lang, _lastLanguage, System.StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Refresh();
         }
 
         internal void Refresh()
@@ -209,29 +236,32 @@ namespace NewEra2.UI
             SyncWidth(rootRect);
 
             var city = _owner != null ? _owner.meta_object : null;
+            bool validCity = city != null && !city.isRekt();
             var booksSys = ModClass.I?.CityBooks;
-            IReadOnlyList<CityBookSnapshot> localBooks = city != null && !city.isRekt() && booksSys != null
+            _lastCityId = validCity ? city.getID() : -1L;
+            _lastBooksRevision = validCity && booksSys != null ? booksSys.GetRevision(city) : -1;
+            _lastVanillaBookCount = validCity ? city.countBooks() : 0;
+            _lastLanguage = LocalizedTextManager.instance != null ? LocalizedTextManager.instance.language : string.Empty;
+
+            IReadOnlyList<CityBookSnapshot> localBooks = validCity && booksSys != null
                 ? booksSys.GetBooks(city, BookSection.Local)
                 : System.Array.Empty<CityBookSnapshot>();
-            IReadOnlyList<CityBookSnapshot> scatteredBooks = city != null && !city.isRekt() && booksSys != null
+            IReadOnlyList<CityBookSnapshot> scatteredBooks = validCity && booksSys != null
                 ? booksSys.GetBooks(city, BookSection.Scattered)
                 : System.Array.Empty<CityBookSnapshot>();
 
-            BindShelf(_localShelf, L("ne2.book.local_shelf_title", "Local Books"), localBooks);
-            BindShelf(_scatteredShelf, L("ne2.book.scattered_shelf_title", "Spread Books"), scatteredBooks);
+            BindShelf(_localShelf, city, L("ne2.book.local_shelf_title", "Local Books"), localBooks);
+            BindShelf(_scatteredShelf, city, L("ne2.book.scattered_shelf_title", "Spread Books"), scatteredBooks);
 
-            UpdateEmptyIndicator(city, localBooks.Count, scatteredBooks.Count);
+            UpdateEmptyIndicator(city, ActiveLocalBookIcons, ActiveScatteredBookIcons);
 
-            LayoutRebuilder.ForceRebuildLayoutImmediate(rootRect);
-            if (_owner?.scroll_window?.transform_content is RectTransform contentRect)
-                LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);
+            // Unity layout groups schedule rebuilds when pooled children or titles change.
         }
 
-        private static void BindShelf(ShelfVisual shelf, string title, IReadOnlyList<CityBookSnapshot> books)
+        private static void BindShelf(ShelfVisual shelf, City city, string title, IReadOnlyList<CityBookSnapshot> books)
         {
             if (shelf == null) return;
-            shelf.Pool.clear();
-            int rendered = 0;
+            shelf.Live.Clear();
 
             if (World.world?.books != null)
             {
@@ -242,35 +272,56 @@ namespace NewEra2.UI
                     var entity = World.world.books.get(id);
                     if (entity == null || entity.isRekt()) continue;
 
-                    var btn = shelf.Pool.getNext();
-                    btn.create();
-                    btn.load(entity);
-                    rendered++;
+                    shelf.Live.Add(entity);
                 }
             }
 
+            var language = LocalizedTextManager.current_language?.id;
+            bool changed = !ReferenceEquals(shelf.City, city) || shelf.Language != language || shelf.Bound.Count != shelf.Live.Count;
+            for (int i = 0; !changed && i < shelf.Live.Count; i++)
+                changed = !ReferenceEquals(shelf.Live[i], shelf.Bound[i]);
+            if (changed)
+            {
+                shelf.Pool.clear();
+                foreach (var entity in shelf.Live)
+                {
+                    var btn = shelf.Pool.getNext();
+                    btn.create();
+                    btn.load(entity);
+                }
+                shelf.Bound.Clear();
+                shelf.Bound.AddRange(shelf.Live);
+                shelf.City = city;
+                shelf.Language = language;
+            }
+            int rendered = shelf.Live.Count;
             shelf.ActiveCount = rendered;
             bool visible = rendered > 0;
             shelf.SectionRoot.gameObject.SetActive(visible);
             if (visible && shelf.TitleText != null)
             {
                 shelf.TitleText.font = LocalizedTextManager.current_font;
-                shelf.TitleText.text = title;
+                shelf.TitleText.text = $"{title} ({rendered})";
             }
         }
 
         private void UpdateEmptyIndicator(City city, int localCount, int scatteredCount)
         {
             if (_owner?.scroll_window?.transform_content == null) return;
+            bool anyVanilla = city != null && !city.isRekt() && city.countBooks() > 0;
+            bool anyCustom = localCount > 0 || scatteredCount > 0;
+            bool anyAnyShelf = anyVanilla || anyCustom;
+
+            if (_nativeTemplate != null)
+            {
+                bool showNative = anyVanilla || !anyCustom;
+                if (_nativeTemplate.gameObject.activeSelf != showNative)
+                    _nativeTemplate.gameObject.SetActive(showNative);
+            }
+
             var noItems = _owner.scroll_window.transform_content.GetComponentInChildren<BooksNoItems>(true);
             if (noItems == null || noItems._inner == null) return;
-
-            bool anyVanilla = city != null && !city.isRekt() && city.countBooks() > 0;
-            bool anyAnyShelf = anyVanilla || localCount > 0 || scatteredCount > 0;
-            if (anyAnyShelf)
-            {
-                noItems._inner.SetActive(false);
-            }
+            if (noItems._inner.activeSelf == anyAnyShelf) noItems._inner.SetActive(!anyAnyShelf);
         }
 
         private static Transform ResolveBannerTemplate(Transform contentRoot, WindowMetaTab booksTab, BooksContainer nativeContainer)
@@ -336,7 +387,7 @@ namespace NewEra2.UI
             return cur.GetComponentsInChildren<Text>(true).Length == 1 ? cur : null;
         }
 
-        private static string L(string key, string fallback) => LM.Has(key) ? LM.Get(key) : fallback;
+        private static string L(string key, string fallback) => Ne2WindowFactory.LocalizeOr(key, fallback);
     }
 
     [HarmonyPatch]

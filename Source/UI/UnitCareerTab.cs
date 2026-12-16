@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using NeoModLoader.General;
 using NewEra2.Careers;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,118 +8,74 @@ namespace NewEra2.UI
 {
     /// <summary>
     /// Native WorldBox-styled Individual Career tab injected into UnitWindow for sapient non-boat units.
-    /// Displays active profession, 4-tier rank, proficiency bar, effective tenure, species slow-burn factor,
-    /// decade switch countdown/history, and accumulated permanent career stat bonuses.
+    /// Features a compact tier-framed Career Badge Card with diamond rank pips (◆ ◆ ◇ ◇) and bonus stats,
+    /// followed by 3-4 clean icon-equipped metric rows.
     /// </summary>
     public sealed class UnitCareerTab : MonoBehaviour
     {
         internal const string TabName = "NewEra2UnitCareerTab";
         private const string ContentName = "NewEra2UnitCareerContent";
-        private const string MainInfoTabName = "Info";
 
         private ScrollWindow _window;
         private WindowMetaTab _tab;
         private LayoutElement _size;
-        private KeyValueField _rowCareer;
-        private KeyValueField _rowRank;
+        private Image _careerPlate;
+        private Outline _careerOutline;
+        private Image _careerIcon;
+        private Text _careerTitle;
+        private Text _careerPips;
+        private Text _careerBonuses;
         private Ne2ResearchBar _proficiencyBar;
         private KeyValueField _rowTenure;
-        private KeyValueField _rowLifespanRate;
         private KeyValueField _rowDecadeSwitch;
         private KeyValueField _rowSwitchHistory;
-        private KeyValueField _rowGrowthBonuses;
+        private KeyValueField _rowLifespanRate;
         private Color _defaultValueColor;
-        private static readonly Color MutedValueColor = new Color(0.70f, 0.72f, 0.65f, 1f);
 
         internal int VisibleRowCount { get; private set; }
 
         internal static void Ensure(UnitWindow owner)
         {
-            if (owner == null || owner.scroll_window == null) return;
+            if (owner?.scroll_window == null) return;
             try
             {
                 var actor = owner.actor;
                 bool eligible = actor != null && !actor.isRekt() && actor.asset != null && !actor.asset.is_boat && actor.isSapient();
-
                 var tabs = owner.scroll_window.tabs;
-                var tab = tabs._tabs.Find(item => item != null && item.name == TabName);
-                Transform contentTf = owner.scroll_window.transform_content.Find(ContentName);
 
                 if (!eligible)
                 {
-                    if (tab != null)
+                    var existing = tabs._tabs.Find(item => item != null && item.name == TabName);
+                    if (existing != null)
                     {
-                        tab.toggleActive(false);
+                        existing.toggleActive(false);
                         tabs.refillTabsWithContent();
                     }
                     return;
                 }
 
-                if (tab == null || contentTf == null)
-                {
-                    if (tab == null)
+                Ne2WindowFactory.EnsureSidebarTab(
+                    owner.scroll_window,
+                    TabName,
+                    ContentName,
+                    "ui/Icons/citizen_jobs/iconCitizenJobFarmer",
+                    "ne2.career.tab_name",
+                    "ne2.career.tab_desc",
+                    (rootGo, createdTab) =>
                     {
-                        var source = tabs._tabs.Find(IsUsableTab)
-                            ?? tabs.GetComponentInChildren<WindowMetaTab>(true);
-                        if (source == null) return;
-                        tab = Instantiate(source, tabs.transform);
-                        tab.name = TabName;
-                    }
-                    else
-                    {
-                        foreach (var elem in new List<Transform>(tab.tab_elements))
-                        {
-                            if (elem != null && elem.name == ContentName)
-                                Destroy(elem.gameObject);
-                        }
-                    }
+                        var view = rootGo.AddComponent<UnitCareerTab>();
+                        view._window = owner.scroll_window;
+                        view._tab = createdTab;
+                        view._size = rootGo.GetComponent<LayoutElement>();
+                        view.Build(owner);
+                    },
+                    null,
+                    out var tab,
+                    out var contentTf);
 
-                    PlaceAfterMainInfo(tabs, tab);
-                    tab.tab_elements.Clear();
-                    tab.container = tabs;
-                    if (!tabs._tabs.Contains(tab)) tabs._tabs.Add(tab);
-
-                    SetTabIcon(tab, "ui/Icons/citizen_jobs/iconCitizenJobFarmer");
-
-                    var rootGo = new GameObject(ContentName, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
-                    rootGo.SetActive(false);
-                    rootGo.transform.SetParent(owner.scroll_window.transform_content, false);
-                    var layout = rootGo.GetComponent<VerticalLayoutGroup>();
-                    layout.childControlWidth = true;
-                    layout.childForceExpandWidth = true;
-                    layout.childControlHeight = true;
-                    layout.childForceExpandHeight = false;
-                    layout.childAlignment = TextAnchor.UpperCenter;
-                    layout.spacing = 2f;
-                    layout.padding = new RectOffset(6, 6, 4, 4);
-
-                    var view = rootGo.AddComponent<UnitCareerTab>();
-                    view._window = owner.scroll_window;
-                    view._tab = tab;
-                    view._size = rootGo.GetComponent<LayoutElement>();
-                    view.Build(owner);
-
-                    tabs.addTabContent(tab, rootGo.transform);
-                    tab.tab_action = new WindowMetaTabEvent();
-                    tab.tab_action.AddListener(item =>
-                    {
-                        item.container.showTab(item);
-                        view.Refresh();
-                    });
-                    tabs.refillTabsWithContent();
-                    contentTf = rootGo.transform;
-                }
-
+                if (tab == null || contentTf == null) return;
                 tab.toggleActive(true);
                 tabs.refillTabsWithContent();
-
-                var tip = tab.GetComponent<TipButton>() ?? tab.gameObject.AddComponent<TipButton>();
-                tab._tip_button = tip;
-                tip.type = "tip";
-                tip.textOnClick = "ne2.career.tab_name";
-                tip.textOnClickDescription = "ne2.career.tab_desc";
-                tip.hoverAction = null;
-                tip.setHoverAction(new TooltipAction(tip.showTooltipDefault), true);
 
                 var tabView = contentTf.GetComponent<UnitCareerTab>();
                 tabView._tab = tab;
@@ -135,22 +89,103 @@ namespace NewEra2.UI
 
         private void Build(UnitWindow owner)
         {
-            float width = ResolveContentWidth(owner);
+            float width = Ne2WindowFactory.ResolveContentWidth(owner.scroll_window);
             var rootRect = (RectTransform)transform;
             rootRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             _size.minWidth = width;
             _size.preferredWidth = width;
             _size.flexibleWidth = 0f;
 
-            _rowCareer = Ne2WindowFactory.CreateStatRow(transform, "RowCareer");
-            _defaultValueColor = _rowCareer.value.color;
-            _rowRank = Ne2WindowFactory.CreateStatRow(transform, "RowRank");
-            _proficiencyBar = Ne2WindowFactory.CreateResearchBar("ProficiencyBar", transform, 14f);
-            _rowTenure = Ne2WindowFactory.CreateStatRow(transform, "RowTenure");
-            _rowLifespanRate = Ne2WindowFactory.CreateStatRow(transform, "RowLifespanRate");
-            _rowDecadeSwitch = Ne2WindowFactory.CreateStatRow(transform, "RowDecadeSwitch");
-            _rowSwitchHistory = Ne2WindowFactory.CreateStatRow(transform, "RowSwitchHistory");
-            _rowGrowthBonuses = Ne2WindowFactory.CreateStatRow(transform, "RowGrowthBonuses");
+            var rowSample = Ne2WindowFactory.GetStatRowPrefab();
+            int fontSize = rowSample != null ? rowSample.name_text.fontSize : 7;
+            _defaultValueColor = rowSample != null ? rowSample.value.color : Ne2WindowFactory.GoldAccentColor;
+            var sliced = SpriteTextureLoader.getSprite("ui/special/windowInnerSliced");
+
+            // Top Career Badge Card
+            var card = new GameObject("CareerBadgeCard", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
+            card.transform.SetParent(transform, false);
+            var cardBg = card.GetComponent<Image>();
+            cardBg.sprite = sliced;
+            cardBg.type = Image.Type.Sliced;
+            cardBg.color = new Color(1f, 1f, 1f, 0.50f);
+            cardBg.raycastTarget = false;
+
+            var cardV = card.GetComponent<VerticalLayoutGroup>();
+            cardV.padding = new RectOffset(6, 6, 5, 5);
+            cardV.spacing = 4f;
+            cardV.childControlWidth = true;
+            cardV.childForceExpandWidth = true;
+            cardV.childControlHeight = true;
+            cardV.childForceExpandHeight = false;
+
+            var top = Ne2WindowFactory.CreateRect("TopRow", card.transform);
+            var topH = top.gameObject.AddComponent<HorizontalLayoutGroup>();
+            topH.spacing = 6f;
+            topH.childAlignment = TextAnchor.MiddleLeft;
+            topH.childControlWidth = true;
+            topH.childForceExpandWidth = false;
+            topH.childControlHeight = true;
+            topH.childForceExpandHeight = false;
+            var topLe = top.gameObject.AddComponent<LayoutElement>();
+            topLe.minHeight = 26f;
+            topLe.preferredHeight = 26f;
+
+            // Left 24x24 tier-framed career icon
+            var plateGo = new GameObject("CareerPlate", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            plateGo.transform.SetParent(top, false);
+            _careerPlate = plateGo.GetComponent<Image>();
+            _careerPlate.sprite = sliced;
+            _careerPlate.type = Image.Type.Sliced;
+            _careerPlate.raycastTarget = false;
+            var pLe = plateGo.GetComponent<LayoutElement>();
+            pLe.minWidth = 24f;
+            pLe.preferredWidth = 24f;
+            pLe.minHeight = 24f;
+            pLe.preferredHeight = 24f;
+
+            _careerOutline = plateGo.AddComponent<Outline>();
+            _careerOutline.effectDistance = new Vector2(0.75f, -0.75f);
+
+            _careerIcon = Ne2WindowFactory.CreateImage("Icon", plateGo.transform);
+            _careerIcon.preserveAspect = true;
+            Ne2WindowFactory.Stretch(_careerIcon.rectTransform, new Vector2(3f, 3f), new Vector2(-3f, -3f));
+
+            // Center title + rank pips
+            var mid = Ne2WindowFactory.CreateRect("CenterCol", top);
+            var midV = mid.gameObject.AddComponent<VerticalLayoutGroup>();
+            midV.spacing = 1f;
+            midV.childAlignment = TextAnchor.MiddleLeft;
+            midV.childControlWidth = true;
+            midV.childForceExpandWidth = true;
+            midV.childControlHeight = true;
+            midV.childForceExpandHeight = false;
+            var midLe = mid.gameObject.AddComponent<LayoutElement>();
+            midLe.flexibleWidth = 1f;
+            midLe.minHeight = 24f;
+
+            _careerTitle = Ne2WindowFactory.CreateText("Title", mid, fontSize, new Color(1f, 0.95f, 0.78f, 1f), TextAnchor.MiddleLeft);
+            _careerTitle.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var ctLe = _careerTitle.gameObject.AddComponent<LayoutElement>();
+            ctLe.minHeight = 12f;
+
+            _careerPips = Ne2WindowFactory.CreateText("Pips", mid, Mathf.Max(5, fontSize - 1), Ne2WindowFactory.GoldAccentColor, TextAnchor.MiddleLeft);
+            _careerPips.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var cpLe = _careerPips.gameObject.AddComponent<LayoutElement>();
+            cpLe.minHeight = 11f;
+
+            // Right compact bonus stats
+            _careerBonuses = Ne2WindowFactory.CreateText("Bonuses", top, Mathf.Max(5, fontSize - 1), new Color(0.62f, 0.92f, 0.56f, 1f), TextAnchor.MiddleRight);
+            _careerBonuses.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var cbLe = _careerBonuses.gameObject.AddComponent<LayoutElement>();
+            cbLe.minHeight = 22f;
+
+            _proficiencyBar = Ne2WindowFactory.CreateResearchBar("ProficiencyBar", card.transform, 12f);
+
+            // Clean icon-equipped metric rows
+            _rowTenure = Ne2WindowFactory.CreateStatRow(transform, "RowTenure", "ui/Icons/iconAge");
+            _rowDecadeSwitch = Ne2WindowFactory.CreateStatRow(transform, "RowDecadeSwitch", "ui/Icons/iconAbout");
+            _rowSwitchHistory = Ne2WindowFactory.CreateStatRow(transform, "RowSwitchHistory", "ui/Icons/iconBooks");
+            _rowLifespanRate = Ne2WindowFactory.CreateStatRow(transform, "RowLifespanRate", "ui/Icons/iconPopulation");
         }
 
         private void OnEnable()
@@ -162,61 +197,83 @@ namespace NewEra2.UI
         {
             var mod = ModClass.I;
             var actor = SelectedUnit.unit;
-            if (mod?.CareerSystem == null || actor == null || actor.isRekt() || _rowCareer == null) return;
+            if (mod?.CareerSystem == null || actor == null || actor.isRekt() || _rowTenure == null) return;
 
             var snap = mod.CareerSystem.BuildSnapshot(actor);
             var asset = !string.IsNullOrEmpty(snap.CareerId) ? mod.CareerLibrary.Get(snap.CareerId) : null;
 
             if (_tab != null && asset != null && !string.IsNullOrEmpty(asset.IconPath))
-                SetTabIcon(_tab, asset.IconPath);
+                Ne2WindowFactory.SetTabIcon(_tab, asset.IconPath, "ui/Icons/iconHumans");
 
-            int rows = 5;
+            int rows = 3;
             if (asset != null)
             {
-                SetRow(_rowCareer, GetLoc("ne2.career.row_current"), GetLoc(asset.NameKey), _defaultValueColor);
-                string rankName = GetLoc(CareerLibrary.GetRankLocaleKey(snap.Rank));
-                int tierNum = (int)snap.Rank + 1;
-                SetRow(_rowRank, GetLoc("ne2.career.row_rank"), $"{rankName} ({tierNum} / 4)", _defaultValueColor);
+                string rankName = L(CareerLibrary.GetRankLocaleKey(snap.Rank));
+                Color rankColor = GetRankColor(snap.Rank);
+                _careerIcon.sprite = Ne2WindowFactory.LoadIconSprite(asset.IconPath) ?? Ne2WindowFactory.LoadIconSprite("ui/Icons/iconHumans");
+                _careerIcon.color = Color.white;
+                _careerPlate.color = new Color(1f, 0.98f, 0.90f, 0.85f);
+                _careerOutline.effectColor = rankColor;
+                _careerOutline.enabled = true;
+
+                _careerTitle.font = LocalizedTextManager.current_font;
+                _careerTitle.text = $"{L(asset.NameKey)} · {rankName}";
+                _careerPips.font = LocalizedTextManager.current_font;
+                _careerPips.text = BuildRankPips((int)snap.Rank + 1);
+                _careerPips.color = rankColor;
 
                 if (snap.Rank >= CareerRank.Elite)
                 {
-                    _proficiencyBar.Set(1f, $"{GetLoc("ne2.career.rank.elite")} · {snap.Proficiency:0.0}");
-                    SetRow(_rowTenure, GetLoc("ne2.career.row_tenure"),
-                        $"{snap.ActualTenureYears} {GetLoc("ne2.career.years_unit")} ({GetLoc("ne2.career.eff_short")} {snap.EffectiveTenureYears:0.0})",
+                    _proficiencyBar.Set(1f, $"{L("ne2.career.rank.elite")} · {snap.Proficiency:0.0}");
+                    Ne2WindowFactory.BindStatRow(_rowTenure, L("ne2.career.row_tenure"),
+                        $"{snap.ActualTenureYears} {L("ne2.career.years_unit")} ({L("ne2.career.eff_short")} {snap.EffectiveTenureYears:0.0})",
                         _defaultValueColor);
                 }
                 else
                 {
                     float ratio = snap.NextRankProficiency > 0f ? snap.Proficiency / snap.NextRankProficiency : 0f;
                     _proficiencyBar.Set(ratio, $"{snap.Proficiency:0.0} / {snap.NextRankProficiency:0.#}");
-                    SetRow(_rowTenure, GetLoc("ne2.career.row_tenure"),
-                        $"{snap.ActualTenureYears} {GetLoc("ne2.career.years_unit")} ({GetLoc("ne2.career.eff_short")} {snap.EffectiveTenureYears:0.0} / {snap.NextRankEffectiveYears:0.#})",
+                    Ne2WindowFactory.BindStatRow(_rowTenure, L("ne2.career.row_tenure"),
+                        $"{snap.ActualTenureYears} {L("ne2.career.years_unit")} ({L("ne2.career.eff_short")} {snap.EffectiveTenureYears:0.0} / {snap.NextRankEffectiveYears:0.#})",
                         _defaultValueColor);
                 }
 
-                SetRow(_rowDecadeSwitch, GetLoc("ne2.career.row_switch_timer"),
-                    $"{snap.YearsUntilSwitchReview} {GetLoc("ne2.career.years_unit")}", _defaultValueColor);
+                Ne2WindowFactory.BindStatRow(_rowDecadeSwitch, L("ne2.career.row_switch_timer"),
+                    $"{snap.YearsUntilSwitchReview} {L("ne2.career.years_unit")}", _defaultValueColor);
             }
             else
             {
                 string uninitKey = snap.IsAdult ? "ne2.career.unassigned_adult" : "ne2.career.unassigned_youth";
-                SetRow(_rowCareer, GetLoc("ne2.career.row_current"), GetLoc(uninitKey), MutedValueColor);
-                SetRow(_rowRank, GetLoc("ne2.career.row_rank"), GetLoc("ne2.ui.none"), MutedValueColor);
+                _careerIcon.sprite = Ne2WindowFactory.LoadIconSprite("ui/Icons/iconHumans");
+                _careerIcon.color = Ne2WindowFactory.MutedColor;
+                _careerPlate.color = new Color(0.55f, 0.58f, 0.54f, 0.55f);
+                _careerOutline.enabled = false;
+
+                _careerTitle.font = LocalizedTextManager.current_font;
+                _careerTitle.text = L(uninitKey);
+                _careerPips.font = LocalizedTextManager.current_font;
+                _careerPips.text = BuildRankPips(0);
+                _careerPips.color = Ne2WindowFactory.MutedColor;
+
                 _proficiencyBar.Set(0f, "0 / " + CareerSystem.RegularReqProficiency.ToString("0"));
-                SetRow(_rowTenure, GetLoc("ne2.career.row_tenure"), "0", MutedValueColor);
-                SetRow(_rowDecadeSwitch, GetLoc("ne2.career.row_switch_timer"), GetLoc("ne2.ui.none"), MutedValueColor);
+                Ne2WindowFactory.BindStatRow(_rowTenure, L("ne2.career.row_tenure"), "0", Ne2WindowFactory.MutedColor);
+                Ne2WindowFactory.BindStatRow(_rowDecadeSwitch, L("ne2.career.row_switch_timer"), L("ne2.ui.none"), Ne2WindowFactory.MutedColor);
             }
 
-            SetRow(_rowLifespanRate, GetLoc("ne2.career.row_lifespan_rate"),
+            string bonusText = FormatBonusStats(snap);
+            _careerBonuses.font = LocalizedTextManager.current_font;
+            _careerBonuses.text = string.IsNullOrEmpty(bonusText) ? string.Empty : bonusText;
+
+            Ne2WindowFactory.BindStatRow(_rowLifespanRate, L("ne2.career.row_lifespan_rate"),
                 $"{snap.SpeciesBaseLifespan:0} · x{snap.SlowdownFactor:0.00}", _defaultValueColor);
 
             if (snap.SwitchCount > 0)
             {
                 var prevAsset = !string.IsNullOrEmpty(snap.PreviousCareerId) ? mod.CareerLibrary.Get(snap.PreviousCareerId) : null;
                 string prevText = prevAsset != null
-                    ? $"{snap.SwitchCount} ({GetLoc(prevAsset.NameKey)})"
+                    ? $"{snap.SwitchCount} ({L(prevAsset.NameKey)})"
                     : snap.SwitchCount.ToString();
-                SetRow(_rowSwitchHistory, GetLoc("ne2.career.row_switch_history"), prevText, _defaultValueColor);
+                Ne2WindowFactory.BindStatRow(_rowSwitchHistory, L("ne2.career.row_switch_history"), prevText, _defaultValueColor);
                 _rowSwitchHistory.gameObject.SetActive(true);
                 rows++;
             }
@@ -225,13 +282,29 @@ namespace NewEra2.UI
                 _rowSwitchHistory.gameObject.SetActive(false);
             }
 
-            string bonusText = FormatBonusStats(snap);
-            SetRow(_rowGrowthBonuses, GetLoc("ne2.career.row_bonuses"),
-                string.IsNullOrEmpty(bonusText) ? GetLoc("ne2.ui.none") : bonusText,
-                string.IsNullOrEmpty(bonusText) ? MutedValueColor : _defaultValueColor);
-            rows++;
-
             VisibleRowCount = rows;
+        }
+
+        private static string BuildRankPips(int filled)
+        {
+            var chars = new char[7];
+            for (int i = 0; i < 4; i++)
+            {
+                chars[i * 2] = i < filled ? '\u25C6' : '\u25C7';
+                if (i < 3) chars[i * 2 + 1] = ' ';
+            }
+            return new string(chars);
+        }
+
+        private static Color GetRankColor(CareerRank rank)
+        {
+            switch (rank)
+            {
+                case CareerRank.Regular: return Toolbox.makeColor("#D49B54");
+                case CareerRank.Senior: return Toolbox.makeColor("#C2CEDE");
+                case CareerRank.Elite: return Toolbox.makeColor("#F5CE57");
+                default: return Toolbox.makeColor("#B9C9A8");
+            }
         }
 
         private static string FormatBonusStats(UnitCareerSnapshot snap)
@@ -244,55 +317,6 @@ namespace NewEra2.UI
             return parts.Count > 0 ? string.Join(" ", parts) : string.Empty;
         }
 
-        private static void SetTabIcon(WindowMetaTab tab, string spritePath)
-        {
-            var iconImg = tab.GetComponentsInChildren<Image>(true).FirstOrDefault(img => img.transform != tab.transform);
-            if (iconImg == null) return;
-            var sprite = SpriteTextureLoader.getSprite(spritePath) ?? SpriteTextureLoader.getSprite("ui/Icons/iconHumans");
-            if (sprite != null) iconImg.sprite = sprite;
-        }
-
-        private static void SetRow(KeyValueField row, string label, string value, Color valueColor)
-        {
-            row.name_text.font = LocalizedTextManager.current_font;
-            row.value.font = LocalizedTextManager.current_font;
-            row.name_text.text = label;
-            row.value.text = value;
-            row.value.color = valueColor;
-        }
-
-        private static void PlaceAfterMainInfo(WindowMetaTabButtonsContainer tabs, WindowMetaTab tab)
-        {
-            var cg = tab.GetComponent<CanvasGroup>();
-            if (cg != null) cg.alpha = 1f;
-            tab.gameObject.SetActive(true);
-
-            var anchor = tabs._tabs.Find(t => t != tab && IsUsableTab(t) && t.name == MainInfoTabName)
-                ?? tabs._tabs.Find(t => t != tab && IsUsableTab(t));
-            if (anchor == null) return;
-
-            tab.transform.SetParent(anchor.transform.parent, false);
-            tab.transform.SetSiblingIndex(anchor.transform.GetSiblingIndex() + 1);
-        }
-
-        private static bool IsUsableTab(WindowMetaTab tab)
-        {
-            if (tab == null || !tab.gameObject.activeSelf) return false;
-            var cg = tab.GetComponent<CanvasGroup>();
-            return cg == null || cg.alpha > 0.5f;
-        }
-
-        private static float ResolveContentWidth(UnitWindow window)
-        {
-            var vp = window.scroll_window.transform_viewport as RectTransform;
-            if (vp != null && vp.rect.width > 120f)
-                return Mathf.Max(160f, vp.rect.width - 14f);
-            var bg = window.scroll_window.transform.Find("Background") as RectTransform;
-            if (bg != null && bg.rect.width > 140f)
-                return Mathf.Max(160f, bg.rect.width - 36f);
-            return 190f;
-        }
-
-        private static string GetLoc(string key) => LM.Has(key) ? LM.Get(key) : key;
+        private static string L(string key) => Ne2WindowFactory.Localize(key);
     }
 }

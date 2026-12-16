@@ -34,6 +34,9 @@ namespace NewEra2.KingdomManagement
             _entries.Clear();
             if (library == null) return 0;
 
+            int ownedResearchCount = KingdomAdminSystem.CountOwnedResearchNodes(library, ownedDevNodes);
+            float discountMult = ownedDevNodes != null && ownedDevNodes.Contains("dev_royal_chancery") ? 0.95f : 1f;
+
             for (int i = 0; i < library.List.Count; i++)
             {
                 var node = library.List[i];
@@ -41,7 +44,7 @@ namespace NewEra2.KingdomManagement
                 if (node.pool_weight <= 0f || node.alternate_candidate) continue;
                 if (!node.IsUnlocked(kingdom, ownedCivNodes, ownedDevNodes)) continue;
 
-                float cost = Mathf.Max(1f, KingdomDevCost.Compute(node, ownedDevNodes.Count));
+                float cost = Mathf.Max(1f, KingdomDevCost.Compute(node, ownedResearchCount, discountMult));
                 float weight = node.pool_weight
                     * KingdomAdminSystem.GetPolicyNodeWeightMultiplier(policy, node)
                     * KingdomAdminSystem.GetMobilizationNodeWeightMultiplier(mobilization, node);
