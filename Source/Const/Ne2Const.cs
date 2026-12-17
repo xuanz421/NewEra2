@@ -19,26 +19,23 @@ namespace NewEra2.Const
         public const string DataKingdomInitialized = "ne2_k_init";
         public const string DataKingdomLastYear = "ne2_k_last_year";
         public const string DataKingdomDevOwned = "ne2_k_dev_owned";
+        public const string DataKingdomLegacyPermissions = "ne2_k_legacy_permissions";
+        public const string DataKingdomLegacySlot = "ne2_k_legacy_slot";
+        public const string DataKingdomLegacySlotCost = "ne2_k_legacy_slot_cost";
+        public const string DataKingdomLegacySlotXp = "ne2_k_legacy_slot_xp";
+        public const string DataKingdomLegacySlotCity = "ne2_k_legacy_slot_city";
         public const string DataKingdomDevSlotNode = "ne2_k_dev_slot";
         public const string DataKingdomDevSlotReq = "ne2_k_dev_req";
         public const string DataKingdomDevXp = "ne2_k_dev_xp";
         public const string DataKingdomPolicy = "ne2_k_policy";
         public const string DataKingdomPolicyYear = "ne2_k_policy_year";
         public const string DataKingdomPolicyManual = "ne2_k_policy_manual";
-        public const string DataKingdomMobilization = "ne2_k_mob";
+        public const string DataKingdomPolicyTarget = "ne2_k_policy_target";
         public const string DataKingdomAppointment = "ne2_k_appoint";
         public const string DataKingdomAppointmentManual = "ne2_k_appoint_manual";
+        public const string DataKingdomAppointmentTarget = "ne2_k_appoint_target";
         public const string DataKingdomEnnoblement = "ne2_k_ennoble";
         public const string DataKingdomEnnoblementManual = "ne2_k_ennoble_manual";
-        public const string DataKingdomMobilizationManual = "ne2_k_mob_manual";
-        public const string DataKingdomTax = "ne2_k_tax";
-        public const string DataKingdomTaxManual = "ne2_k_tax_manual";
-        public const string DataKingdomConscription = "ne2_k_conscript";
-        public const string DataKingdomConscriptionManual = "ne2_k_conscript_manual";
-        public const string DataKingdomSuccession = "ne2_k_succession";
-        public const string DataKingdomSuccessionManual = "ne2_k_succession_manual";
-        public const string DataKingdomProvincialEdict = "ne2_k_prov_edict";
-        public const string DataKingdomProvincialManual = "ne2_k_prov_manual";
         public const string DataKingdomDecisionKingId = "ne2_k_dec_king";
         public const string DataKingdomNobleDecisionYear = "ne2_k_noble_yr";
         public const string DataKingdomChiefScientistId = "ne2_k_chief_sci";
@@ -50,11 +47,10 @@ namespace NewEra2.Const
         // Plan 2.4 gameplay & history persistence keys
         public const string DataCityTransferKingdom = "ne2_city_xfer_k";
         public const string DataCityTransferYear = "ne2_city_xfer_yr";
+        public const string DataLostCapitalId = "ne2_lost_capital_id";
+        public const string DataLostCapitalName = "ne2_lost_capital_name";
         public const string DataActorDrillHealth = "ne2_drill_hp";
         public const string DataActorDrillYear = "ne2_drill_yr";
-        public const string DataKingdomBookXpYear = "ne2_book_xp_yr";
-        public const string DataKingdomBookXpTotal = "ne2_book_xp_sum";
-        public const string DataKingdomBookReadXp = "ne2_book_read_xp";
 
         public const string CivTreeWindowId = "ne2_civ_tree_window";
         public const string KingdomDepartmentsWindowId = "ne2_kingdom_departments";

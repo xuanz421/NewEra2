@@ -38,17 +38,18 @@ namespace NewEra2.Tests
             var oreTech = mod.CityTechnologies.Get(OreProcessing);
             var fieldTech = mod.CityTechnologies.Get(FieldTools);
 
-            bool hadAcademyDev = admin.OwnedDevNodes.Contains(KingdomInstitutionsSystem.AcademyPrerequisiteDevId);
+            var civ = mod.CivTreeManager.Get(kingdom.culture).OwnedNodes;
+            bool hadScholarship = civ.Contains(CivNodeLibrary.CoreScholarshipId);
             var origPolicy = admin.DirectionPolicy;
 
             try
             {
-                admin.OwnedDevNodes.Remove(KingdomInstitutionsSystem.AcademyPrerequisiteDevId);
-                bool unestablishedWithoutDev = inst.GetAcademyStage(kingdom, 45) == AcademyStage.Unestablished
+                civ.Remove(CivNodeLibrary.CoreScholarshipId);
+                bool unestablishedWithoutScholarship = inst.GetAcademyStage(kingdom, 45) == AcademyStage.Unestablished
                     && Approximately(inst.GetDirectionExpMultiplier(kingdom, 45), 1f)
                     && Approximately(inst.GetTechGainMultiplier(kingdom, 45), 1f);
 
-                admin.OwnedDevNodes.Add(KingdomInstitutionsSystem.AcademyPrerequisiteDevId);
+                civ.Add(CivNodeLibrary.CoreScholarshipId);
                 bool unestablishedLowPop = inst.GetAcademyStage(kingdom, KingdomAdminSystem.AcademyPopulationThreshold - 1) == AcademyStage.Unestablished;
                 bool establishedStage = inst.GetAcademyStage(kingdom, 35) == AcademyStage.Established;
 
@@ -65,14 +66,13 @@ namespace NewEra2.Tests
                     && KingdomInstitutionsSystem.MatchesDirectionPolicy(KingdomDirectionPolicy.Industry, fieldTech.Tags)
                     && !KingdomInstitutionsSystem.MatchesDirectionPolicy(KingdomDirectionPolicy.Science, oreTech.Tags);
 
-                bool ok = unestablishedWithoutDev && unestablishedLowPop && establishedStage && multipliersActive && balancedOk && matchIndustry;
+                bool ok = unestablishedWithoutScholarship && unestablishedLowPop && establishedStage && multipliersActive && balancedOk && matchIndustry;
                 Add(ok ? "PASS" : "FAIL", "academy/stepped-and-direction",
-                    $"NoDev={unestablishedWithoutDev}, LowPop={unestablishedLowPop}, Established={establishedStage}, DirMult=x{dirMult:0.00}, GainMult=x{gainMult:0.00}, BalancedRate=x{balancedRate:0.00}, TagMatch={matchIndustry}");
+                    $"NoScholarship={unestablishedWithoutScholarship}, LowPop={unestablishedLowPop}, Established={establishedStage}, DirMult=x{dirMult:0.00}, GainMult=x{gainMult:0.00}, BalancedRate=x{balancedRate:0.00}, TagMatch={matchIndustry}");
             }
             finally
             {
-                if (hadAcademyDev) admin.OwnedDevNodes.Add(KingdomInstitutionsSystem.AcademyPrerequisiteDevId);
-                else admin.OwnedDevNodes.Remove(KingdomInstitutionsSystem.AcademyPrerequisiteDevId);
+                if (!hadScholarship) civ.Remove(CivNodeLibrary.CoreScholarshipId);
                 admin.DirectionPolicy = origPolicy;
                 admin.SaveTo(kingdom);
             }
@@ -145,6 +145,8 @@ namespace NewEra2.Tests
             bool bothCopiedToCapital;
             bool bothScatteredToOuter;
             var libState = inst.GetLibraryState(kingdom);
+            int localTags = mod.CityTechnologySystem.CountTaggedVolumes(outerCity);
+            int capitalTags = mod.CityTechnologySystem.CountTaggedVolumes(capital);
             try
             {
                 if (culOfficer != null)
@@ -181,21 +183,28 @@ namespace NewEra2.Tests
             Add(officerAppointed && dominantScored && parallelQueuedOrDone && bothCopiedToCapital && bothScatteredToOuter ? "PASS" : "FAIL",
                 "library/parallel-copy-and-spread",
                 $"CulOfficer={officerAppointed}, Dominant={dominantScored}, Speed=x{speed:0.00}, Parallel={parallelQueuedOrDone}, Copied={bothCopiedToCapital}, Scattered={bothScatteredToOuter}");
+            int localCopies = mod.CityTechnologySystem.CountTaggedVolumes(outerCity);
+            int capitalCopies = mod.CityTechnologySystem.CountTaggedVolumes(capital);
+            bool separate = localTags >= 1 && localCopies > localTags && capitalCopies > capitalTags
+                && localCopies == mod.CityTechnologySystem.CountTaggedVolumes(outerCity)
+                && CityTechnologySystem.ImprovementChance(localCopies) > CityTechnologySystem.ImprovementChance(localTags);
+            Add(separate ? "PASS" : "FAIL", "library/improvement-tags",
+                $"Local and spread={localTags}->{localCopies}, capital archive={capitalTags}->{capitalCopies}, stable on repeated query={separate}");
+            CheckImprovementReading(capital, outerCity, year);
 
             // === Suppression & loss -> natural recovery ===
             var outerResearch = mod.CityTechnologySystem.GetState(outerCity);
             outerResearch.Learned.Clear();
             outerResearch.Learned["tech_mine"] = year + 3;
-            admin.OwnedDevNodes.Add("dev_quarrying");
-            admin.OwnedDevNodes.Add("dev_mine_plan");
-            admin.OwnedDevNodes.Add("dev_copper_picks");
             var kCiv = mod.CivTreeManager.Get(kingdom.culture).OwnedNodes;
             AddCivWithAncestors(mod.Nodes, kCiv, CivNodeLibrary.CoreTimberHearthId);
             AddCivWithAncestors(mod.Nodes, kCiv, CivNodeLibrary.CoreStoneCopperId);
             bool suppressedFlag = inst.IsTechSuppressedByRoyalArchive(kingdom, LocalCrafts);
             var assigned = new HashSet<string>(StringComparer.Ordinal);
             // Roll 0.50 >= SuppressedInitialPassChance (0.08), so suppressed LocalCrafts is screened out!
-            var blockedBySuppression = mod.CityTechnologySystem.Draw(outerCity, outerResearch, assigned, year + 3, 80f, () => 0.50);
+            var candidate = mod.CityTechnologies.Get(LocalCrafts);
+            outerResearch.Accumulation[LocalCrafts] = candidate.BaseCost;
+            var blockedBySuppression = mod.CityTechnologySystem.Draw(outerCity, outerResearch, assigned, new[] { candidate }, 1f, () => 0.50);
             bool screenedOut = blockedBySuppression == null || blockedBySuppression.Id != LocalCrafts;
 
             // Delete LocalCrafts from capital archive -> suppression immediately lifts and Scattered withdraws!
@@ -204,7 +213,8 @@ namespace NewEra2.Tests
             bool suppressionLifted = !inst.IsTechSuppressedByRoyalArchive(kingdom, LocalCrafts)
                 && !books.HasVolume(outerCity, BookSection.Scattered, LocalCrafts);
             bool eligibleAfterLift = mod.CityTechnologySystem.IsEligible(outerCity, outerResearch, mod.CityTechnologies.Get(LocalCrafts), year + 3);
-            bool naturalRecoveryDraw = eligibleAfterLift && suppressionLifted;
+            bool naturalRecoveryDraw = eligibleAfterLift && suppressionLifted
+                && mod.CityTechnologySystem.Draw(outerCity, outerResearch, assigned, new[] { candidate }, 1f, () => 0.50) == candidate;
 
             // Verify high-stat Chief Cultural Officer completely suppresses daily packet loss (100% mitigation when int+dip >= 19)
             float origInt = culOfficer != null ? culOfficer.stats["intelligence"] : 0f;
@@ -293,7 +303,8 @@ namespace NewEra2.Tests
             var outerState = mod.CityTechnologySystem.GetState(outerCity);
             outerState.Learned.Clear();
             outerState.Slots.Clear();
-            outerState.Slots.Add(new CityResearchSlot { TechnologyId = LocalCrafts, Experience = 54f });
+            outerState.Slots.Add(new CityResearchSlot { TechnologyId = LocalCrafts, Locked = true });
+            outerState.Accumulation[LocalCrafts] = 54f;
             outerState.AnnualExperience = 42.5f;
             outerState.Save(outerCity);
 

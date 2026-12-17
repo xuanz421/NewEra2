@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NeoModLoader.General.UI.Prefabs;
 using NewEra2.Civilization;
+using NewEra2.History;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,7 +15,7 @@ namespace NewEra2.UI
     /// </summary>
     internal static class CultureCivTab
     {
-        private const string TabName = "NewEra2CivTreeTab";
+        internal const string TabName = "NewEra2CivTreeTab";
         private const string ContentName = "NewEra2CivTreeContent";
         private const int MaxParallelRows = 5;
 
@@ -105,9 +106,9 @@ namespace NewEra2.UI
             _openLedgerButton = Ne2WindowFactory.CreateSortActionButton(
                 btnBar,
                 "OpenHistoryLedgerBtn",
-                Ne2WindowFactory.LocalizeOr("ne2.history.open_ledger", "Evolution Ledger"),
+                Ne2WindowFactory.Localize("ne2.history.culture"),
                 halfW,
-                () => Ne2HistoryLedgerWindow.Open(-1),
+                () => Ne2HistoryLedgerWindow.OpenScope(Ne2HistoryEntityType.Culture, SelectedMetas.selected_culture?.getID() ?? -1L),
                 fontSize);
 
             ParallelRows.Clear();
@@ -214,7 +215,7 @@ namespace NewEra2.UI
             if (_openLedgerButton != null)
             {
                 _openLedgerButton.Text.font = LocalizedTextManager.current_font;
-                _openLedgerButton.Text.text = Ne2WindowFactory.LocalizeOr("ne2.history.open_ledger", "Evolution Ledger");
+                _openLedgerButton.Text.text = Ne2WindowFactory.Localize("ne2.history.culture");
             }
 
             for (int i = 0; i < ParallelRows.Count; i++)

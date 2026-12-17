@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NeoModLoader.General.UI.Prefabs;
 using NewEra2.Clans;
+using NewEra2.History;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,6 +25,7 @@ namespace NewEra2.UI
         private KeyValueField _rowInfluenceScale;
         private KeyValueField _rowFocus;
         private SimpleButton _openAffairsButton;
+        private SimpleButton _openHistoryButton;
         private RectTransform _affairRowsHost;
         private readonly List<KeyValueField> _affairRows = new List<KeyValueField>();
         private Color _defaultValueColor;
@@ -90,6 +92,9 @@ namespace NewEra2.UI
                 width - 12f,
                 () => ClanAffairsWindow.Open(SelectedMetas.selected_clan),
                 _rowSeat.name_text.fontSize);
+            _openHistoryButton = Ne2WindowFactory.CreateSortActionButton(
+                transform, "OpenClanHistoryBtn", Ne2WindowFactory.Localize("ne2.clan.history"), width - 12f,
+                () => Ne2HistoryLedgerWindow.OpenScope(Ne2HistoryEntityType.Clan, SelectedMetas.selected_clan?.getID() ?? -1L), _rowSeat.name_text.fontSize);
         }
 
         private void OnEnable()
@@ -146,6 +151,12 @@ namespace NewEra2.UI
             {
                 _openAffairsButton.Text.font = LocalizedTextManager.current_font;
                 _openAffairsButton.Text.text = Ne2WindowFactory.Localize("ne2.clan.open_affairs");
+            }
+
+            if (_openHistoryButton != null)
+            {
+                _openHistoryButton.Text.font = LocalizedTextManager.current_font;
+                _openHistoryButton.Text.text = Ne2WindowFactory.Localize("ne2.clan.history");
             }
 
             while (_affairRows.Count < snap.Affairs.Count)

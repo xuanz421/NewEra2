@@ -217,7 +217,10 @@ namespace NewEra2.UI
             return _cachedKnowledgeBarPrefab;
         }
 
-        internal static ScrollWindow CreateWideWindow(string id, string parentWindowId, string iconPath, float width, float height)
+        internal const float PortraitWidth = 264f;
+        internal const float PortraitHeight = 356f;
+
+        internal static ScrollWindow CreatePortraitWindow(string id, string parentWindowId, string iconPath)
         {
             var native = GetEmptyWindowPrefab();
             var root = new GameObject(id, typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
@@ -226,7 +229,7 @@ namespace NewEra2.UI
 
             var rect = (RectTransform)root.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(width, height);
+            FitPortrait(rect);
 
             var nativeFrame = (RectTransform)native.transform.Find("Background");
             CopyImage(root.GetComponent<Image>(), nativeFrame.GetComponent<Image>());
@@ -289,9 +292,8 @@ namespace NewEra2.UI
             window._close_button_tip.showOnClick = false;
             window.close_sprites = new List<Sprite>(native.close_sprites);
 
-            // Full native scroll area with both vertical & horizontal native scrollbars
             var area = CreateRect("ScrollArea", root.transform);
-            Stretch(area, new Vector2(8f, 24f), new Vector2(-24f, -30f));
+            Stretch(area, new Vector2(8f, 8f), new Vector2(-24f, -30f));
             CopyImage(area.gameObject.AddComponent<Image>(), native.transform_scrollRect.GetComponent<Image>());
 
             var scroll = area.gameObject.AddComponent<ScrollRect>();
@@ -311,7 +313,7 @@ namespace NewEra2.UI
             window.transform_content = content;
             scroll.content = content;
             scroll.viewport = viewport;
-            scroll.horizontal = true;
+            scroll.horizontal = false;
             scroll.vertical = true;
             scroll.movementType = native.scrollRect.movementType;
             scroll.inertia = native.scrollRect.inertia;
@@ -340,24 +342,6 @@ namespace NewEra2.UI
             vScrollbar.navigation = new Navigation { mode = Navigation.Mode.None };
             scroll.verticalScrollbar = vScrollbar;
 
-            // Horizontal native scrollbar
-            var hBar = CreateRect("HorizontalScrollbar", root.transform);
-            hBar.anchorMin = Vector2.zero;
-            hBar.anchorMax = new Vector2(1f, 0f);
-            hBar.offsetMin = new Vector2(8f, 8f);
-            hBar.offsetMax = new Vector2(-24f, 20f);
-            CopyImage(hBar.gameObject.AddComponent<Image>(), native.scrollRect.verticalScrollbar.GetComponent<Image>());
-            var hHandle = CreateImage("Handle", hBar);
-            CopyImage(hHandle, native.scrollRect.verticalScrollbar.image);
-            Stretch(hHandle.rectTransform, new Vector2(0f, 2f), new Vector2(0f, -2f));
-            hHandle.raycastTarget = true;
-            var hScrollbar = hBar.gameObject.AddComponent<Scrollbar>();
-            hScrollbar.handleRect = hHandle.rectTransform;
-            hScrollbar.targetGraphic = hHandle;
-            hScrollbar.direction = Scrollbar.Direction.LeftToRight;
-            hScrollbar.navigation = new Navigation { mode = Navigation.Mode.None };
-            scroll.horizontalScrollbar = hScrollbar;
-
             // Invisible placeholder required by native ScrollWindow.checkGradient()
             var gradient = CreateImage("ScrollGradientPlaceholder", root.transform);
             gradient.enabled = false;
@@ -368,33 +352,22 @@ namespace NewEra2.UI
             return window;
         }
 
-        internal static void ConfigureVerticalScrollOnly(ScrollWindow window)
-        {
-            if (window?.scrollRect == null) return;
-            window.scrollRect.horizontal = false;
-            if (window.scrollRect.horizontalScrollbar != null)
-            {
-                window.scrollRect.horizontalScrollbar.gameObject.SetActive(false);
-                window.scrollRect.horizontalScrollbar = null;
-            }
-            if (window.transform_scrollRect != null)
-                Stretch(window.transform_scrollRect, new Vector2(8f, 8f), new Vector2(-24f, -30f));
-        }
-
-        internal static void FitWindowToCanvas(RectTransform windowRect, float designWidth, float designHeight, float frameMargin)
+        internal static void FitPortrait(RectTransform windowRect)
         {
             if (windowRect == null || CanvasMain.instance == null) return;
+            float frameMargin = Mathf.Max(16f, GetBackOverhang() + 8f);
             var canvasRect = CanvasMain.instance.canvas_windows != null
                 ? (RectTransform)CanvasMain.instance.canvas_windows.rootCanvas.transform
                 : CanvasMain.instance.transformWindows as RectTransform;
 
             float maxW = canvasRect != null && canvasRect.rect.width > 100f
                 ? canvasRect.rect.width - frameMargin * 2f
-                : designWidth;
+                : PortraitWidth;
             float maxH = canvasRect != null && canvasRect.rect.height > 100f
                 ? canvasRect.rect.height - 28f
-                : designHeight;
-            windowRect.sizeDelta = new Vector2(Mathf.Min(designWidth, maxW), Mathf.Min(designHeight, maxH));
+                : PortraitHeight;
+            float height = Mathf.Min(PortraitHeight, maxH);
+            windowRect.sizeDelta = new Vector2(Mathf.Min(PortraitWidth, maxW, height - 8f), height);
         }
 
         internal static float GetBackOverhang()
@@ -455,6 +428,34 @@ namespace NewEra2.UI
                 row.icon.gameObject.SetActive(false);
 
             return row;
+        }
+
+        internal static void WrapStatRow(KeyValueField row)
+        {
+            var layout = row.GetComponent<HorizontalLayoutGroup>();
+            layout.childControlHeight = true;
+            layout.childForceExpandHeight = false;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.padding = new RectOffset(4, 4, 3, 3);
+            var size = row.GetComponent<LayoutElement>() ?? row.gameObject.AddComponent<LayoutElement>();
+            size.minHeight = 21f;
+            size.preferredHeight = -1f;
+            row.name_text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            row.name_text.verticalOverflow = VerticalWrapMode.Overflow;
+            row.name_text.resizeTextForBestFit = false;
+            var label = row.name_text.GetComponent<LayoutElement>();
+            label.minWidth = label.preferredWidth = 0f;
+            label.preferredHeight = -1f;
+            var value = row.value.GetComponent<LayoutElement>();
+            value.flexibleWidth = 0f;
+            value.preferredWidth = -1f;
+            value.minWidth = 12f;
+            value.minHeight = 14f;
+            row.value.horizontalOverflow = HorizontalWrapMode.Overflow;
+            row.value.verticalOverflow = VerticalWrapMode.Overflow;
+            row.value.alignment = TextAnchor.MiddleRight;
+            row.value.resizeTextForBestFit = false;
+            row.value.raycastTarget = false;
         }
 
         internal static void SetRowIcon(KeyValueField row, string iconPath)
@@ -573,7 +574,7 @@ namespace NewEra2.UI
             };
         }
 
-        internal static Ne2OfficerHeader CreateOfficerHeader(Transform parent, int fontSize, string name = "OfficerHeader")
+        internal static Ne2OfficerHeader CreateOfficerHeader(Transform parent, int fontSize, string name = "OfficerHeader", bool stackMetrics = false)
         {
             var sliced = SpriteTextureLoader.getSprite("ui/special/windowInnerSliced");
 
@@ -588,7 +589,7 @@ namespace NewEra2.UI
 
             var le = go.GetComponent<LayoutElement>();
             le.minHeight = 38f;
-            le.preferredHeight = 38f;
+            if (!stackMetrics) le.preferredHeight = 38f;
 
             var h = go.GetComponent<HorizontalLayoutGroup>();
             h.padding = new RectOffset(6, 6, 4, 4);
@@ -650,22 +651,21 @@ namespace NewEra2.UI
             centerLe.minHeight = 28f;
 
             var titleText = CreateText("Title", center, fontSize, new Color(1f, 0.95f, 0.80f, 1f), TextAnchor.MiddleLeft);
-            titleText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            if (!stackMetrics) titleText.horizontalOverflow = HorizontalWrapMode.Overflow;
             var tLe = titleText.gameObject.AddComponent<LayoutElement>();
             tLe.minHeight = 14f;
-            tLe.preferredHeight = 14f;
+            if (!stackMetrics) tLe.preferredHeight = 14f;
 
             var subText = CreateText("Subtitle", center, Mathf.Max(5, fontSize - 1), MutedColor, TextAnchor.MiddleLeft);
-            subText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            if (!stackMetrics) subText.horizontalOverflow = HorizontalWrapMode.Overflow;
             var sLe = subText.gameObject.AddComponent<LayoutElement>();
             sLe.minHeight = 12f;
-            sLe.preferredHeight = 12f;
+            if (!stackMetrics) sLe.preferredHeight = 12f;
 
-            // Right KPI pill host (up to 3 pills)
-            var pillsHost = CreateRect("KpiPills", go.transform);
+            var pillsHost = CreateRect("KpiPills", stackMetrics ? center : go.transform);
             var pillsH = pillsHost.gameObject.AddComponent<HorizontalLayoutGroup>();
             pillsH.spacing = 3f;
-            pillsH.childAlignment = TextAnchor.MiddleRight;
+            pillsH.childAlignment = stackMetrics ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
             pillsH.childControlWidth = true;
             pillsH.childForceExpandWidth = false;
             pillsH.childControlHeight = true;
@@ -762,12 +762,8 @@ namespace NewEra2.UI
                 case NodeSystemKind.Management:
                 {
                     if (nodeId.StartsWith("mgt_dir_", StringComparison.Ordinal)) return LoadIconSprite("ui/Icons/iconCulture");
-                    if (nodeId.StartsWith("mgt_tax_", StringComparison.Ordinal)) return LoadIconSprite("ui/Icons/iconResGold");
-                    if (nodeId.StartsWith("mgt_con_", StringComparison.Ordinal) || nodeId.StartsWith("mgt_mob_", StringComparison.Ordinal)) return LoadIconSprite("ui/Icons/iconWarriors");
                     if (nodeId.StartsWith("mgt_app_", StringComparison.Ordinal)) return LoadIconSprite("ui/Icons/iconCrown");
                     if (nodeId.StartsWith("mgt_enn_", StringComparison.Ordinal)) return LoadIconSprite("ui/Icons/iconClan");
-                    if (nodeId.StartsWith("mgt_suc_", StringComparison.Ordinal)) return LoadIconSprite("ui/Icons/iconKings");
-                    if (nodeId.StartsWith("mgt_prov_", StringComparison.Ordinal)) return LoadIconSprite("ui/Icons/iconCity");
                     return LoadIconSprite("ui/Icons/iconCrown");
                 }
                 default:

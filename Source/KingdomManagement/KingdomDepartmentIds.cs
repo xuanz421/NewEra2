@@ -13,9 +13,9 @@ namespace NewEra2.KingdomManagement
 
     public enum AdminSubPanel
     {
-        KingdomDevelopment = 0,
-        CivilAffairs = 1,
-        NoblePolitics = 2
+        PolicyAndOfficials = 1,
+        History = 2,
+        Affairs = 3
     }
 
     public sealed class KingdomDepartmentDescriptor

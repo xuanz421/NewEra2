@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using NewEra2.Books;
 using NewEra2.Civilization;
 using NewEra2.Const;
 using NewEra2.Core;
@@ -472,6 +473,7 @@ namespace NewEra2.Careers
             float actionBonus = actions > 0 && career.ActionHalfSaturation > 0f
                 ? career.ActionMaxAnnualProficiency * (actions / (actions + career.ActionHalfSaturation))
                 : 0f;
+            if (actionBonus > 0f) actionBonus *= 1f + ImprovementEdition.LearnedPercent(actor, career.Id) * 0.01f;
             float rawProfGain = career.PassiveAnnualProficiency + actionBonus;
             float cultureProfMult = 1f;
             if (actor.culture != null && !actor.culture.isRekt() && ModClass.I?.CivTreeSystem != null)

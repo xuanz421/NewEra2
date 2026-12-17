@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using NewEra2.Books;
-using NewEra2.KingdomManagement;
 
 namespace NewEra2.Core
 {
@@ -29,10 +28,9 @@ namespace NewEra2.Core
         public int StoredWood;
         public int StoredMetals;
 
-        public int UnionRegularDevCount;
         public bool AnyKingdomLibrary;
         public readonly List<CultureKingdomSlice> Kingdoms = new List<CultureKingdomSlice>(4);
-        public readonly HashSet<string> UnionRegularDevScratch = new HashSet<string>(StringComparer.Ordinal);
+        public readonly HashSet<string> RegularCityResearch = new HashSet<string>(StringComparer.Ordinal);
 
         public void Reset()
         {
@@ -49,10 +47,9 @@ namespace NewEra2.Core
             StoredStone = 0;
             StoredWood = 0;
             StoredMetals = 0;
-            UnionRegularDevCount = 0;
             AnyKingdomLibrary = false;
             Kingdoms.Clear();
-            UnionRegularDevScratch.Clear();
+            RegularCityResearch.Clear();
         }
 
         public void AddKingdomCity(Kingdom kingdom, int cityPop, int cityLibs)
@@ -83,7 +80,7 @@ namespace NewEra2.Core
 
     /// <summary>
     /// Aggregates city buildings, stockpiles, book volume counts, kingdom dominance slices,
-    /// and union Kingdom Development coverage in a single O(Cities + Kingdoms) pass during
+    /// and distinct live city research in a single city pass during
     /// CivTreeSystem.ProcessYear, avoiding O(Cultures * Cities) repeated world scans.
     /// Falls back cleanly to a single-culture scan when queried ad-hoc outside an annual batch.
     /// </summary>
@@ -116,28 +113,6 @@ namespace NewEra2.Core
                 }
             }
 
-            var devLib = mod?.KingdomDevLibrary;
-            var adminMgr = mod?.KingdomAdminManager;
-            if (devLib != null && adminMgr != null && devLib.RegularResearchableCount > 0 && World.world?.kingdoms != null)
-            {
-                foreach (var kingdom in World.world.kingdoms)
-                {
-                    if (kingdom == null || kingdom.isRekt() || !kingdom.isCiv() || kingdom.culture == null || kingdom.culture.isRekt())
-                        continue;
-
-                    var ks = adminMgr.Get(kingdom);
-                    if (ks == null || ks.OwnedDevNodes.Count == 0) continue;
-
-                    var metrics = GetOrCreateBatchEntry(kingdom.culture.getID());
-                    foreach (string devId in ks.OwnedDevNodes)
-                    {
-                        var dn = devLib.Get(devId);
-                        if (dn != null && !dn.IsSpecialization && dn.acquisition == KingdomDevAcquisition.Research)
-                            metrics.UnionRegularDevScratch.Add(devId);
-                    }
-                    metrics.UnionRegularDevCount = metrics.UnionRegularDevScratch.Count;
-                }
-            }
         }
 
         public static void EndAnnualBatch()
@@ -175,31 +150,12 @@ namespace NewEra2.Core
                 }
             }
 
-            var devLib = mod?.KingdomDevLibrary;
-            var adminMgr = mod?.KingdomAdminManager;
-            if (devLib != null && adminMgr != null && devLib.RegularResearchableCount > 0 && World.world?.kingdoms != null)
-            {
-                foreach (var kingdom in World.world.kingdoms)
-                {
-                    if (kingdom == null || kingdom.isRekt() || !kingdom.isCiv() || kingdom.culture != culture)
-                        continue;
-                    var ks = adminMgr.Get(kingdom);
-                    if (ks == null || ks.OwnedDevNodes.Count == 0) continue;
-                    foreach (string devId in ks.OwnedDevNodes)
-                    {
-                        var dn = devLib.Get(devId);
-                        if (dn != null && !dn.IsSpecialization && dn.acquisition == KingdomDevAcquisition.Research)
-                            StandaloneScratch.UnionRegularDevScratch.Add(devId);
-                    }
-                }
-                StandaloneScratch.UnionRegularDevCount = StandaloneScratch.UnionRegularDevScratch.Count;
-            }
-
             return StandaloneScratch;
         }
 
         private static void AccumulateCityInto(City city, ICityBooks booksApi, CultureAnnualMetrics m)
         {
+            ModClass.I?.CityTechnologySystem?.CollectRegularResearch(city, m.RegularCityResearch);
             int cityLibs = 0;
             if (city.buildings != null)
             {

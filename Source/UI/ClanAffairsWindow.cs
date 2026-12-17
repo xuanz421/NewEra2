@@ -8,16 +8,8 @@ using UnityEngine.UI;
 
 namespace NewEra2.UI
 {
-    /// <summary>
-    /// Native WorldBox-styled 1-screen Clan Affairs window (Plan 2.2):
-    /// - Top 38px Patriarch live-avatar Ne2OfficerHeader with treasury/influence KPI pills;
-    /// - Recessed Private School tutoring focus strip with native hover tooltips;
-    /// - Compact 44px horizontal affair cards fitting all 3 affairs in one viewport without clipping.
-    /// </summary>
     public sealed class ClanAffairsWindow : MonoBehaviour
     {
-        private const float DesignWidth = 440f;
-        private const float DesignHeight = 336f;
 
         internal static ClanAffairsWindow Instance { get; private set; }
 
@@ -50,8 +42,6 @@ namespace NewEra2.UI
         }
 
         private ScrollWindow _window;
-        private RectTransform _rect;
-        private float _frameMargin;
         private int _nativeFontSize = 7;
         private Color _defaultValueColor;
         private Sprite _innerSlicedSprite;
@@ -87,18 +77,10 @@ namespace NewEra2.UI
 
         private static void Create()
         {
-            float frameMargin = Mathf.Max(16f, Ne2WindowFactory.GetBackOverhang() + 8f);
-            var window = Ne2WindowFactory.CreateWideWindow(
-                Ne2Const.ClanAffairsWindowId,
-                "clan",
-                "iconClan",
-                DesignWidth,
-                DesignHeight);
+            var window = Ne2WindowFactory.CreatePortraitWindow(Ne2Const.ClanAffairsWindowId, "clan", "iconClan");
 
             var panel = window.gameObject.AddComponent<ClanAffairsWindow>();
             panel._window = window;
-            panel._rect = (RectTransform)window.transform;
-            panel._frameMargin = frameMargin;
             panel._innerSlicedSprite = SpriteTextureLoader.getSprite("ui/special/windowInnerSliced");
             var rowSample = Ne2WindowFactory.GetStatRowPrefab();
             if (rowSample != null)
@@ -108,8 +90,6 @@ namespace NewEra2.UI
             }
             Instance = panel;
             panel.BuildLayout();
-
-            Ne2WindowFactory.ConfigureVerticalScrollOnly(window);
 
             ScrollWindow._all_windows[Ne2Const.ClanAffairsWindowId] = window;
             window.create();
@@ -137,7 +117,7 @@ namespace NewEra2.UI
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             // 1. Unified 38px Patriarch Live-Avatar Header
-            _officerHeader = Ne2WindowFactory.CreateOfficerHeader(content, _nativeFontSize, "ClanPatriarchHeader");
+            _officerHeader = Ne2WindowFactory.CreateOfficerHeader(content, _nativeFontSize, "ClanPatriarchHeader", stackMetrics: true);
 
             // 2. Recessed Private School Focus Card
             var focusCard = new GameObject("FocusCard", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
@@ -188,15 +168,12 @@ namespace NewEra2.UI
             fmLe.minHeight = 12f;
 
             _focusGridHost = Ne2WindowFactory.CreateRect("FocusChipsRow", focusCard.transform);
-            var focusH = _focusGridHost.gameObject.AddComponent<HorizontalLayoutGroup>();
+            var focusH = _focusGridHost.gameObject.AddComponent<VerticalLayoutGroup>();
             focusH.spacing = 3f;
             focusH.childControlWidth = true;
             focusH.childForceExpandWidth = true;
             focusH.childControlHeight = true;
-            focusH.childForceExpandHeight = true;
-            var fgLe = _focusGridHost.gameObject.AddComponent<LayoutElement>();
-            fgLe.minHeight = 16f;
-            fgLe.preferredHeight = 16f;
+            focusH.childForceExpandHeight = false;
 
             // 3. Stone banner + compact 1-screen Affairs list
             _affairsBanner = Ne2WindowFactory.CreateStoneBanner(content, "AffairsBanner", _nativeFontSize, "ui/Icons/iconClan");
@@ -213,7 +190,7 @@ namespace NewEra2.UI
 
         private void OnEnable()
         {
-            Ne2WindowFactory.FitWindowToCanvas(_rect, DesignWidth, DesignHeight, _frameMargin);
+            Ne2WindowFactory.FitPortrait((RectTransform)transform);
             Refresh();
         }
 
@@ -313,7 +290,13 @@ namespace NewEra2.UI
         private FocusChipVisual CreateFocusChip(int index)
         {
             var go = new GameObject("FocusChip_" + index, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-            go.transform.SetParent(_focusGridHost, false);
+            if (index % 3 == 0)
+            {
+                var row = Ne2WindowFactory.CreateRect("FocusRow_" + index / 3, _focusGridHost).gameObject.AddComponent<HorizontalLayoutGroup>();
+                row.spacing = 3f;
+                row.childControlWidth = row.childControlHeight = true;
+            }
+            go.transform.SetParent(_focusGridHost.GetChild(index / 3), false);
             var bg = go.GetComponent<Image>();
             bg.sprite = _innerSlicedSprite;
             bg.type = Image.Type.Sliced;
@@ -329,7 +312,9 @@ namespace NewEra2.UI
 
             var label = Ne2WindowFactory.CreateText("Label", go.transform, Mathf.Max(6, _nativeFontSize - 1), InactiveChipText, TextAnchor.MiddleCenter);
             Ne2WindowFactory.Stretch(label.rectTransform, new Vector2(2f, 1f), new Vector2(-2f, -1f));
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 5;
+            label.resizeTextMaxSize = label.fontSize;
 
             var tip = go.AddComponent<TipButton>();
             tip.type = "tip";
@@ -450,7 +435,7 @@ namespace NewEra2.UI
 
         private AffairBlockVisual CreateAffairBlock(int index)
         {
-            var root = new GameObject("AffairCard_" + index, typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            var root = new GameObject("AffairCard_" + index, typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
             root.transform.SetParent(_affairsListHost, false);
 
             var bg = root.GetComponent<Image>();
@@ -459,12 +444,14 @@ namespace NewEra2.UI
             bg.color = new Color(1f, 1f, 1f, 0.50f);
             bg.raycastTarget = false;
 
-            var le = root.GetComponent<LayoutElement>();
-            le.minHeight = 42f;
-            le.preferredHeight = 42f;
-
-            var h = root.GetComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(6, 6, 4, 4);
+            var card = root.GetComponent<VerticalLayoutGroup>();
+            card.padding = new RectOffset(6, 6, 4, 4);
+            card.spacing = 4f;
+            card.childControlWidth = card.childControlHeight = true;
+            card.childForceExpandWidth = true;
+            card.childForceExpandHeight = false;
+            var detail = Ne2WindowFactory.CreateRect("Detail", root.transform);
+            var h = detail.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.spacing = 6f;
             h.childAlignment = TextAnchor.MiddleLeft;
             h.childControlWidth = true;
@@ -474,7 +461,7 @@ namespace NewEra2.UI
 
             // Left 32x34 icon + Lv badge slot
             var badgeGo = new GameObject("IconBadge", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement));
-            badgeGo.transform.SetParent(root.transform, false);
+            badgeGo.transform.SetParent(detail, false);
             var bImg = badgeGo.GetComponent<Image>();
             bImg.sprite = _innerSlicedSprite;
             bImg.type = Image.Type.Sliced;
@@ -509,7 +496,7 @@ namespace NewEra2.UI
             lvLe.preferredHeight = 10f;
 
             // Center title + effect + slim bar
-            var center = Ne2WindowFactory.CreateRect("Center", root.transform);
+            var center = Ne2WindowFactory.CreateRect("Center", detail);
             var cV = center.gameObject.AddComponent<VerticalLayoutGroup>();
             cV.spacing = 3f;
             cV.childAlignment = TextAnchor.MiddleLeft;
@@ -521,38 +508,23 @@ namespace NewEra2.UI
             cLe.flexibleWidth = 1f;
             cLe.minHeight = 30f;
 
-            var infoLine = Ne2WindowFactory.CreateRect("InfoLine", center);
-            var iH = infoLine.gameObject.AddComponent<HorizontalLayoutGroup>();
-            iH.spacing = 4f;
-            iH.childAlignment = TextAnchor.MiddleLeft;
-            iH.childControlWidth = true;
-            iH.childForceExpandWidth = false;
-            iH.childControlHeight = true;
-            iH.childForceExpandHeight = false;
-            var ilLe = infoLine.gameObject.AddComponent<LayoutElement>();
-            ilLe.minHeight = 13f;
-            ilLe.preferredHeight = 13f;
-
-            var nameText = Ne2WindowFactory.CreateText("Name", infoLine, _nativeFontSize, ActiveChipText, TextAnchor.MiddleLeft);
-            nameText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var nameText = Ne2WindowFactory.CreateText("Name", center, _nativeFontSize, ActiveChipText, TextAnchor.MiddleLeft);
             var nLe = nameText.gameObject.AddComponent<LayoutElement>();
             nLe.minHeight = 12f;
 
-            var effectText = Ne2WindowFactory.CreateText("Effect", infoLine, Mathf.Max(5, _nativeFontSize - 1), _defaultValueColor, TextAnchor.MiddleRight);
-            effectText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var effectText = Ne2WindowFactory.CreateText("Effect", center, Mathf.Max(5, _nativeFontSize - 1), _defaultValueColor, TextAnchor.MiddleLeft);
             var eLe = effectText.gameObject.AddComponent<LayoutElement>();
             eLe.flexibleWidth = 1f;
             eLe.minHeight = 12f;
 
             var bar = Ne2WindowFactory.CreateResearchBar("UpgradeBar", center, 12f);
 
-            // Right compact toggle buttons
             var actions = Ne2WindowFactory.CreateRect("Actions", root.transform);
             var aH = actions.gameObject.AddComponent<HorizontalLayoutGroup>();
             aH.spacing = 3f;
             aH.childAlignment = TextAnchor.MiddleRight;
             aH.childControlWidth = true;
-            aH.childForceExpandWidth = false;
+            aH.childForceExpandWidth = true;
             aH.childControlHeight = true;
             aH.childForceExpandHeight = false;
 

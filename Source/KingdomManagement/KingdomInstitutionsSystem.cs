@@ -111,7 +111,7 @@ namespace NewEra2.KingdomManagement
 
     /// <summary>
     /// Plan 1.5 engine driving Capital Academy and Royal Library:
-    /// - Capital Academy: stepped establishment gates (dev_academy_system + population/city tiers),
+    /// - Capital Academy: stepped establishment gates (scholarship + population/city tiers),
     ///   Chief Scientist multipliers (direction XP + numerical tech gain), policy-driven direction allocation,
     ///   and national city research overview.
     /// - Royal Library: capital native-library coupling, Chief Cultural Officer 5-fold capabilities,
@@ -132,6 +132,7 @@ namespace NewEra2.KingdomManagement
 
         public const float SuppressedInitialPassChance = 0.08f;
         public const float SuppressedCandidateWeightFactor = 0.02f;
+        internal const float FocusedTopicWeight = 1.5f;
 
         private readonly KingdomAdminManager _adminManager;
         private readonly KingdomAdminSystem _adminSystem;
@@ -163,7 +164,7 @@ namespace NewEra2.KingdomManagement
         {
             if (kingdom == null || kingdom.isRekt() || kingdom.capital == null || kingdom.capital.isRekt())
                 return AcademyStage.Unestablished;
-            if (!_adminSystem.HasDevelopment(kingdom, AcademyPrerequisiteDevId))
+            if (!_adminSystem.HasAcademyQualification(kingdom))
                 return AcademyStage.Unestablished;
 
             int pop = totalPop >= 0 ? totalPop : KingdomAdminSystem.CountTotalPopulation(kingdom);
@@ -224,10 +225,7 @@ namespace NewEra2.KingdomManagement
             var admin = _adminManager.Get(kingdom);
             if (admin == null) return 1f;
 
-            int cityCount = KingdomAdminSystem.CountLivingCities(kingdom);
-            var activePolicy = cityCount >= KingdomAdminSystem.DirectionPolicyCityThreshold
-                ? admin.DirectionPolicy
-                : KingdomDirectionPolicy.Balanced;
+            var activePolicy = ActivePolicy(kingdom, admin);
 
             float dirMult = GetDirectionExpMultiplier(kingdom);
             if (activePolicy == KingdomDirectionPolicy.Balanced)
@@ -235,6 +233,17 @@ namespace NewEra2.KingdomManagement
 
             return MatchesDirectionPolicy(activePolicy, technology.Tags) ? dirMult : 1f;
         }
+
+        internal KingdomDirectionPolicy GetTopicFocus(Kingdom kingdom)
+        {
+            if (kingdom == null || kingdom.isRekt()) return KingdomDirectionPolicy.Balanced;
+            var policy = ActivePolicy(kingdom, _adminManager.Get(kingdom));
+            return policy != KingdomDirectionPolicy.Balanced && IsAcademyEstablished(kingdom)
+                ? policy : KingdomDirectionPolicy.Balanced;
+        }
+
+        internal KingdomDirectionPolicy ActivePolicy(Kingdom kingdom, KingdomAdminState admin)
+            => admin != null ? _adminSystem.EffectivePolicy(kingdom, admin) : KingdomDirectionPolicy.Balanced;
 
         public static bool MatchesDirectionPolicy(KingdomDirectionPolicy policy, IReadOnlyList<string> tags)
         {
@@ -429,7 +438,7 @@ namespace NewEra2.KingdomManagement
                             SourceCityId = cityId,
                             SourceBookId = book.Id,
                             GroupId = book.GroupId,
-                            PrimaryVolumeId = book.Volumes.Count > 0 ? book.Volumes[0].Id : book.Id,
+                            PrimaryVolumeId = book.Volumes.Count > 0 ? book.Volumes[0].Edition?.Main ?? book.Volumes[0].Id : book.Id,
                             VolumeCount = book.Volumes.Count,
                             ProgressYears = 0f,
                             RequiredYears = DefaultIntegrationYears
@@ -489,7 +498,7 @@ namespace NewEra2.KingdomManagement
                 else
                 {
                     job.VolumeCount = match.Volumes.Count;
-                    if (match.Volumes.Count > 0) job.PrimaryVolumeId = match.Volumes[0].Id;
+                    if (match.Volumes.Count > 0) job.PrimaryVolumeId = match.Volumes[0].Edition?.Main ?? match.Volumes[0].Id;
                 }
             }
         }
@@ -529,7 +538,7 @@ namespace NewEra2.KingdomManagement
 
             var capital = kingdom.capital;
             var candidates = _books.GetBooks(capital, BookSection.Local)
-                .Where(b => b.Kind == BookKind.Technology || b.Kind == BookKind.Codex)
+                .Where(b => b.Kind is BookKind.Technology or BookKind.Codex or BookKind.Improvement)
                 .ToList();
             if (candidates.Count == 0) return false;
 
@@ -575,7 +584,7 @@ namespace NewEra2.KingdomManagement
 
             var capitalTechBooks = libraryActive
                 ? _books.GetBooks(capital, BookSection.Local)
-                    .Where(b => b.Kind == BookKind.Technology || b.Kind == BookKind.Codex)
+                    .Where(b => b.Kind is BookKind.Technology or BookKind.Codex or BookKind.Improvement)
                     .ToList()
                 : new List<CityBookSnapshot>();
             var activeIds = new HashSet<string>(capitalTechBooks.Select(b => b.Id), StringComparer.Ordinal);
@@ -753,7 +762,11 @@ namespace NewEra2.KingdomManagement
                         {
                             TechnologyId = p.TechnologyId ?? string.Empty,
                             Experience = p.Experience,
-                            RequiredExperience = p.RequiredExperience
+                            RequiredExperience = p.RequiredExperience,
+                            Breakthrough = p.Breakthrough,
+                            ReferenceActive = p.ReferenceActive,
+                            IsImprovement = p.IsImprovement,
+                            Paused = p.Paused
                         });
                     }
                     snap.CityResearchStatuses.Add(entry);
@@ -916,10 +929,7 @@ namespace NewEra2.KingdomManagement
             if (_institutions.IsAcademyEstablished(best))
             {
                 var admin = _adminManager?.Get(best);
-                int cityCount = KingdomAdminSystem.CountLivingCities(best);
-                var policy = admin != null && cityCount >= KingdomAdminSystem.DirectionPolicyCityThreshold
-                    ? admin.DirectionPolicy
-                    : KingdomDirectionPolicy.Balanced;
+                var policy = _institutions.ActivePolicy(best, admin);
 
                 info.DominantDirectionPolicy = policy;
                 info.FocusedDomain = MapPolicyToDomain(policy);

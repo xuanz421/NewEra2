@@ -21,6 +21,7 @@ namespace NewEra2.Patch
         {
             if (pFromLoad || SmoothLoader.isLoading() || __state.Kingdom == __instance.kingdom) return;
 
+            ModClass.I?.HistorySystem?.RecordCityTransfer(__instance, __state.Kingdom, __instance.kingdom);
             if (__state.WasCapital && __state.Kingdom != null && !__state.Kingdom.isRekt() && __state.Kingdom.isCiv())
             {
                 ModClass.I?.KingdomInstitutions?.OnCapitalFallen(__state.Kingdom, __instance);
@@ -97,10 +98,30 @@ namespace NewEra2.Patch
 
         [HarmonyPatch(typeof(Building), nameof(Building.addResources))]
         [HarmonyPostfix]
-        private static void CountProducedResources(Building __instance, int __result, int __state)
+        private static void CountProducedResources(Building __instance, string pResourceID, int __result, int __state)
         {
-            if (__state >= 0 && __result > __state)
-                ModClass.I?.CityTechnologySystem?.RecordProduction(__instance.city, __result - __state);
+            if (__state < 0 || __result <= __state) return;
+            var system = ModClass.I?.CityTechnologySystem;
+            if (system == null) return;
+            var city = __instance.city;
+            system.RecordProduction(city, __result - __state);
+            switch (pResourceID)
+            {
+                case "wheat":
+                    system.RecordActivity(city, "tech_field_ditches");
+                    system.RecordActivity(city, "tech_crop_schedule");
+                    system.RecordActivity(city, "tech_farm_management");
+                    system.RecordActivity(city, "tech_grain_stores");
+                    break;
+                case "fish":
+                    system.RecordActivity(city, "tech_dock_ops");
+                    system.RecordActivity(city, "tech_fishery_management");
+                    break;
+                case "common_metals":
+                    system.RecordActivity(city, "tech_mine_timbering");
+                    system.RecordActivity(city, "tech_ore_yard");
+                    break;
+            }
         }
 
         private static void Begin(City city, out City previous)

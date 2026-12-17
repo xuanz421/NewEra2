@@ -1,4 +1,3 @@
-using ai.behaviours;
 using HarmonyLib;
 using NewEra2.Clans;
 
@@ -7,6 +6,33 @@ namespace NewEra2.Patch
     [HarmonyPatch]
     internal static class PatchClans
     {
+        [HarmonyPatch(typeof(ClanManager), nameof(ClanManager.newClan))]
+        [HarmonyPostfix]
+        private static void AfterClanCreated(Actor pFounder, Clan __result)
+        {
+            if (pFounder == null || pFounder.clan != __result || ModClass.I?.ClanAffairsSystem?.FoundingOfficer == pFounder) return;
+            ModClass.I?.HistorySystem?.RecordClanEvent(__result, "clan_created", pFounder);
+        }
+
+        [HarmonyPatch(typeof(Clan), nameof(Clan.setChief))]
+        [HarmonyPostfix]
+        private static void AfterChiefChanged(Clan __instance, Actor pActor)
+        {
+            var chiefs = __instance.data?.past_chiefs;
+            if (pActor == null || chiefs == null || chiefs.Count < 2 || __instance.data.chief_id != pActor.getID()) return;
+            var previous = chiefs[chiefs.Count - 2];
+            if (previous.id != pActor.getID())
+                ModClass.I?.HistorySystem?.RecordClanEvent(__instance, "clan_succession", pActor, previous);
+        }
+
+        [HarmonyPatch(typeof(ClanManager), nameof(ClanManager.removeObject))]
+        [HarmonyPrefix]
+        private static void BeforeClanRemoved(Clan pClan)
+        {
+            if (pClan?.data == null) return;
+            ModClass.I?.HistorySystem?.RecordClanEvent(pClan, "clan_ended", null);
+        }
+
         [HarmonyPatch(typeof(Clan), nameof(Clan.Dispose))]
         [HarmonyPrefix]
         private static void OnClanDispose(Clan __instance)
@@ -71,55 +97,6 @@ namespace NewEra2.Patch
             float s1 = ScoreParentClanForInheritance(pParent1, c1);
             float s2 = ScoreParentClanForInheritance(pParent2, c2);
             __result = s1 >= s2 ? c1 : c2;
-        }
-
-        /// <summary>
-        /// Applies Clan Influence and Seat City stability when non-royal clans compete for a vacant CityLeader post,
-        /// while strictly preserving royal clan priority.
-        /// </summary>
-        [HarmonyPatch(typeof(CityBehCheckLeader), nameof(CityBehCheckLeader.tryGetClanLeader))]
-        [HarmonyPostfix]
-        private static void AfterTryGetClanLeader(City pCity, ref Actor __result)
-        {
-            if (__result == null || pCity == null || pCity.isRekt() || pCity.kingdom == null || pCity.kingdom.isRekt())
-                return;
-
-            var clanSys = ModClass.I?.ClanAffairsSystem;
-            if (clanSys == null) return;
-
-            var royalClan = pCity.kingdom.getKingClan();
-            if (royalClan != null && __result.clan == royalClan)
-                return;
-
-            Actor best = null;
-            float bestScore = float.MinValue;
-            foreach (var city in pCity.kingdom.getCities())
-            {
-                if (city == null || city.isRekt()) continue;
-                foreach (var u in city.getUnits())
-                {
-                    if (u == null || u.isRekt() || !u.isUnitFitToRule() || u.isKing() || u.isCityLeader() || !u.hasClan())
-                        continue;
-                    if (royalClan != null && u.clan == royalClan)
-                        return;
-
-                    float inf = clanSys.GetClanInfluence(u.clan);
-                    var seat = ClanAffairsSystem.ResolveSeatCity(u.clan);
-                    float seatBonus = seat == pCity ? 20f : (u.city == pCity ? 8f : 0f);
-                    float competency = u.stewardship * 2f + u.diplomacy * 1.2f + u.intelligence * 0.8f;
-                    float score = inf * 0.8f + seatBonus + competency;
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        best = u;
-                    }
-                }
-            }
-
-            if (best != null)
-            {
-                __result = best;
-            }
         }
 
         private static float ScoreParentClanForInheritance(Actor parent, Clan clan)

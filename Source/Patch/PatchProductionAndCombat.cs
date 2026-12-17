@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection.Emit;
 using ai.behaviours;
 using HarmonyLib;
+using NewEra2.CityResearch;
 using NewEra2.Const;
 using NewEra2.Gameplay;
 using UnityEngine;
@@ -42,13 +43,19 @@ namespace NewEra2.Patch
                 {
                     float farmChance = techSys.GetNumericalEffect(city, "tech_farm_management");
                     if (farmChance > 0f && Randy.randomChance(farmChance))
+                    {
                         pActor.addToInventory("wheat", 1);
+                        techSys.RecordPractice(city, "tech_farm_management", PracticeSource.Production);
+                    }
 
                     float grainChance = techSys.GetNumericalEffect(city, "tech_grain_stores");
                     if (techSys.GetNumericalEffect(city, "tech_spec_granary_haven") > 0f)
                         grainChance *= 2f;
                     if (grainChance > 0f && Randy.randomChance(grainChance))
+                    {
                         pActor.addToInventory("wheat", 1);
+                        techSys.RecordPractice(city, "tech_grain_stores", PracticeSource.Production);
+                    }
                 }
                 return;
             }
@@ -64,7 +71,10 @@ namespace NewEra2.Patch
                     float oreChance = (kingdom != null && admin != null && admin.HasDevelopment(kingdom, "dev_ore_grading") ? 0.05f : 0f)
                         + (city != null && techSys != null ? techSys.GetNumericalEffect(city, "tech_ore_yard") : 0f);
                     if (oreChance > 0f && Randy.randomChance(oreChance))
+                    {
                         pActor.addToInventory("common_metals", 1);
+                        if (city != null) techSys?.RecordAppliedEffect(city, "tech_ore_yard", PracticeSource.Mining);
+                    }
                 }
 
                 if (kingdom != null && admin != null)
@@ -120,7 +130,10 @@ namespace NewEra2.Patch
                 if (mod.CityTechnologySystem.GetNumericalEffect(city, "tech_spec_granary_haven") > 0f)
                     fishChance *= 1.5f;
                 if (fishChance > 0f && Randy.randomChance(fishChance))
+                {
                     pActor.addToInventory("fish", 1);
+                    mod.CityTechnologySystem.RecordPractice(city, "tech_fishery_management", PracticeSource.Production);
+                }
             }
         }
     }
@@ -157,7 +170,10 @@ namespace NewEra2.Patch
             if (tile == null) return false;
 
             if (BuildingHelper.tryToBuildNear(tile, mineral) && Randy.randomChance(chance))
-                BuildingHelper.tryToBuildNear(tile, mineral);
+            {
+                if (BuildingHelper.tryToBuildNear(tile, mineral) && city != null)
+                    mod.CityTechnologySystem?.RecordAppliedEffect(city, "tech_mine_timbering", PracticeSource.Mining);
+            }
 
             pActor.addLoot(SimGlobals.m.coins_for_mine);
             return false;

@@ -94,15 +94,15 @@ namespace NewEra2
             CareerSystem = new CareerSystem(CareerLibrary, CareerLifespanRules, KingdomAdminManager);
             HistorySystem = new Ne2HistorySystem();
             HistorySystem.RegisterWorldLogAssets();
-            SyncFromModConfig();
-
             InitializeCityResearch();
+            SyncFromModConfig();
 
             CivTreeSystem.OnNodeCompleted += HistorySystem.OnCivNodeCompleted;
             CivTreeSystem.OnEraAdvanced += HistorySystem.OnCultureEraAdvanced;
-            KingdomAdminSystem.OnKingdomDevCompleted += HistorySystem.OnKingdomDevCompleted;
-            KingdomAdminSystem.OnManagementChanged += HistorySystem.OnManagementChanged;
-            CityTechnologySystem.OnCityTechCompleted += HistorySystem.OnCityTechCompleted;
+            KingdomAdminSystem.OnManagementApplied += HistorySystem.RecordManagement;
+            KingdomAdminSystem.OnChiefChanged += HistorySystem.OnChiefChanged;
+            ClanAffairsSystem.OnChiefClanFounded += HistorySystem.OnChiefClanFounded;
+            CityTechnologySystem.OnBreakthrough += HistorySystem.OnCityTechCompleted;
 
             YearlyDriver = new Ne2YearlyDriver();
             YearlyDriver.Register(CityTechnologySystem.PrepareCultureFeedback);
@@ -114,6 +114,7 @@ namespace NewEra2
             YearlyDriver.Register(KingdomInstitutions.ProcessYear);
 
             Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), Ne2Const.HarmonyId);
+            UI.Ne2PowerTab.Ensure();
 
 #if NE2_TESTS
             Tests.CivTreeValidation.RunAll(CivNodeLibrary);
@@ -153,7 +154,7 @@ namespace NewEra2
                 Nodes.Add(node.id, NodeSystemKind.Development, node, requirements);
             }
             foreach (var mgt in KingdomMgtLibrary.Nodes)
-                Nodes.Add(mgt.Id, NodeSystemKind.Management, mgt, mgt.RequirementDevIds);
+                Nodes.Add(mgt.Id, NodeSystemKind.Management, mgt, mgt.RequirementCivIds);
             CityTechnologies = new CityTechnologyLibrary(Nodes);
             RegisterCityTechnologies(CityTechnologies);
             Nodes.LinkAssets();
@@ -172,8 +173,6 @@ namespace NewEra2
             CivExperienceProvider = new KingdomCivExperienceProvider(KingdomAdminManager, KingdomInstitutions);
             CivTreeSystem.SetExperienceProvider(CivExperienceProvider);
             CivTreeSystem.SetFeedbackProvider(CityTechnologySystem.GetCultureFeedback);
-            KingdomAdminSystem.OnKingdomDevCompleted += (kingdom, node) =>
-                CityBooks.QueueDevelopment(kingdom.capital, node.path_id, node.id, 3);
         }
 
         protected virtual void RegisterCityTechnologies(CityTechnologyLibrary library) => library.AddDefaults();
@@ -195,6 +194,7 @@ namespace NewEra2
 
         internal void OnWorldStart()
         {
+            UI.Ne2PowerTab.Ensure();
             ClanAffairsSystem.ApplyVanillaBaseline();
             CareerLifespanRules?.ApplyToVanillaActorAssets();
             SyncFromModConfig();
@@ -246,6 +246,11 @@ namespace NewEra2
                     _civXpFactor = group["NE2_CIV_XP_FACTOR"].FloatVal > 0f ? group["NE2_CIV_XP_FACTOR"].FloatVal : 1f;
                 if (group.ContainsKey("NE2_DIVINE_GUIDANCE"))
                     _divineGuidanceFactor = group["NE2_DIVINE_GUIDANCE"].FloatVal > 0f ? group["NE2_DIVINE_GUIDANCE"].FloatVal : 1f;
+                if (group.ContainsKey("NE2_FOUNDATION_DECAY") && CityTechnologySystem != null)
+                {
+                    float factor = group["NE2_FOUNDATION_DECAY"].FloatVal;
+                    CityTechnologySystem.FoundationDecayFactor = factor >= 0f && factor <= 3f ? factor : 1f;
+                }
                 if (group.ContainsKey("NE2_DISABLE_IMMORTALITY") && CareerSystem != null)
                     CareerSystem.DisableImmortality = group["NE2_DISABLE_IMMORTALITY"].BoolVal;
             }

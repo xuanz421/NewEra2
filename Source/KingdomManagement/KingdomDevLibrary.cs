@@ -135,6 +135,7 @@ namespace NewEra2.KingdomManagement
 
         public bool IsUnlocked(Kingdom kingdom, HashSet<string> ownedCivNodes, HashSet<string> ownedDevNodes)
         {
+            if (acquisition == KingdomDevAcquisition.LegacyOnly) return false;
             if (ownedDevNodes != null && ownedDevNodes.Contains(id)) return false;
             if (alternative != null && ownedDevNodes != null && ownedDevNodes.Contains(alternative.id)) return false;
             if (introductory_choice != null && ownedDevNodes != null
@@ -325,51 +326,6 @@ namespace NewEra2.KingdomManagement
             };
             List.Add(p);
             Dict[id] = p;
-        }
-    }
-
-    /// <summary>
-    /// Kingdom Development cost formula:
-    /// RequiredXp = Round(BaseCost * (1 + Sum(tag.cost_weight)) * Min(1 + 0.01 * OwnedResearchCount, 2.0) * DiscountMult).
-    /// </summary>
-    public static class KingdomDevCost
-    {
-        public const float PioneerBase = 100f;
-        public const float BronzeBase = 240f;
-        public const float SilverBase = 480f;
-        public const float GoldBase = 860f;
-        public const float CountPenaltyPerNode = 0.01f;
-        public const float CountPenaltyCap = 2.0f;
-
-        public static float GetTierBase(KingdomDevTier tier)
-        {
-            switch (tier)
-            {
-                case KingdomDevTier.Bronze: return BronzeBase;
-                case KingdomDevTier.Silver: return SilverBase;
-                case KingdomDevTier.Gold: return GoldBase;
-                default: return PioneerBase;
-            }
-        }
-
-        public static float GetTagMultiplier(KingdomDevNodeAsset node)
-        {
-            float mult = 1f;
-            if (node?.tags == null) return mult;
-            for (int i = 0; i < node.tags.Length; i++)
-            {
-                if (node.tags[i] != null) mult += node.tags[i].cost_weight;
-            }
-            return mult;
-        }
-
-        public static float Compute(KingdomDevNodeAsset node, int ownedCount, float discountMult = 1f)
-        {
-            if (node == null) return 0f;
-            float baseCost = node.base_cost > 0f ? node.base_cost : GetTierBase(node.tier);
-            float countMult = Mathf.Min(1f + CountPenaltyPerNode * Mathf.Max(0, ownedCount), CountPenaltyCap);
-            float mult = discountMult > 0f ? discountMult : 1f;
-            return Mathf.Max(1f, Mathf.Round(baseCost * GetTagMultiplier(node) * countMult * mult));
         }
     }
 
@@ -590,7 +546,7 @@ namespace NewEra2.KingdomManagement
             AddNode("dev_barracks_plan", 220f, "military", new[] { CivNodeLibrary.CoreBronzeArmsId },
                 new[] { "dev_hall_1_plan" }, "ui/Icons/iconWarriors", new[] { TMil, TConst, TBp });
             AddNode("dev_muster_roll", 240f, "military", new[] { CivNodeLibrary.CoreBronzeArmsId },
-                new[] { "dev_barracks_plan" }, "ui/Icons/iconWarriors", new[] { TMil, TAdmin });
+                new[] { "dev_barracks_plan" }, "ui/Icons/iconWarriors", new[] { TMil, TAdmin }, acquisition: KingdomDevAcquisition.LegacyOnly);
             AddNode("dev_fitness", 235f, "military", new[] { CivNodeLibrary.CoreBronzeArmsId },
                 new[] { "dev_barracks_plan" }, "ui/Icons/iconHealth", new[] { TMil, TLife },
                 stats: MakeStats(("health", 10f)));
@@ -884,7 +840,8 @@ namespace NewEra2.KingdomManagement
             float loyaltyBonus = 0f,
             bool secondSlot = false,
             BaseStats stats = null,
-            Func<Kingdom, bool> externalCheck = null)
+            Func<Kingdom, bool> externalCheck = null,
+            KingdomDevAcquisition acquisition = KingdomDevAcquisition.Research)
         {
             var tier = baseCost < 180f ? KingdomDevTier.Pioneer
                 : baseCost < 320f ? KingdomDevTier.Bronze
@@ -895,7 +852,7 @@ namespace NewEra2.KingdomManagement
             {
                 id = id,
                 tier = tier,
-                acquisition = KingdomDevAcquisition.Research,
+                acquisition = acquisition,
                 base_cost = baseCost,
                 path_id = pathId,
                 icon_path = iconPath,

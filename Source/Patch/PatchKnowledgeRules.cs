@@ -1,5 +1,6 @@
 using ai.behaviours;
 using HarmonyLib;
+using NewEra2.Books;
 using NewEra2.Gameplay;
 
 namespace NewEra2.Patch
@@ -25,18 +26,13 @@ namespace NewEra2.Patch
     }
 
     [HarmonyPatch(typeof(BookManager), nameof(BookManager.generateNewBook))]
-    internal static class PatchBookWriteFeedback
+    internal static class PatchBookWritePermission
     {
         private static bool Prefix(Actor pActor, ref Book __result)
         {
             if (pActor == null || Ne2KnowledgeRules.CanWriteAnyBook(pActor)) return true;
             __result = null;
             return false;
-        }
-
-        private static void Postfix(Actor pActor, Book __result)
-        {
-            Ne2KnowledgeRules.OnBookWritten(pActor, __result);
         }
     }
 
@@ -46,6 +42,7 @@ namespace NewEra2.Patch
         private static bool Prefix(Actor pActor, Book pBook)
         {
             if (pActor == null || pBook == null) return true;
+            (ModClass.I?.CityBooks as NativeCityBooks)?.LearnFromImprovement(pActor, pBook);
             var admin = ModClass.I?.KingdomAdminSystem;
             var kingdom = pActor.kingdom;
             bool hasLovers = admin != null && kingdom != null && admin.HasDevelopment(kingdom, "dev_reading_lovers");
@@ -59,7 +56,6 @@ namespace NewEra2.Patch
             pActor.changeHappiness("just_read_book", happiness);
             pActor.addExperience(experience);
             pActor.addMana(pBook.getMana());
-            Ne2KnowledgeRules.OnBookRead(pActor);
             return false;
         }
     }

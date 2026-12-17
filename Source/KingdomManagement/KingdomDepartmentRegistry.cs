@@ -144,67 +144,26 @@ namespace NewEra2.KingdomManagement
             var mod = ModClass.I;
             var adminState = mod?.KingdomAdminManager?.Get(kingdom);
             var adminSystem = mod?.KingdomAdminSystem;
-            var devLib = mod?.KingdomDevLibrary;
 
-            if (adminState != null && adminSystem != null && devLib != null)
+            if (adminState != null && adminSystem != null)
             {
-                adminSystem.EnsureAutomaticDevGrants(kingdom, adminState);
-
-                // Kingdom Development (single-slot + owned node list)
-                snap.DevUnlockedCount = adminState.OwnedDevNodes.Count;
-                snap.DevTotalCount = devLib.List.Count;
                 snap.AdminEfficiencyMultiplier = adminSystem.GetAdminEfficiencyMultiplier(kingdom);
                 snap.GlobalLoyaltyModifier = adminSystem.GetGlobalLoyaltyModifier(kingdom);
-                snap.DevSlotNodeId = adminState.SlotNodeId ?? string.Empty;
-                snap.DevSlotXp = adminState.SlotXp;
-                snap.DevSlotRequiredXp = adminState.SlotRequiredXp;
-                snap.DevLastGain = adminState.LastDevGain;
-                snap.DevTotalPop = adminState.LastDevTotalPop > 0 ? adminState.LastDevTotalPop : totalPop;
-                snap.DevCorePop = adminState.LastDevTotalPop > 0
-                    ? adminState.LastDevCorePop
-                    : Core.Ne2CorePopulation.GetCoreCount(totalPop);
 
-                snap.OwnedDevNodes.Clear();
-                for (int i = 0; i < devLib.List.Count; i++)
-                {
-                    var node = devLib.List[i];
-                    if (adminState.OwnedDevNodes.Contains(node.id))
-                        snap.OwnedDevNodes.Add(node);
-                }
-
-                // Civil Affairs (4 groups)
+                // Policy & Officials (3 groups)
                 snap.DirectionPolicyUnlocked = adminSystem.IsPolicyUnlocked(kingdom, KingdomDirectionPolicy.Science);
-                snap.ActiveDirectionPolicy = snap.DirectionPolicyUnlocked ? adminState.DirectionPolicy : KingdomDirectionPolicy.Balanced;
+                snap.ActiveDirectionPolicy = adminSystem.EffectivePolicy(kingdom, adminState);
+                snap.LockedPolicy = adminState.LockedPolicy;
                 snap.ActiveDirectionPolicyKey = KingdomAdminLocalization.GetPolicyKey(snap.ActiveDirectionPolicy);
                 snap.ManualPolicyLocked = adminState.ManualPolicyLocked;
 
-                snap.ActiveTaxRegime = adminState.TaxRegime;
-                snap.TaxRegimeKey = KingdomAdminLocalization.GetTaxKey(adminState.TaxRegime);
-                snap.ManualTaxLocked = adminState.ManualTaxLocked;
-
-                snap.ActiveConscriptionRule = adminState.ConscriptionRule;
-                snap.ConscriptionRuleKey = KingdomAdminLocalization.GetConscriptionKey(adminState.ConscriptionRule);
-                snap.ManualConscriptionLocked = adminState.ManualConscriptionLocked;
-
-                snap.ActiveMobilizationMode = snap.IsAtWar
-                    ? (adminState.WartimeMobilization == WartimeMobilizationMode.None ? WartimeMobilizationMode.StandardLevy : adminState.WartimeMobilization)
-                    : WartimeMobilizationMode.None;
-                snap.WartimeMobilizationKey = KingdomAdminLocalization.GetMobilizationKey(snap.ActiveMobilizationMode);
-                snap.ManualMobilizationLocked = adminState.ManualMobilizationLocked;
-
-                // Noble Politics (4 groups)
-                snap.ActiveAppointmentRoute = adminState.AppointmentRoute;
-                snap.AppointmentRouteKey = KingdomAdminLocalization.GetAppointmentKey(adminState.AppointmentRoute);
+                snap.ActiveAppointmentRoute = adminSystem.EffectiveRoute(kingdom, adminState);
+                snap.LockedRoute = adminState.LockedRoute;
+                snap.AppointmentRouteKey = KingdomAdminLocalization.GetAppointmentKey(snap.ActiveAppointmentRoute);
                 snap.ManualAppointmentLocked = adminState.ManualAppointmentLocked;
                 snap.ActiveEnnoblementRule = adminState.EnnoblementRule;
                 snap.EnnoblementRuleKey = KingdomAdminLocalization.GetEnnoblementKey(adminState.EnnoblementRule);
                 snap.ManualEnnoblementLocked = adminState.ManualEnnoblementLocked;
-                snap.ActiveSuccessionLaw = adminState.SuccessionLaw;
-                snap.SuccessionLawKey = KingdomAdminLocalization.GetSuccessionKey(adminState.SuccessionLaw);
-                snap.ManualSuccessionLocked = adminState.ManualSuccessionLocked;
-                snap.ActiveProvincialEdict = adminState.ProvincialEdict;
-                snap.ProvincialEdictKey = KingdomAdminLocalization.GetProvincialEdictKey(adminState.ProvincialEdict);
-                snap.ManualProvincialLocked = adminState.ManualProvincialLocked;
 
                 // Chief Officers & live Plan 1.5 Capital Academy + Royal Library snapshots
                 snap.AcademyDirectionKey = snap.ActiveDirectionPolicyKey;

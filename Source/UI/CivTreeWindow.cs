@@ -16,8 +16,6 @@ namespace NewEra2.UI
     public sealed class CivTreeWindow : MonoBehaviour
     {
         private const string TooltipId = "ne2_civ_node";
-        private const float DesignWidth = 640f;
-        private const float DesignHeight = 356f;
         private const float MinZoom = 0.75f;
         private const float MaxZoom = 1.6f;
         private const float ZoomStep = 0.15f;
@@ -44,8 +42,6 @@ namespace NewEra2.UI
         }
 
         private ScrollWindow _window;
-        private RectTransform _rect;
-        private float _frameMargin;
         private RectTransform _canvasRoot;
         private RectTransform _edgesLayer;
         private RectTransform _nodesLayer;
@@ -61,8 +57,8 @@ namespace NewEra2.UI
         private Culture _targetCulture;
         private float _zoom = 1f;
         private int _scrollToRootFrames;
-        private float _activeCanvasWidth;
-        private float _activeCanvasHeight;
+        private readonly Dictionary<string, Vector2> _positions = new Dictionary<string, Vector2>(StringComparer.Ordinal);
+        private readonly List<List<CivNodeAsset>> _levels = new List<List<CivNodeAsset>>();
 
         private static Culture _tooltipCulture;
         private static string _tooltipNodeId;
@@ -83,20 +79,11 @@ namespace NewEra2.UI
         {
             EnsureTooltipRegistered();
 
-            float frameMargin = Mathf.Max(16f, Ne2WindowFactory.GetBackOverhang() + 8f);
-            var window = Ne2WindowFactory.CreateWideWindow(
-                Ne2Const.CivTreeWindowId,
-                "culture",
-                "iconCulture",
-                DesignWidth,
-                DesignHeight);
+            var window = Ne2WindowFactory.CreatePortraitWindow(Ne2Const.CivTreeWindowId, "culture", "iconCulture");
 
             var inst = window.gameObject.AddComponent<CivTreeWindow>();
             Instance = inst;
             inst._window = window;
-            inst._rect = (RectTransform)window.transform;
-            inst._frameMargin = frameMargin;
-            Ne2WindowFactory.FitWindowToCanvas(inst._rect, DesignWidth, DesignHeight, frameMargin);
 
             var statRow = Ne2WindowFactory.GetStatRowPrefab();
             if (statRow?.name_text != null) inst._nativeFontSize = statRow.name_text.fontSize;
@@ -209,7 +196,7 @@ namespace NewEra2.UI
 
         private void OnEnable()
         {
-            Ne2WindowFactory.FitWindowToCanvas(_rect, DesignWidth, DesignHeight, _frameMargin);
+            Ne2WindowFactory.FitPortrait((RectTransform)transform);
             if (_targetCulture == null || _targetCulture.isRekt())
                 _targetCulture = SelectedMetas.selected_culture;
             Refresh();
@@ -231,32 +218,53 @@ namespace NewEra2.UI
                 {
                     Canvas.ForceUpdateCanvases();
                     _window.scrollRect.verticalNormalizedPosition = 0f;
-                    _window.scrollRect.horizontalNormalizedPosition = 0.5f;
                 }
             }
 
-            float wheel = Input.mouseScrollDelta.y;
-            if (Mathf.Abs(wheel) > 0.01f && _window != null && _window.transform_viewport != null)
-            {
-                if (RectTransformUtility.RectangleContainsScreenPoint(_window.transform_viewport, Input.mousePosition))
-                {
-                    _zoom = Mathf.Clamp(_zoom + (wheel > 0f ? ZoomStep : -ZoomStep), MinZoom, MaxZoom);
-                    ApplyZoomLayout();
-                }
-            }
         }
 
         private void ApplyZoomLayout()
         {
-            var graph = ModClass.I?.CivNodeLibrary?.Graph;
-            if (graph == null || _canvasRoot == null || _window == null) return;
+            float position = _window.scrollRect.verticalNormalizedPosition;
+            Refresh();
+            _window.scrollRect.verticalNormalizedPosition = position;
+        }
 
-            float cw = _activeCanvasWidth > 0f ? _activeCanvasWidth : graph.CanvasWidth;
-            float ch = _activeCanvasHeight > 0f ? _activeCanvasHeight : graph.CanvasHeight;
-
-            _canvasRoot.sizeDelta = new Vector2(cw, ch);
+        private void ArrangeNodes(CivTreeGraph graph)
+        {
+            foreach (var level in _levels) level.Clear();
+            _positions.Clear();
+            foreach (var node in graph.TopologicalOrder)
+            {
+                if (_visibilityScratch[node.id] == CivNodeVisibility.Hidden) continue;
+                int depth = graph.Layouts[node.id].Depth;
+                while (_levels.Count <= depth) _levels.Add(new List<CivNodeAsset>());
+                _levels[depth].Add(node);
+            }
+            float width = _window.transform_viewport.rect.width;
+            if (width <= 0f) width = Ne2WindowFactory.PortraitWidth - 32f;
+            _zoom = Mathf.Min(_zoom, width / NodeSlotWidth);
+            float canvasWidth = width / _zoom;
+            int columns = Mathf.Max(1, Mathf.FloorToInt(canvasWidth / NodeSlotWidth));
+            float top = 28f / _zoom;
+            for (int depth = _levels.Count - 1; depth >= 0; depth--)
+            {
+                var level = _levels[depth];
+                level.Sort((left, right) => graph.Layouts[left.id].Position.x.CompareTo(graph.Layouts[right.id].Position.x));
+                for (int first = 0; first < level.Count; first += columns)
+                {
+                    int count = Mathf.Min(columns, level.Count - first);
+                    for (int column = 0; column < count; column++)
+                    {
+                        float center = canvasWidth * 0.5f + (column - (count - 1) * 0.5f) * NodeSlotWidth;
+                        _positions[level[first + column].id] = new Vector2(center, -top - NodeSlotHeight * 0.5f);
+                    }
+                    top += NodeSlotHeight + 12f;
+                }
+            }
+            _canvasRoot.sizeDelta = new Vector2(canvasWidth, top);
             _canvasRoot.localScale = new Vector3(_zoom, _zoom, 1f);
-            _window.transform_content.sizeDelta = new Vector2(cw * _zoom, ch * _zoom);
+            _window.transform_content.sizeDelta = new Vector2(width, top * _zoom);
             if (_zoomLabel != null)
             {
                 _zoomLabel.font = LocalizedTextManager.current_font;
@@ -281,32 +289,8 @@ namespace NewEra2.UI
             string eraTag = CultureCivTab.FormatEraSummary(state);
             _window.titleText.text = $"{baseTitle} · {eraTag}";
 
-            // Dynamically fit canvas height to revealed nodes only (hidden fog leaves no empty dead space).
-            float highestVisibleY = float.MinValue;
-            float lowestVisibleY = float.MaxValue;
+            ArrangeNodes(graph);
             var topo = graph.TopologicalOrder;
-            for (int i = 0; i < topo.Count; i++)
-            {
-                var node = topo[i];
-                if (_visibilityScratch[node.id] == CivNodeVisibility.Hidden) continue;
-                float ny = graph.Layouts[node.id].Position.y;
-                if (ny > highestVisibleY) highestVisibleY = ny;
-                if (ny < lowestVisibleY) lowestVisibleY = ny;
-            }
-
-            float topPad = CivTreeGraph.PaddingY;
-            float yShift = highestVisibleY > float.MinValue ? (-topPad - highestVisibleY) : 0f;
-            float viewportWidth = _window.transform_viewport != null && _window.transform_viewport.rect.width > 100f
-                ? _window.transform_viewport.rect.width
-                : DesignWidth - 36f;
-
-            _activeCanvasWidth = Mathf.Max(graph.CanvasWidth, viewportWidth);
-            _activeCanvasHeight = highestVisibleY > float.MinValue
-                ? Mathf.Max(260f, (highestVisibleY - lowestVisibleY) + topPad * 2f + 44f)
-                : graph.CanvasHeight;
-
-            float xCenterOffset = (_activeCanvasWidth - graph.CanvasWidth) * 0.5f;
-            Vector2 ToCanvas(Vector2 raw) => new Vector2(raw.x + xCenterOffset, raw.y + yShift);
 
             // Bind pooled dependency edges
             int edgeIndex = 0;
@@ -315,14 +299,14 @@ namespace NewEra2.UI
                 var node = topo[i];
                 var nodeVis = _visibilityScratch[node.id];
                 if (nodeVis == CivNodeVisibility.Hidden) continue;
-                Vector2 toPos = ToCanvas(graph.Layouts[node.id].Position);
+                Vector2 toPos = _positions[node.id];
 
                 for (int r = 0; r < node.Requirements.Count; r++)
                 {
                     string reqId = node.Requirements[r];
                     var reqVis = _visibilityScratch[reqId];
                     if (reqVis == CivNodeVisibility.Hidden) continue;
-                    Vector2 fromPos = ToCanvas(graph.Layouts[reqId].Position);
+                    Vector2 fromPos = _positions[reqId];
 
                     bool bothDone = reqVis == CivNodeVisibility.Completed && nodeVis == CivNodeVisibility.Completed;
                     bool unlocking = reqVis == CivNodeVisibility.Completed && nodeVis == CivNodeVisibility.Unlockable;
@@ -346,12 +330,11 @@ namespace NewEra2.UI
                 var node = topo[i];
                 var vis = _visibilityScratch[node.id];
                 if (vis == CivNodeVisibility.Hidden) continue;
-                BindNode(ref nodeIndex, mod.CivNodeLibrary, node, ToCanvas(graph.Layouts[node.id].Position), vis, state);
+                BindNode(ref nodeIndex, mod.CivNodeLibrary, node, _positions[node.id], vis, state);
             }
             for (int i = nodeIndex; i < _nodePool.Count; i++)
                 _nodePool[i].Root.SetActive(false);
 
-            ApplyZoomLayout();
         }
 
         private NodeVisual CreateNodeVisual(int index)
@@ -517,6 +500,16 @@ namespace NewEra2.UI
             Vector2 end = new Vector2(to.x, to.y - 22f);
             float dx = end.x - start.x;
             float dy = end.y - start.y;
+            if (dy > 30f)
+            {
+                float side = from.x + to.x < _canvasRoot.rect.width ? 2f : _canvasRoot.rect.width - 2f;
+                DrawAxisSegment(ref edgeIndex, start.x, start.y, thickness, 6f, color, false);
+                DrawAxisSegment(ref edgeIndex, Mathf.Min(start.x, side), start.y + 6f, Mathf.Abs(start.x - side), thickness, color, true);
+                DrawAxisSegment(ref edgeIndex, side, start.y + 6f, thickness, dy - 12f, color, false);
+                DrawAxisSegment(ref edgeIndex, Mathf.Min(end.x, side), end.y - 6f, Mathf.Abs(end.x - side), thickness, color, true);
+                DrawAxisSegment(ref edgeIndex, end.x, end.y - 6f, thickness, 6f, color, false);
+                return;
+            }
             if (Mathf.Abs(dx) < 1f && Mathf.Abs(dy) < 1f) return;
 
             // Orthogonal 3-segment stepped routing (vertical -> horizontal -> vertical)

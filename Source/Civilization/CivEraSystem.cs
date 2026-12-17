@@ -22,7 +22,7 @@ namespace NewEra2.Civilization
 
     /// <summary>
     /// Culture Era Advancement & TagAmplifiers engine:
-    /// - Hidden CivScore (~62% Civ Nodes + ~22% Kingdom Dev coverage + <=16% Saturated Carriers);
+    /// - Hidden CivScore (~62% Civ Nodes + ~22% city research coverage + <=16% Saturated Carriers);
     /// - 4 Core Era Advancements with mandatory interval cooldown (never regresses on score dips);
     /// - Incremental (80%) + Heritage (20%) tag-cost sampling -> Noise pruning (theta = 0.04)
     ///   -> Power sharpening (alpha = 1.65) -> TagAmplifiers[t] accumulation;
@@ -153,22 +153,16 @@ namespace NewEra2.Civilization
             foreach (string id in state.OwnedNodes)
             {
                 var node = civLibrary.Get(id);
-                if (node == null || node.Kind == CivNodeKind.Root) continue;
+                if (node == null || node.Kind == CivNodeKind.Root || node.Kind == CivNodeKind.Specialization) continue;
                 civPoints += node.BaseCost * 0.026f;
                 if (node.Kind == CivNodeKind.Core)
                     civPoints += 6.5f;
             }
             civPoints = Math.Min(650f, civPoints);
 
-            // 2. Institutional Conversion Score (~22% weight, up to 220 pts)
             var metrics = Ne2AnnualWorldCache.GetOrComputeCultureMetrics(culture);
-            float devPoints = 0f;
-            int totalRegularResearchable = ModClass.I?.KingdomDevLibrary?.RegularResearchableCount ?? 0;
-            if (totalRegularResearchable > 0 && metrics.UnionRegularDevCount > 0)
-            {
-                float ratio = Mathf.Clamp01((float)metrics.UnionRegularDevCount / totalRegularResearchable);
-                devPoints = 220f * ratio;
-            }
+            int total = ModClass.I?.CityTechnologies?.RegularResearchCount ?? 0;
+            float cityPoints = total > 0 ? 220f * Mathf.Clamp01((float)metrics.RegularCityResearch.Count / total) : 0f;
 
             // 3. Saturated Carrier Score (<= 160 pts total via Cap * x / (x + K))
             float pop = Math.Max(0, totalPopulation);
@@ -181,7 +175,7 @@ namespace NewEra2.Civilization
             float bookCarrier = 35f * (metrics.ExtantLocalVolumes / (metrics.ExtantLocalVolumes + 18f));
             float carrierPoints = popCarrier + intCarrier + bldgCarrier + bookCarrier;
 
-            return civPoints + devPoints + carrierPoints;
+            return civPoints + cityPoints + carrierPoints;
         }
 
         public static bool TryAdvanceEra(

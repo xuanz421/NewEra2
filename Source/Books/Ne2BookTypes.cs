@@ -9,6 +9,7 @@ namespace NewEra2.Books
     public static class Ne2BookTypes
     {
         public const string TechSingleId = "ne2_tech_book";
+        public const string ImprovementId = "ne2_improvement_book";
         public const string CodexId = "ne2_codex_book";
         public const string DevCompendiumId = "ne2_dev_compendium";
 
@@ -16,6 +17,8 @@ namespace NewEra2.Books
         {
             var lib = AssetManager.book_types;
             if (lib == null) return;
+
+            Register(lib, ImprovementId, "economy_manual/", "#A8E6AA", 0f, 0f, 0f, 0f, 0f);
 
             Register(
                 lib,
@@ -89,6 +92,7 @@ namespace NewEra2.Books
             switch (kind)
             {
                 case BookKind.Codex: return CodexId;
+                case BookKind.Improvement: return ImprovementId;
                 case BookKind.Development: return DevCompendiumId;
                 default: return TechSingleId;
             }
@@ -117,6 +121,9 @@ namespace NewEra2.Books
             }
             return fallbackId ?? "Book";
         }
+
+        internal static string EditionTitle(ImprovementEdition edition) =>
+            $"{FormatVolumeTitle(BookKind.Technology, edition.Main)} · {edition.CityName} · {edition.Year}";
 
         public static string FormatVolumeTitle(BookKind kind, string volumeId)
         {

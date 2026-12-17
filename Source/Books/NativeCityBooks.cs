@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using NewEra2.CityResearch;
 using NewEra2.KingdomManagement;
 using Newtonsoft.Json;
 
@@ -56,6 +57,21 @@ namespace NewEra2.Books
                 if (records[i].Contains(volumeId)) return true;
             }
             return false;
+        }
+
+        internal bool HasResearchReference(City city, string volumeId)
+        {
+            if (string.IsNullOrEmpty(volumeId) || !IsUsable(city)) return false;
+            var state = GetState(city);
+            return Matches(state.Local) || Matches(GetRecords(city, state, BookSection.Scattered));
+
+            bool Matches(List<CityBookRecord> records)
+            {
+                if (records == null) return false;
+                foreach (var book in records)
+                    if (ResearchReferences.Qualifies(book.Kind, book.Source, book.Strength) && book.Contains(volumeId)) return true;
+                return false;
+            }
         }
 
         public int CountVolumes(City city, BookSection section)
@@ -132,13 +148,19 @@ namespace NewEra2.Books
         public void QueueTechnology(City city, string volumeId, string codexGroupId, int years) =>
             Queue(city, BookKind.Technology, volumeId, codexGroupId, years);
 
+        internal void QueueImprovement(City city, ImprovementEdition edition, int years)
+        {
+            string id = FormattableString.Invariant($"improvement:{city.getID()}:{edition.Main}:{edition.Year}");
+            Queue(city, BookKind.Improvement, id, null, years, edition);
+        }
+
         public void QueueDevelopment(City capital, string pathId, string volumeId, int years)
         {
             if (!IsUsable(capital) || capital.kingdom?.capital != capital || string.IsNullOrEmpty(pathId)) return;
             Queue(capital, BookKind.Development, volumeId, pathId, years);
         }
 
-        private void Queue(City city, BookKind kind, string volumeId, string groupId, int years)
+        private void Queue(City city, BookKind kind, string volumeId, string groupId, int years, ImprovementEdition edition = null)
         {
             if (!IsUsable(city) || string.IsNullOrEmpty(volumeId)) return;
 
@@ -147,6 +169,7 @@ namespace NewEra2.Books
             var job = new BookWritingJob
             {
                 VolumeId = volumeId,
+                Edition = edition,
                 GroupId = string.IsNullOrEmpty(groupId) ? null : groupId,
                 Kind = kind,
                 KingdomId = KingdomId(city),
@@ -164,7 +187,7 @@ namespace NewEra2.Books
         private static bool SameWriting(BookWritingJob existing, BookWritingJob job)
         {
             if (existing.VolumeId != job.VolumeId || existing.Kind != job.Kind) return false;
-            return job.Kind == BookKind.Technology || (existing.KingdomId == job.KingdomId && existing.GroupId == job.GroupId);
+            return job.Kind != BookKind.Development || (existing.KingdomId == job.KingdomId && existing.GroupId == job.GroupId);
         }
 
         public void ProcessYear(City city, int year)
@@ -201,9 +224,20 @@ namespace NewEra2.Books
         {
             if (HasWrittenVolume(state, job)) return;
 
-            string id = job.Kind == BookKind.Development ? "development:" + job.GroupId : "technology:" + job.VolumeId;
+            string id = job.Kind switch
+            {
+                BookKind.Development => "development:" + job.GroupId,
+                BookKind.Improvement => job.VolumeId,
+                _ => "technology:" + job.VolumeId
+            };
             var book = GetOrAddBook(state.Local, city, id, job.Kind, job.GroupId, BookSource.LocalWriting);
-            book.Volumes.Add(new BookVolumeSnapshot(job.VolumeId, city.getID(), job.KingdomId));
+            book.Volumes.Add(new BookVolumeSnapshot(job.VolumeId, city.getID(), job.KingdomId, job.Edition));
+            if (job.Kind is BookKind.Technology or BookKind.Improvement)
+            {
+                var research = ModClass.I?.CityTechnologySystem;
+                research?.RecordPractice(city, "tech_library", PracticeSource.Writing);
+                research?.RecordAppliedEffect(city, "tech_book_scribing", PracticeSource.Writing);
+            }
 
             Language targetLang = job.Kind == BookKind.Development
                 ? ResolveOfficialLanguage(city.kingdom, city)
@@ -234,7 +268,7 @@ namespace NewEra2.Books
             state.Local.Any(book => book.Source == BookSource.LocalWriting
                 && (job.Kind == BookKind.Technology
                     ? book.Kind is BookKind.Technology or BookKind.Codex
-                    : book.Kind == BookKind.Development && book.GroupId == job.GroupId)
+                    : book.Kind == job.Kind && book.GroupId == job.GroupId)
                 && book.Contains(job.VolumeId));
 
         public bool TryCopyToCapital(City source, City capital, string bookId)
@@ -246,7 +280,7 @@ namespace NewEra2.Books
             bool isCodex = book.GroupId != null;
             string copyId = isCodex ? "royal-codex:" + book.GroupId : "royal-" + book.Id;
             var state = GetState(capital);
-            var copy = GetOrAddBook(state.Local, capital, copyId, isCodex ? BookKind.Codex : BookKind.Technology,
+            var copy = GetOrAddBook(state.Local, capital, copyId, isCodex ? BookKind.Codex : book.Kind,
                 book.GroupId, BookSource.CapitalCopy);
             bool changed = false;
             foreach (var volume in book.Volumes)
@@ -394,7 +428,7 @@ namespace NewEra2.Books
                 {
                     var snap = new CityBookSnapshot(
                         copyId,
-                        isCodex ? BookKind.Codex : BookKind.Technology,
+                        isCodex ? BookKind.Codex : localBook.Kind,
                         localBook.GroupId,
                         BookSource.CapitalCopy,
                         oldCapital.getID(),
@@ -497,6 +531,20 @@ namespace NewEra2.Books
             return false;
         }
 
+        internal void LearnFromImprovement(Actor reader, Book book)
+        {
+            if (reader?.data == null || book == null || book.isRekt() || book.data.book_type != Ne2BookTypes.ImprovementId) return;
+            var city = reader.city;
+            if (!IsUsable(city)) return;
+            GetState(city);
+            if (!_byNativeId.TryGetValue(book.id, out var tracked) || tracked.City != city || tracked.Record.Kind != BookKind.Improvement) return;
+            if (tracked.Section == BookSection.Scattered && (tracked.Record.SourceKingdomId != KingdomId(city) || tracked.Record.Strength <= 0f)) return;
+            var language = book.getLanguage();
+            if (!reader.hasTag("can_read_any_book") && (language == null || !reader.hasLanguage()
+                || (reader.language != language && !language.hasTrait("magic_words")))) return;
+            tracked.Record.Volumes[0].Edition?.Teach(reader);
+        }
+
         internal void CollectReadableBooks(City city, Language requiredLanguage, List<Book> output)
         {
             if (!IsUsable(city) || World.world?.books == null || output == null) return;
@@ -510,6 +558,7 @@ namespace NewEra2.Books
         {
             for (int i = 0; i < records.Count; i++)
             {
+                if (records[i].Kind == BookKind.Improvement && records[i].Source == BookSource.Distribution && records[i].Strength <= 0f) continue;
                 long id = records[i].NativeBookId;
                 if (id < 0) continue;
                 var book = World.world.books.get(id);
@@ -722,8 +771,9 @@ namespace NewEra2.Books
         private static void RefreshBookTitleAndLocation(Book book, City hostCity, CityBookRecord record)
         {
             if (book == null || book.isRekt()) return;
-            string firstVol = record.Volumes.Count > 0 ? record.Volumes[0].Id : null;
-            book.setName(Ne2BookTypes.FormatBookTitle(record.Kind, record.GroupId, firstVol, record.Id));
+            var first = record.Volumes.FirstOrDefault();
+            book.setName(first?.Edition != null ? Ne2BookTypes.EditionTitle(first.Edition)
+                : Ne2BookTypes.FormatBookTitle(record.Kind, record.GroupId, first?.Id, record.Id));
         }
 
         private void BurnNativeBookInternal(long nativeBookId)

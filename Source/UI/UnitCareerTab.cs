@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NewEra2.Careers;
+using NewEra2.History;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -29,6 +30,7 @@ namespace NewEra2.UI
         private KeyValueField _rowTenure;
         private KeyValueField _rowDecadeSwitch;
         private KeyValueField _rowSwitchHistory;
+        private Text _historyLabel;
         private KeyValueField _rowLifespanRate;
         private Color _defaultValueColor;
 
@@ -186,6 +188,9 @@ namespace NewEra2.UI
             _rowDecadeSwitch = Ne2WindowFactory.CreateStatRow(transform, "RowDecadeSwitch", "ui/Icons/iconAbout");
             _rowSwitchHistory = Ne2WindowFactory.CreateStatRow(transform, "RowSwitchHistory", "ui/Icons/iconBooks");
             _rowLifespanRate = Ne2WindowFactory.CreateStatRow(transform, "RowLifespanRate", "ui/Icons/iconPopulation");
+            _historyLabel = Ne2WindowFactory.CreateSortActionButton(transform, "OpenActorHistoryBtn",
+                L("ne2.history.actor"), width - 12f,
+                () => Ne2HistoryLedgerWindow.OpenScope(Ne2HistoryEntityType.Actor, SelectedUnit.unit?.getID() ?? -1L), fontSize).Text;
         }
 
         private void OnEnable()
@@ -199,6 +204,8 @@ namespace NewEra2.UI
             var actor = SelectedUnit.unit;
             if (mod?.CareerSystem == null || actor == null || actor.isRekt() || _rowTenure == null) return;
 
+            _historyLabel.font = LocalizedTextManager.current_font;
+            _historyLabel.text = L("ne2.history.actor");
             var snap = mod.CareerSystem.BuildSnapshot(actor);
             var asset = !string.IsNullOrEmpty(snap.CareerId) ? mod.CareerLibrary.Get(snap.CareerId) : null;
 
@@ -218,6 +225,8 @@ namespace NewEra2.UI
 
                 _careerTitle.font = LocalizedTextManager.current_font;
                 _careerTitle.text = $"{L(asset.NameKey)} · {rankName}";
+                int reading = Books.ImprovementEdition.LearnedPercent(actor, asset.Id);
+                if (reading > 0) _careerTitle.text += $" · {L("ne2.book.practice")} +{reading}%";
                 _careerPips.font = LocalizedTextManager.current_font;
                 _careerPips.text = BuildRankPips((int)snap.Rank + 1);
                 _careerPips.color = rankColor;

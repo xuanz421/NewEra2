@@ -27,6 +27,10 @@ namespace NewEra2.Tests
         {
             Boot,
             WaitMap,
+            CheckPrompts,
+            CheckSelection,
+            CheckCopy,
+            CheckFile,
             SpawnAndCheckInit,
             WaitParallelYears,
             CheckParallelAndCoreReveal,
@@ -45,12 +49,14 @@ namespace NewEra2.Tests
             OpenKingdomAdminCz,
             CaptureKingdomAdminCz,
             WaitKingdomAdminCz,
-            SwitchCivilAffairsCz,
-            CaptureKingdomCivilCz,
-            WaitKingdomCivilCz,
-            SwitchAdminSubPanelsCz,
-            CaptureKingdomNobleCz,
-            WaitKingdomNobleCz,
+            SwitchPolicyOfficialsCz,
+            CaptureKingdomPolicyCz,
+            WaitKingdomPolicyCz,
+            ShowAffairs,
+            CaptureAffairs,
+            WaitAffairs,
+            OpenAffair,
+            VerifyAffair,
             SwitchAcademyCz,
             CaptureKingdomAcademyCz,
             WaitKingdomAcademyCz,
@@ -64,6 +70,16 @@ namespace NewEra2.Tests
             OpenCityTechnologyCz,
             CaptureCityTechnologyCz,
             WaitCityTechnologyCz,
+            OpenCityTopicsCz,
+            CaptureCityTopicsCz,
+            WaitCityTopicsCz,
+            CheckCityTopicSelection,
+            CaptureCityFoundationCz,
+            WaitCityFoundationCz,
+            ResizeCityWindow,
+            CaptureCitySmallTopics,
+            WaitCitySmallTopics,
+            RestoreCityWindow,
             CheckInstitutions,
             OpenInstitutionsAcademyCz,
             CaptureInstitutionsAcademyCz,
@@ -102,6 +118,24 @@ namespace NewEra2.Tests
             SaveWorld,
             WaitReload,
             VerifyReload,
+            WaitSuccession,
+            OpenWorldTab,
+            WaitWorldTab,
+            CaptureCityIndex,
+            WaitCityIndex,
+            InspectCity,
+            CheckCity,
+            CheckTechnology,
+            CheckWorldHistory,
+            CheckArchive,
+            OpenPortraitClan,
+            OpenClanHistory,
+            CaptureClanHistory,
+            WaitClanHistory,
+            OpenCityHistory,
+            OpenCultureHistory,
+            OpenActorHistory,
+            FinishGovernance,
             Done
         }
 
@@ -113,8 +147,7 @@ namespace NewEra2.Tests
         private static string _treeEnPath;
         private static string _kingdomTabCzPath;
         private static string _kingdomAdminCzPath;
-        private static string _kingdomCivilCzPath;
-        private static string _kingdomNobleCzPath;
+        private static string _kingdomPolicyCzPath;
         private static string _kingdomAcademyCzPath;
         private static string _kingdomLibraryCzPath;
         private static string _kingdomAdminEnPath;
@@ -128,12 +161,10 @@ namespace NewEra2.Tests
         private static long _targetCultureId;
         private static long _targetKingdomId;
         private static int _savedOwnedCount;
+        private static int _savedEraLevel;
         private static float _savedSampleXp;
         private static string _savedSampleXpNodeId;
         private static int _savedDevOwnedCount;
-        private static string _savedDevSlotNodeId;
-        private static float _savedDevSlotXp;
-        private static float _savedDevSlotReq;
         private static long _savedChiefScientistId;
         private static int _completedEventsObserved;
 
@@ -151,12 +182,17 @@ namespace NewEra2.Tests
             _treeEnPath = Path.ChangeExtension(_reportPath, ".tree-en.png");
             _kingdomTabCzPath = Path.ChangeExtension(_reportPath, ".kingdom-tab-cz.png");
             _kingdomAdminCzPath = Path.ChangeExtension(_reportPath, ".kingdom-admin-cz.png");
-            _kingdomCivilCzPath = Path.ChangeExtension(_reportPath, ".kingdom-civil-cz.png");
-            _kingdomNobleCzPath = Path.ChangeExtension(_reportPath, ".kingdom-noble-cz.png");
+            _kingdomPolicyCzPath = Path.ChangeExtension(_reportPath, ".kingdom-policy-cz.png");
             _kingdomAcademyCzPath = Path.ChangeExtension(_reportPath, ".kingdom-academy-cz.png");
             _kingdomLibraryCzPath = Path.ChangeExtension(_reportPath, ".kingdom-library-cz.png");
             _kingdomAdminEnPath = Path.ChangeExtension(_reportPath, ".kingdom-admin-en.png");
             _cityTechnologyCzPath = Path.ChangeExtension(_reportPath, ".city-technology-cz.png");
+            _cityTopicsCzPath = Path.ChangeExtension(_reportPath, ".city-topics-cz.png");
+            _cityFoundationCzPath = Path.ChangeExtension(_reportPath, ".city-foundation-cz.png");
+            _citySmallTopicsPath = Path.ChangeExtension(_reportPath, ".city-topics-small-en.png");
+            _checkCitySmallWindow = args.Contains("-ne2-city-small-window");
+            _historyExportOnly = args.Contains("-ne2-history-export-only");
+            _governanceOnly = args.Contains("-ne2-governance-only");
             _cityBooksCzPath = Path.ChangeExtension(_reportPath, ".city-books-cz.png");
             _bookTooltipCzPath = Path.ChangeExtension(_reportPath, ".book-tooltip-cz.png");
             _clanTabCzPath = Path.ChangeExtension(_reportPath, ".clan-tab-cz.png");
@@ -193,7 +229,10 @@ namespace NewEra2.Tests
                     case Stage.WaitMap: StepWaitLoading(Stage.SpawnAndCheckInit); break;
                     case Stage.SpawnAndCheckInit: StepSpawnAndCheckInit(); break;
                     case Stage.WaitParallelYears: StepWaitYears(Stage.CheckParallelAndCoreReveal); break;
-                    case Stage.CheckParallelAndCoreReveal: StepCheckParallelAndCoreReveal(); break;
+                    case Stage.CheckParallelAndCoreReveal:
+                        if (_governanceOnly) PrepareGovernance(ResolveTargetKingdom());
+                        else StepCheckParallelAndCoreReveal();
+                        break;
                     case Stage.OpenTabCz: StepOpenTabCz(); break;
                     case Stage.CaptureTabCz: StepCapture(_tabCzPath, Stage.WaitTabCz); break;
                     case Stage.WaitTabCz: StepWaitCapture(_tabCzPath, "ui/tab-cz", Stage.OpenTreeCz); break;
@@ -202,19 +241,21 @@ namespace NewEra2.Tests
                     case Stage.WaitTreeCz: StepWaitCapture(_treeCzPath, "ui/tree-cz", Stage.OpenTreeEn); break;
                     case Stage.OpenTreeEn: StepOpenTree("en", Stage.CaptureTreeEn); break;
                     case Stage.CaptureTreeEn: StepCapture(_treeEnPath, Stage.WaitTreeEn); break;
-                    case Stage.WaitTreeEn: StepWaitCapture(_treeEnPath, "ui/tree-en", Stage.OpenKingdomTabCz); break;
+                    case Stage.WaitTreeEn: StepWaitCapture(_treeEnPath, "ui/tree-en", _governanceOnly ? Stage.OpenPortraitClan : Stage.OpenKingdomTabCz); break;
                     case Stage.OpenKingdomTabCz: StepOpenKingdomTabCz(); break;
                     case Stage.CaptureKingdomTabCz: StepCapture(_kingdomTabCzPath, Stage.WaitKingdomTabCz); break;
                     case Stage.WaitKingdomTabCz: StepWaitCapture(_kingdomTabCzPath, "ui/kingdom-tab-cz", Stage.OpenKingdomAdminCz); break;
                     case Stage.OpenKingdomAdminCz: StepOpenKingdomAdminCz(); break;
                     case Stage.CaptureKingdomAdminCz: StepCapture(_kingdomAdminCzPath, Stage.WaitKingdomAdminCz); break;
-                    case Stage.WaitKingdomAdminCz: StepWaitCapture(_kingdomAdminCzPath, "ui/kingdom-admin-cz", Stage.SwitchCivilAffairsCz); break;
-                    case Stage.SwitchCivilAffairsCz: StepSwitchCivilAffairsCz(); break;
-                    case Stage.CaptureKingdomCivilCz: StepCapture(_kingdomCivilCzPath, Stage.WaitKingdomCivilCz); break;
-                    case Stage.WaitKingdomCivilCz: StepWaitCapture(_kingdomCivilCzPath, "ui/kingdom-civil-cz", Stage.SwitchAdminSubPanelsCz); break;
-                    case Stage.SwitchAdminSubPanelsCz: StepSwitchAdminSubPanelsCz(); break;
-                    case Stage.CaptureKingdomNobleCz: StepCapture(_kingdomNobleCzPath, Stage.WaitKingdomNobleCz); break;
-                    case Stage.WaitKingdomNobleCz: StepWaitCapture(_kingdomNobleCzPath, "ui/kingdom-noble-cz", Stage.SwitchAcademyCz); break;
+                    case Stage.WaitKingdomAdminCz: StepWaitCapture(_kingdomAdminCzPath, "ui/kingdom-admin-cz", Stage.SwitchPolicyOfficialsCz); break;
+                    case Stage.SwitchPolicyOfficialsCz: StepSwitchPolicyOfficialsCz(); break;
+                    case Stage.CaptureKingdomPolicyCz: StepCapture(_kingdomPolicyCzPath, Stage.WaitKingdomPolicyCz); break;
+                    case Stage.WaitKingdomPolicyCz: StepWaitCapture(_kingdomPolicyCzPath, "ui/kingdom-policy-cz", Stage.SwitchAcademyCz); break;
+                    case Stage.ShowAffairs: StepShowAffairs(); break;
+                    case Stage.CaptureAffairs: StepCapture(AffairsPath, Stage.WaitAffairs); break;
+                    case Stage.WaitAffairs: StepWaitCapture(AffairsPath, "ui/affairs", Stage.OpenAffair); break;
+                    case Stage.OpenAffair: StepOpenAffair(); break;
+                    case Stage.VerifyAffair: StepVerifyAffair(); break;
                     case Stage.SwitchAcademyCz: StepSwitchDepartment(KingdomDepartmentIds.CapitalAcademy, 5, "kingdom/dept-academy", Stage.CaptureKingdomAcademyCz); break;
                     case Stage.CaptureKingdomAcademyCz: StepCapture(_kingdomAcademyCzPath, Stage.WaitKingdomAcademyCz); break;
                     case Stage.WaitKingdomAcademyCz: StepWaitCapture(_kingdomAcademyCzPath, "ui/kingdom-academy-cz", Stage.SwitchLibraryCz); break;
@@ -223,11 +264,21 @@ namespace NewEra2.Tests
                     case Stage.WaitKingdomLibraryCz: StepWaitCapture(_kingdomLibraryCzPath, "ui/kingdom-library-cz", Stage.SwitchKingdomAdminEn); break;
                     case Stage.SwitchKingdomAdminEn: StepSwitchKingdomAdminEn(); break;
                     case Stage.CaptureKingdomAdminEn: StepCapture(_kingdomAdminEnPath, Stage.WaitKingdomAdminEn); break;
-                    case Stage.WaitKingdomAdminEn: StepWaitCapture(_kingdomAdminEnPath, "ui/kingdom-admin-en", Stage.CheckCityResearch); break;
+                    case Stage.WaitKingdomAdminEn: StepWaitCapture(_kingdomAdminEnPath, "ui/kingdom-admin-en", _governanceOnly ? Stage.ShowAffairs : Stage.CheckCityResearch); break;
                     case Stage.CheckCityResearch: StepCheckCityResearch(); break;
                     case Stage.OpenCityTechnologyCz: StepOpenCityTechnologyCz(); break;
                     case Stage.CaptureCityTechnologyCz: StepCapture(_cityTechnologyCzPath, Stage.WaitCityTechnologyCz); break;
-                    case Stage.WaitCityTechnologyCz: StepWaitCapture(_cityTechnologyCzPath, "ui/city-technology-cz", Stage.CheckInstitutions); break;
+                    case Stage.WaitCityTechnologyCz: StepWaitCapture(_cityTechnologyCzPath, "ui/city-technology-cz", Stage.OpenCityTopicsCz); break;
+                    case Stage.OpenCityTopicsCz: StepOpenCityTopics(); break;
+                    case Stage.CaptureCityTopicsCz: StepCapture(_cityTopicsCzPath, Stage.WaitCityTopicsCz); break;
+                    case Stage.WaitCityTopicsCz: StepWaitCapture(_cityTopicsCzPath, "ui/city-topics-cz", Stage.CheckCityTopicSelection); break;
+                    case Stage.CheckCityTopicSelection: StepCheckCityTopicSelection(); break;
+                    case Stage.CaptureCityFoundationCz: StepCapture(_cityFoundationCzPath, Stage.WaitCityFoundationCz); break;
+                    case Stage.WaitCityFoundationCz: StepWaitCapture(_cityFoundationCzPath, "ui/city-foundation-cz", _checkCitySmallWindow ? Stage.ResizeCityWindow : Stage.CheckInstitutions); break;
+                    case Stage.ResizeCityWindow: StepResizeCityWindow(); break;
+                    case Stage.CaptureCitySmallTopics: StepCapture(_citySmallTopicsPath, Stage.WaitCitySmallTopics); break;
+                    case Stage.WaitCitySmallTopics: StepWaitCapture(_citySmallTopicsPath, "ui/city-topics-small-en", Stage.RestoreCityWindow); break;
+                    case Stage.RestoreCityWindow: StepRestoreCityWindow(); break;
                     case Stage.CheckInstitutions: StepCheckInstitutions(); break;
                     case Stage.OpenInstitutionsAcademyCz: StepOpenInstitutionsDeptCz(KingdomDepartmentIds.CapitalAcademy, Stage.CaptureInstitutionsAcademyCz); break;
                     case Stage.CaptureInstitutionsAcademyCz: StepCapture(_kingdomAcademyCzPath, Stage.WaitInstitutionsAcademyCz); break;
@@ -248,7 +299,7 @@ namespace NewEra2.Tests
                     case Stage.WaitClanTabCz: StepWaitCapture(_clanTabCzPath, "ui/clan-tab-cz", Stage.OpenClanAffairsCz); break;
                     case Stage.OpenClanAffairsCz: StepOpenClanAffairsWindow("cz", Stage.CaptureClanAffairsCz); break;
                     case Stage.CaptureClanAffairsCz: StepCapture(_clanAffairsCzPath, Stage.WaitClanAffairsCz); break;
-                    case Stage.WaitClanAffairsCz: StepWaitCapture(_clanAffairsCzPath, "ui/clan-affairs-cz", Stage.OpenClanAffairsEn); break;
+                    case Stage.WaitClanAffairsCz: StepWaitCapture(_clanAffairsCzPath, "ui/clan-affairs-cz", _governanceOnly ? Stage.OpenClanHistory : Stage.OpenClanAffairsEn); break;
                     case Stage.OpenClanAffairsEn: StepOpenClanAffairsWindow("en", Stage.CaptureClanAffairsEn); break;
                     case Stage.CaptureClanAffairsEn: StepCapture(_clanAffairsEnPath, Stage.WaitClanAffairsEn); break;
                     case Stage.WaitClanAffairsEn: StepWaitCapture(_clanAffairsEnPath, "ui/clan-affairs-en", Stage.CheckCareers); break;
@@ -264,8 +315,47 @@ namespace NewEra2.Tests
                     case Stage.CaptureHistoryLedgerCz: StepCapture(_historyLedgerCzPath, Stage.WaitHistoryLedgerCz); break;
                     case Stage.WaitHistoryLedgerCz: StepWaitCapture(_historyLedgerCzPath, "ui/history-ledger-cz", Stage.SaveWorld); break;
                     case Stage.SaveWorld: StepSaveWorld(); break;
-                    case Stage.WaitReload: StepWaitLoading(Stage.VerifyReload); break;
+                    case Stage.WaitReload:
+                        Config.paused = true;
+                        StepWaitLoading(Stage.VerifyReload);
+                        break;
                     case Stage.VerifyReload: StepVerifyReload(); break;
+                    case Stage.OpenWorldTab: StepWorldTab(); break;
+                    case Stage.WaitWorldTab:
+                        if (!File.Exists(WorldTabPath)) break;
+                        if (_historyExportOnly)
+                        {
+                            PrepareHistoryExport(World.world.cities.list.First(city => city != null && !city.isRekt()));
+                            ClickWorldButton(Ne2PromptWindow.WindowId, Stage.CheckPrompts);
+                        }
+                        else ClickWorldButton(Ne2CityIndexWindow.WindowId, Stage.CaptureCityIndex);
+                        break;
+                    case Stage.CheckPrompts: CheckPrompts(); break;
+                    case Stage.CheckSelection: CheckSelection(); break;
+                    case Stage.CheckCopy: CheckCopy(); break;
+                    case Stage.CheckFile:
+                        CheckFile();
+                        break;
+                    case Stage.CaptureCityIndex: StepCapture(CityIndexPath, Stage.WaitCityIndex); break;
+                    case Stage.WaitCityIndex: StepWaitCapture(CityIndexPath, "ui/city-index", Stage.InspectCity); break;
+                    case Stage.InspectCity: StepInspectCity(); break;
+                    case Stage.CheckCity: StepCheckCity(); break;
+                    case Stage.CheckTechnology: StepCheckRecords(true); break;
+                    case Stage.CheckWorldHistory: StepCheckRecords(false); break;
+                    case Stage.CheckArchive: StepCheckArchive(); break;
+                    case Stage.OpenPortraitClan:
+                        LocalizedTextManager.instance.setLanguage("cz");
+                        ClanAffairsWindow.Open(World.world.clans.get(_historyClanId));
+                        Next(Stage.CaptureClanAffairsCz);
+                        break;
+                    case Stage.OpenClanHistory: StepOpenObjectHistory("clan", ClanAffairsTab.TabName, "OpenClanHistoryBtn", Stage.CaptureClanHistory); break;
+                    case Stage.CaptureClanHistory: StepCapture(ClanHistoryPath, Stage.WaitClanHistory); break;
+                    case Stage.WaitClanHistory: StepWaitCapture(ClanHistoryPath, "ui/clan-history", Stage.OpenCityHistory); break;
+                    case Stage.OpenCityHistory: StepOpenObjectHistory("city", CityTechnologyPanel.TabName, "OpenCityHistoryBtn", Stage.OpenCultureHistory); break;
+                    case Stage.OpenCultureHistory: StepOpenObjectHistory("culture", CultureCivTab.TabName, "OpenHistoryLedgerBtn", Stage.OpenActorHistory); break;
+                    case Stage.OpenActorHistory: StepOpenObjectHistory("unit", UnitCareerTab.TabName, "OpenActorHistoryBtn", Stage.FinishGovernance); break;
+                    case Stage.FinishGovernance: FinishGovernance(); break;
+                    case Stage.WaitSuccession: StepWaitSuccession(); break;
                 }
             }
             catch (Exception e)
@@ -321,6 +411,18 @@ namespace NewEra2.Tests
             _targetCultureId = culture.getID();
             var targetKingdom = FindKingdomForCulture(culture);
             _targetKingdomId = targetKingdom != null ? targetKingdom.getID() : -1;
+            if (_historyExportOnly)
+            {
+                Next(Stage.OpenWorldTab);
+                return;
+            }
+            if (_governanceOnly)
+            {
+                Config.setWorldSpeed("x5");
+                _targetYear = Date.getCurrentYear() + 2;
+                Next(Stage.WaitParallelYears);
+                return;
+            }
 
             var state = ModClass.I.CivTreeManager.Get(culture);
             CheckCivHarvestAndConstruction(culture, state);
@@ -443,28 +545,24 @@ namespace NewEra2.Tests
                 var adminState = ModClass.I.KingdomAdminManager.Get(targetKingdom);
                 var adminSys = ModClass.I.KingdomAdminSystem;
 
-                // 1.0-style single-slot progression: kingdom must have drawn a node into SlotNodeId & gained XP (or completed >= 1 node)
-                bool devProgressed = adminState.OwnedDevNodes.Count >= 1
-                    || (!string.IsNullOrEmpty(adminState.SlotNodeId) && adminState.SlotXp > 0f && adminState.SlotRequiredXp > 0f);
-                Add(devProgressed ? "PASS" : "FAIL", "kingdom/dev-progression",
-                    $"Kingdom={targetKingdom.name}, DevOwned={adminState.OwnedDevNodes.Count}, Slot={adminState.SlotNodeId} ({adminState.SlotXp:0.#}/{adminState.SlotRequiredXp:0.#}), LastGain={adminState.LastDevGain:0.##}");
+                adminSys.ProcessKingdom(targetKingdom, Date.getCurrentYear());
+                ModClass.I.KingdomDepartmentProvider.BuildSnapshot(targetKingdom);
+                bool retired = !adminSys.HasDevelopment(targetKingdom, "dev_tent_plan")
+                    && adminState.OwnedDevNodes.Count == 0 && HasNoDevelopmentSlot(targetKingdom);
+                Add(retired ? "PASS" : "FAIL", "kingdom/dev-retired",
+                    $"Kingdom={targetKingdom.name}, DevOwned={adminState.OwnedDevNodes.Count}, retired={retired}");
 
-                // Seed acquired Dev nodes + an active slot so live UI verifies BOTH native StatBar and path-grouped icon grid
                 adminState.OwnedDevNodes.Add("dev_chieftain_rule");
                 adminState.OwnedDevNodes.Add("dev_tax_census");
                 adminState.OwnedDevNodes.Add("dev_civil_office");
+                state.OwnedNodes.Add(CivNodeLibrary.CoreBureaucracyId);
                 adminState.OwnedDevNodes.Add("dev_house_1_plan");
-                adminState.SlotNodeId = "dev_writing_lib_plan";
-                adminState.SlotRequiredXp = KingdomDevCost.Compute(ModClass.I.KingdomDevLibrary.Get("dev_writing_lib_plan"),
-                    KingdomAdminSystem.CountOwnedResearchNodes(ModClass.I.KingdomDevLibrary, adminState.OwnedDevNodes));
-                adminState.SlotXp = 142.5f;
                 adminState.SaveTo(targetKingdom);
 
-                // Civil Affairs gating check: single-city peacetime kingdom cannot pick non-Balanced policy or wartime mobilization
+                // Direction policy gating check: single-city kingdom cannot pick non-Balanced policy
                 bool policyBlocked = !adminSys.TrySetDirectionPolicy(targetKingdom, KingdomDirectionPolicy.Science, Date.getCurrentYear(), true);
-                bool mobBlocked = !adminSys.TrySetWartimeMobilization(targetKingdom, WartimeMobilizationMode.TotalWar);
-                Add(policyBlocked && mobBlocked ? "PASS" : "FAIL", "kingdom/civil-gating",
-                    $"PolicyBlockedAt1City={policyBlocked}, MobBlockedAtPeace={mobBlocked}");
+                Add(policyBlocked ? "PASS" : "FAIL", "kingdom/policy-gating",
+                    $"PolicyBlockedAt1City={policyBlocked}");
 
                 // Noble Politics route & ennoblement switch check
                 bool routeChanged = adminSys.TrySetAppointmentRoute(targetKingdom, AppointmentRoute.MeritExam, true);
@@ -478,27 +576,24 @@ namespace NewEra2.Tests
                 Add(nobleOk ? "PASS" : "FAIL", "kingdom/noble-controls",
                     $"Route={adminState.AppointmentRoute}, Ennoble={adminState.EnnoblementRule}, Eff=x{effMult:0.00}, LoyaltyMod={loyalMod:+0;-0;0}");
 
-                // Stepped Capital Academy & Chief Scientist gate: blocked before dev_academy_system, active once granted
                 bool gatedBeforeAcademy = !ModClass.I.KingdomInstitutions.IsAcademyEstablished(targetKingdom)
                     && KingdomAdminSystem.ResolveLivingOfficer(targetKingdom, adminState.ChiefScientistActorId) == null;
-                adminState.OwnedDevNodes.Add(KingdomInstitutionsSystem.AcademyPrerequisiteDevId);
+                state.OwnedNodes.Add(CivNodeLibrary.CoreScholarshipId);
+                state.SaveTo(culture);
                 adminSys.RefreshOfficers(targetKingdom, Date.getCurrentYear());
                 var sci = KingdomAdminSystem.ResolveLivingOfficer(targetKingdom, adminState.ChiefScientistActorId);
                 bool chiefOk = gatedBeforeAcademy
                     && ModClass.I.KingdomInstitutions.IsAcademyEstablished(targetKingdom)
                     && sci != null && sci != targetKingdom.king;
                 Add(chiefOk ? "PASS" : "FAIL", "kingdom/chief-scientist",
-                    $"GatedBeforeDev={gatedBeforeAcademy}, ChiefScientist={(sci != null ? sci.getName() + " (INT " + sci.intelligence + ")" : "null")}, ActorId={adminState.ChiefScientistActorId}");
+                    $"GatedBeforeScholarship={gatedBeforeAcademy}, ChiefScientist={(sci != null ? sci.getName() + " (INT " + sci.intelligence + ")" : "null")}, ActorId={adminState.ChiefScientistActorId}");
 
                 _savedDevOwnedCount = adminState.OwnedDevNodes.Count;
-                _savedDevSlotNodeId = adminState.SlotNodeId;
-                _savedDevSlotXp = adminState.SlotXp;
-                _savedDevSlotReq = adminState.SlotRequiredXp;
                 _savedChiefScientistId = adminState.ChiefScientistActorId;
             }
             else
             {
-                Fail("kingdom/dev-progression", "Target kingdom missing during Plan 1.3 verification.");
+                Fail("kingdom/dev-retired", "Target kingdom missing during administration verification.");
                 return;
             }
 
@@ -609,47 +704,35 @@ namespace NewEra2.Tests
             var inst = KingdomDepartmentsWindow.Instance;
             bool ok = inst != null
                 && inst.ActiveDepartmentId == KingdomDepartmentIds.AdminCenter
-                && inst.ActiveAdminSub == AdminSubPanel.KingdomDevelopment
+                && inst.ActiveAdminSub == AdminSubPanel.PolicyAndOfficials
                 && inst.IsHeaderActive;
-            Add(ok ? "PASS" : "FAIL", "kingdom/dept-admin-dev",
+            Add(ok ? "PASS" : "FAIL", "kingdom/dept-admin-default",
                 $"Kingdom={kingdom?.name}, Dept={inst?.ActiveDepartmentId}, Sub={inst?.ActiveAdminSub}, Header={inst?.IsHeaderActive}");
 
             Next(Stage.CaptureKingdomAdminCz);
         }
 
-        private static void StepSwitchCivilAffairsCz()
+        private static void StepSwitchPolicyOfficialsCz()
         {
             var inst = KingdomDepartmentsWindow.Instance;
             if (inst == null)
             {
-                Fail("kingdom/admin-civil", "KingdomDepartmentsWindow instance missing.");
+                Fail("kingdom/admin-policy", "KingdomDepartmentsWindow instance missing.");
                 return;
             }
 
-            inst.SelectAdminSubPanel(AdminSubPanel.CivilAffairs);
-            bool ok = inst.ActiveAdminSub == AdminSubPanel.CivilAffairs && inst.IsHeaderActive;
-            Add(ok ? "PASS" : "FAIL", "kingdom/admin-civil",
+            inst.SelectAdminSubPanel(AdminSubPanel.PolicyAndOfficials);
+            var frame = ((RectTransform)inst.transform).rect;
+            var scroll = inst.GetComponent<ScrollWindow>().scrollRect;
+            bool portrait = frame.height > frame.width && scroll.vertical && !scroll.horizontal
+                && scroll.content.rect.width <= scroll.viewport.rect.width + 1f;
+            Add(portrait ? "PASS" : "FAIL", "ui/kingdom-portrait",
+                $"Frame={frame.size}, content={scroll.content.rect.size}, viewport={scroll.viewport.rect.size}");
+            bool ok = inst.ActiveAdminSub == AdminSubPanel.PolicyAndOfficials && inst.IsHeaderActive;
+            Add(ok ? "PASS" : "FAIL", "kingdom/admin-policy",
                 $"ActiveSub={inst.ActiveAdminSub}, Header={inst.IsHeaderActive}");
 
-            Next(Stage.CaptureKingdomCivilCz);
-        }
-
-        private static void StepSwitchAdminSubPanelsCz()
-        {
-            var inst = KingdomDepartmentsWindow.Instance;
-            if (inst == null)
-            {
-                Fail("kingdom/admin-subpanels", "KingdomDepartmentsWindow instance missing.");
-                return;
-            }
-
-            inst.SelectAdminSubPanel(AdminSubPanel.NoblePolitics);
-
-            bool ok = inst.ActiveAdminSub == AdminSubPanel.NoblePolitics && inst.IsHeaderActive;
-            Add(ok ? "PASS" : "FAIL", "kingdom/admin-subpanels",
-                $"ActiveSub={inst.ActiveAdminSub}, Header={inst.IsHeaderActive}");
-
-            Next(Stage.CaptureKingdomNobleCz);
+            Next(Stage.CaptureKingdomPolicyCz);
         }
 
         private static void StepSwitchDepartment(string departmentId, int expectedRows, string checkId, Stage captureStage)
@@ -679,7 +762,7 @@ namespace NewEra2.Tests
                 return;
             }
 
-            inst.SelectAdminSubPanel(AdminSubPanel.KingdomDevelopment);
+            inst.SelectAdminSubPanel(AdminSubPanel.PolicyAndOfficials);
             Next(Stage.CaptureKingdomAdminEn);
         }
 
@@ -692,6 +775,8 @@ namespace NewEra2.Tests
             }
             if (++_settleFrames < SettleFrames) return;
             World.world.console?.Hide();
+            if (ScrollWindow._current_window?.screen_id == Ne2Const.KingdomDepartmentsWindowId)
+                Tooltip.hideTooltipNow();
             if (File.Exists(path)) File.Delete(path);
             ScreenCapture.CaptureScreenshot(path);
             Next(waitStage);
@@ -701,9 +786,23 @@ namespace NewEra2.Tests
         {
             if (!File.Exists(path) || new FileInfo(path).Length == 0) return;
             bool windowOpen = ScrollWindow._current_window != null && ScrollWindow._current_window.gameObject.activeInHierarchy;
+            if (path == CityIndexPath) windowOpen &= IsPortrait(Ne2CityIndexWindow.WindowId);
+            if (path == _treeCzPath || path == _treeEnPath) windowOpen &= IsPortrait(Ne2Const.CivTreeWindowId);
+            if (path == _clanAffairsCzPath) windowOpen &= IsPortrait(Ne2Const.ClanAffairsWindowId);
+            if (path == _kingdomAdminCzPath) windowOpen &= IsPortrait(Ne2Const.KingdomDepartmentsWindowId);
+            if (path == ClanHistoryPath) windowOpen &= IsPortrait(Ne2Const.HistoryLedgerWindowId);
+            if (path == _historyLedgerCzPath) windowOpen &= ScrollWindow._current_window?.screen_id == Ne2Const.HistoryLedgerWindowId;
             Add(windowOpen ? "PASS" : "FAIL", checkId,
                 $"Captured {Path.GetFileName(path)} ({new FileInfo(path).Length} bytes), ActiveWindow={ScrollWindow._current_window?.screen_id}");
             Next(next);
+        }
+
+        private static bool HasNoDevelopmentSlot(Kingdom kingdom)
+        {
+            kingdom.data.get(Ne2Const.DataKingdomDevSlotNode, out string node, string.Empty);
+            kingdom.data.get(Ne2Const.DataKingdomDevSlotReq, out float cost, 0f);
+            kingdom.data.get(Ne2Const.DataKingdomDevXp, out float experience, 0f);
+            return string.IsNullOrEmpty(node) && cost == 0f && experience == 0f;
         }
 
         private static void StepSaveWorld()
@@ -711,29 +810,8 @@ namespace NewEra2.Tests
             ScrollWindow.hideAllEvent(pWithAnimation: false);
             if (Directory.Exists(_savePath)) Directory.Delete(_savePath, true);
             Tooltip.hideTooltipNow();
-            // Refresh pre-save Culture & Kingdom snapshots right before saving (after intermediate probe stages)
-            var preSaveCulture = World.world.cultures.get(_targetCultureId);
-            if (preSaveCulture != null && !preSaveCulture.isRekt())
-            {
-                var preCivState = ModClass.I.CivTreeManager.Get(preSaveCulture);
-                _savedOwnedCount = preCivState.OwnedNodes.Count;
-                _savedSampleXp = preCivState.GetXp(_savedSampleXpNodeId);
-            }
-            var preSaveKingdom = ResolveTargetKingdom();
-            if (preSaveKingdom != null)
-            {
-                var preKState = ModClass.I.KingdomAdminManager.Get(preSaveKingdom);
-                _savedDevOwnedCount = preKState.OwnedDevNodes.Count;
-                _savedDevSlotNodeId = preKState.SlotNodeId;
-                _savedDevSlotXp = preKState.SlotXp;
-                _savedDevSlotReq = preKState.SlotRequiredXp;
-                _savedChiefScientistId = preKState.ChiefScientistActorId;
-            }
-            RememberCityResearch();
-            RememberInstitutions();
-            RememberNativeBooks();
-            RememberClans();
-            RememberCareers();
+            if (!_governanceOnly) PrepareStandardSave();
+            _savedLedgerSize = ModClass.I.HistorySystem.Entries.Count;
             SaveManager.saveWorldToDirectory(_savePath, pCompress: false, pCheckFolder: false);
             bool saved = File.Exists(Path.Combine(_savePath, SaveManager.name_main_data_non_zip));
             Add(saved ? "PASS" : "FAIL", "persistence/save", "Saved world to " + _savePath);
@@ -747,8 +825,52 @@ namespace NewEra2.Tests
             Next(Stage.WaitReload);
         }
 
+        private static void PrepareStandardSave()
+        {
+            // Refresh pre-save Culture & Kingdom snapshots right before saving (after intermediate probe stages)
+            var preSaveCulture = World.world.cultures.get(_targetCultureId);
+            if (preSaveCulture != null && !preSaveCulture.isRekt())
+            {
+                var preCivState = ModClass.I.CivTreeManager.Get(preSaveCulture);
+                _savedOwnedCount = preCivState.OwnedNodes.Count;
+                _savedEraLevel = preCivState.EraLevel;
+                _savedSampleXp = preCivState.GetXp(_savedSampleXpNodeId);
+            }
+            var preSaveKingdom = ResolveTargetKingdom();
+            if (preSaveKingdom != null)
+            {
+                var preKState = ModClass.I.KingdomAdminManager.Get(preSaveKingdom);
+                bool policySet = ModClass.I.KingdomAdminSystem.TrySetDirectionPolicy(preSaveKingdom,
+                    KingdomDirectionPolicy.Balanced, Date.getCurrentYear(), true);
+                bool locked = policySet && preKState.ManualPolicyLocked && preKState.ManualAppointmentLocked && preKState.ManualEnnoblementLocked;
+                Add(locked ? "PASS" : "FAIL", "persistence/kingdom-locks-before-save",
+                    $"Policy={preKState.ManualPolicyLocked}, Appointment={preKState.ManualAppointmentLocked}, Ennoblement={preKState.ManualEnnoblementLocked}");
+                _savedChiefScientistId = preKState.ChiefScientistActorId;
+                preKState.OwnedDevNodes.Add("dev_dense_quarters");
+                preKState.OwnedDevNodes.Add("dev_writing_lib_plan");
+                preKState.OwnedDevNodes.Remove("dev_chronicles");
+                preKState.SaveTo(preSaveKingdom);
+                _savedDevOwnedCount = preKState.OwnedDevNodes.Count;
+                preSaveKingdom.data.set(Ne2Const.DataKingdomLegacyPermissions, string.Empty);
+                preSaveKingdom.data.set(Ne2Const.DataKingdomDevSlotNode, "dev_chronicles");
+                preSaveKingdom.data.set(Ne2Const.DataKingdomDevSlotReq, 258f);
+                preSaveKingdom.data.set(Ne2Const.DataKingdomDevXp, 142.5f);
+            }
+            RememberCityResearch();
+            RememberInstitutions();
+            RememberNativeBooks();
+            RememberClans();
+            RememberCareers();
+        }
+
         private static void StepVerifyReload()
         {
+            if (_governanceOnly)
+            {
+                VerifyGovernanceReload();
+                Next(Stage.OpenWorldTab);
+                return;
+            }
             var culture = World.world.cultures.get(_targetCultureId);
             if (culture == null || culture.isRekt())
             {
@@ -766,15 +888,37 @@ namespace NewEra2.Tests
             if (reloadedKingdom != null && !reloadedKingdom.isRekt())
             {
                 var kState = ModClass.I.KingdomAdminManager.Get(reloadedKingdom);
+                var permissions = kState.LegacyPermissions.ToArray();
+                bool stable = state.EraLevel == _savedEraLevel && permissions.Contains("dev_dense_quarters")
+                    && permissions.Contains("dev_writing_lib_plan") && !permissions.Contains("dev_chronicles");
+                var repeated = new KingdomAdminState();
+                repeated.LoadFrom(reloadedKingdom);
+                repeated.OwnedDevNodes.Add("dev_chronicles");
+                repeated.SaveTo(reloadedKingdom);
+                repeated.LoadFrom(reloadedKingdom);
+                stable &= repeated.LegacyPermissions.SetEquals(permissions) && HasNoDevelopmentSlot(reloadedKingdom);
+                kState.SaveTo(reloadedKingdom);
+                Add(stable ? "PASS" : "FAIL", "persistence/legacy-permissions",
+                    $"Era={state.EraLevel}/{_savedEraLevel}, permissions={permissions.Length}, repeated load stable={stable}");
                 bool devOwnedMatch = kState.OwnedDevNodes.Count == _savedDevOwnedCount;
-                bool slotMatch = kState.SlotNodeId == _savedDevSlotNodeId
-                    && Math.Abs(kState.SlotXp - _savedDevSlotXp) < 0.05f
-                    && Math.Abs(kState.SlotRequiredXp - _savedDevSlotReq) < 0.05f;
-                bool routeMatch = kState.AppointmentRoute == AppointmentRoute.MeritExam
+                KingdomAdminSystem.MigrateLegacyProject(reloadedKingdom, kState);
+                reloadedKingdom.data.get(Ne2Const.DataKingdomLegacySlot, out string archived, string.Empty);
+                reloadedKingdom.data.get(Ne2Const.DataKingdomLegacySlotXp, out float experience, 0f);
+                reloadedKingdom.data.get(Ne2Const.DataKingdomLegacySlotCost, out float cost, 0f);
+                reloadedKingdom.data.get(Ne2Const.DataKingdomLegacySlotCity, out long recipient, -1L);
+                bool slotMatch = archived == "dev_chronicles" && recipient == 0L
+                    && Approximately(experience, 142.5f) && Approximately(cost, 258f);
+                bool locksMatch = kState.ManualPolicyLocked && kState.ManualAppointmentLocked && kState.ManualEnnoblementLocked;
+                Add(locksMatch ? "PASS" : "FAIL", "persistence/kingdom-locks-reload",
+                    $"Policy={kState.ManualPolicyLocked}, Appointment={kState.ManualAppointmentLocked}, Ennoblement={kState.ManualEnnoblementLocked}");
+                bool routeMatch = kState.DirectionPolicy == KingdomDirectionPolicy.Balanced
+                    && kState.AppointmentRoute == AppointmentRoute.MeritExam
                     && kState.EnnoblementRule == EnnoblementRule.OnAppointment;
                 bool chiefMatch = kState.ChiefScientistActorId == _savedChiefScientistId;
                 Add(devOwnedMatch && slotMatch && routeMatch && chiefMatch ? "PASS" : "FAIL", "persistence/kingdom-reload",
-                    $"Kingdom={reloadedKingdom.name}, DevOwned={kState.OwnedDevNodes.Count}/{_savedDevOwnedCount}, Slot={kState.SlotNodeId} ({kState.SlotXp:0.#}/{kState.SlotRequiredXp:0.#}), Route={kState.AppointmentRoute}, Ennoble={kState.EnnoblementRule}, ChiefSci={kState.ChiefScientistActorId}/{_savedChiefScientistId}");
+                    $"Kingdom={reloadedKingdom.name}, DevOwned={kState.OwnedDevNodes.Count}/{_savedDevOwnedCount}, Archive={archived} ({experience:0.#}/{cost:0.#}), Recipient={recipient}, Route={kState.AppointmentRoute}, Ennoble={kState.EnnoblementRule}, ChiefSci={kState.ChiefScientistActorId}/{_savedChiefScientistId}");
+                CheckLegacyHousing(reloadedKingdom, kState);
+                VerifyOfficeReload(reloadedKingdom);
             }
             else
             {
@@ -870,6 +1014,7 @@ namespace NewEra2.Tests
             _stage = Stage.Done;
             try
             {
+                if (_cityScreenChanged) Screen.SetResolution(_cityOriginalWidth, _cityOriginalHeight, _cityOriginalMode);
                 if (!string.IsNullOrEmpty(_originalLanguage))
                     LocalizedTextManager.instance.setLanguage(_originalLanguage);
                 Application.runInBackground = _originalRunInBg;

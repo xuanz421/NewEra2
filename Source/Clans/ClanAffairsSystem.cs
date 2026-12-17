@@ -101,6 +101,8 @@ namespace NewEra2.Clans
             TryFoundClanForChief(kingdom, officer, role);
         }
 
+        internal Actor FoundingOfficer { get; private set; }
+
         public Clan TryFoundClanForChief(Kingdom kingdom, Actor officer, KingdomChiefRole role)
         {
             if (officer == null || officer.isRekt() || !officer.isAlive() || officer.hasClan())
@@ -108,7 +110,17 @@ namespace NewEra2.Clans
             if (World.world?.clans == null)
                 return null;
 
-            var clan = World.world.clans.newClan(officer, pAddDefaultTraits: true);
+            Clan clan;
+            var previous = FoundingOfficer;
+            FoundingOfficer = officer;
+            try
+            {
+                clan = World.world.clans.newClan(officer, pAddDefaultTraits: true);
+            }
+            finally
+            {
+                FoundingOfficer = previous;
+            }
             if (clan == null || clan.isRekt())
                 return null;
 

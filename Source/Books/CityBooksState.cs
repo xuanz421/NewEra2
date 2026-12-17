@@ -54,6 +54,8 @@ namespace NewEra2.Books
 
     internal sealed class BookWritingJob
     {
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public ImprovementEdition Edition { get; set; }
         public string VolumeId { get; set; }
         public string GroupId { get; set; }
         public BookKind Kind { get; set; }

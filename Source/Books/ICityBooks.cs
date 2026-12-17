@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace NewEra2.Books
 {
     public enum BookSection { Vanilla, Local, Scattered }
-    public enum BookKind { Technology, Codex, Development, Vanilla }
+    public enum BookKind { Technology, Codex, Development, Vanilla, Improvement }
     public enum BookSource { LocalWriting, CapitalCopy, Distribution, Vanilla }
     public enum BookLossReason { WholeBookDeletion, Scattering }
 
@@ -32,6 +32,31 @@ namespace NewEra2.Books
         void OnKingdomChanged(City city);
         void Remove(City city);
         void Clear();
+    }
+
+    internal static class ResearchReferences
+    {
+        internal static bool Qualifies(BookKind kind, BookSource source, float strength) =>
+            (kind is BookKind.Technology or BookKind.Codex)
+            && (source == BookSource.LocalWriting || (source == BookSource.Distribution && strength > 0f));
+
+        internal static bool HasResearchReference(this ICityBooks books, City city, string volumeId)
+        {
+            if (books is NativeCityBooks native) return native.HasResearchReference(city, volumeId);
+            return Matches(BookSection.Local) || Matches(BookSection.Scattered);
+
+            bool Matches(BookSection section)
+            {
+                if (!books.HasVolume(city, section, volumeId)) return false;
+                foreach (var book in books.GetBooks(city, section))
+                {
+                    if (!Qualifies(book.Kind, book.Source, book.Strength)) continue;
+                    foreach (var volume in book.Volumes)
+                        if (volume.Id == volumeId) return true;
+                }
+                return false;
+            }
+        }
     }
 
     public sealed class CityBookSnapshot
@@ -65,12 +90,19 @@ namespace NewEra2.Books
     public sealed class BookVolumeSnapshot
     {
         public BookVolumeSnapshot(string id, long originCityId, long originKingdomId)
+            : this(id, originCityId, originKingdomId, null) { }
+
+        [Newtonsoft.Json.JsonConstructor]
+        internal BookVolumeSnapshot(string id, long originCityId, long originKingdomId, ImprovementEdition edition)
         {
             Id = id;
             OriginCityId = originCityId;
             OriginKingdomId = originKingdomId;
+            Edition = edition;
         }
 
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        internal ImprovementEdition Edition { get; }
         public string Id { get; }
         public long OriginCityId { get; }
         public long OriginKingdomId { get; }

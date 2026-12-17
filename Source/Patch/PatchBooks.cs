@@ -141,7 +141,8 @@ namespace NewEra2.Patch
 
             var asset = book.getAsset();
             string firstVol = snap.Volumes.Count > 0 ? snap.Volumes[0].Id : null;
-            string title = Ne2BookTypes.FormatBookTitle(snap.Kind, snap.GroupId, firstVol, snap.Id);
+            var edition = snap.Volumes.Count > 0 ? snap.Volumes[0].Edition : null;
+            string title = edition != null ? Ne2BookTypes.EditionTitle(edition) : Ne2BookTypes.FormatBookTitle(snap.Kind, snap.GroupId, firstVol, snap.Id);
             if (asset != null)
             {
                 pTooltip.setTitle(title, asset.getLocaleID(), asset.color_text);
@@ -158,7 +159,8 @@ namespace NewEra2.Patch
             string shelfLabel;
             if (section == BookSection.Scattered)
             {
-                shelfLabel = $"{L("ne2.book.shelf_scattered", "Spread Shelf")} · {Mathf.RoundToInt(snap.Strength * 100f)}%";
+                shelfLabel = L("ne2.book.shelf_scattered", "Spread Shelf");
+                if (edition == null) shelfLabel += $" · {Mathf.RoundToInt(snap.Strength * 100f)}%";
             }
             else if (snap.Source == BookSource.CapitalCopy)
             {
@@ -173,6 +175,20 @@ namespace NewEra2.Patch
                 shelfLabel = L("ne2.book.shelf_local", "Local Authored");
             }
             sb.AppendLine(Toolbox.coloredText(shelfLabel, "#FFE066"));
+
+            if (edition != null)
+            {
+                for (int index = 0; index < edition.Supporting.Count; index++)
+                {
+                    string topic = Ne2BookTypes.FormatVolumeTitle(BookKind.Technology, edition.Supporting[index]);
+                    sb.AppendLine($"· {topic} {edition.Shares[index]:0.#%}");
+                }
+                sb.AppendLine($"{L("ne2.book.origin_bonus", "Original yield bonus")} +{edition.Bonus:0.##%}");
+                var career = ModClass.I.CareerLibrary.Get(edition.CareerId);
+                sb.AppendLine($"{L(career.NameKey, career.Id)} · {L("ne2.book.practice", "Practice gain")} +{edition.PracticePercent}%");
+                pTooltip.setDescription(sb.ToString().TrimEnd());
+                return;
+            }
 
             sb.AppendLine($"{L("ne2.book.volumes_header", "Volumes")} ({snap.Volumes.Count}):");
             for (int i = 0; i < snap.Volumes.Count; i++)

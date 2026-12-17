@@ -204,10 +204,7 @@ namespace NewEra2.UI
                 : $"{snap.CultureName} ({snap.CultureCompletedNodes})";
             BindRow(_rowCulture, "ne2.kingdom.row_culture", cultureText, string.IsNullOrEmpty(snap.CultureName));
 
-            var devNode = !string.IsNullOrEmpty(snap.DevSlotNodeId) ? mod.KingdomDevLibrary?.Get(snap.DevSlotNodeId) : null;
-            string adminSummary = devNode != null
-                ? $"{Ne2WindowFactory.Localize(devNode.getLocaleID())} · {Ne2WindowFactory.Localize(snap.AppointmentRouteKey)}"
-                : $"{Ne2WindowFactory.Localize("ne2.dev.row_unlocked")} {snap.DevUnlockedCount} · {Ne2WindowFactory.Localize(snap.AppointmentRouteKey)}";
+            string adminSummary = $"{Ne2WindowFactory.Localize(snap.ActiveDirectionPolicyKey)} · {Ne2WindowFactory.Localize(snap.AppointmentRouteKey)}";
             BindCard(_adminCard, "ne2.dept.admin_center", adminSummary, false);
 
             string academySummary = snap.AcademyEstablished

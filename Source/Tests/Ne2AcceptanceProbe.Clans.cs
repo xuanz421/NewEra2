@@ -380,9 +380,6 @@ namespace NewEra2.Tests
             FlushSimContainers();
 
             int savedLastKingYear = adminState.LastProcessedYear;
-            string savedSlotNode = adminState.SlotNodeId;
-            float savedSlotReq = adminState.SlotRequiredXp;
-            float savedSlotXp = adminState.SlotXp;
             var savedOwnedDev = adminState.OwnedDevNodes.ToArray();
 
             adminState.AppointmentRoute = AppointmentRoute.RoyalFirst;
@@ -401,9 +398,6 @@ namespace NewEra2.Tests
 
             kingdom.king = prevKing;
             adminState.LastProcessedYear = savedLastKingYear;
-            adminState.SlotNodeId = savedSlotNode;
-            adminState.SlotRequiredXp = savedSlotReq;
-            adminState.SlotXp = savedSlotXp;
             adminState.OwnedDevNodes.Clear();
             foreach (string id in savedOwnedDev) adminState.OwnedDevNodes.Add(id);
 

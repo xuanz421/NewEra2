@@ -69,8 +69,8 @@ namespace NewEra2.Core
         private static bool CanRequire(NodeSystemKind node, NodeSystemKind required) => node == required || node switch
         {
             NodeSystemKind.Development => required == NodeSystemKind.Civilization,
-            NodeSystemKind.Management => required == NodeSystemKind.Development,
-            NodeSystemKind.Technology => required == NodeSystemKind.Development,
+            NodeSystemKind.Management => required == NodeSystemKind.Civilization || required == NodeSystemKind.Development,
+            NodeSystemKind.Technology => required == NodeSystemKind.Civilization || required == NodeSystemKind.Development,
             _ => false
         };
 

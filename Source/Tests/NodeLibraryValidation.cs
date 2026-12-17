@@ -13,7 +13,7 @@ namespace NewEra2.Tests
             var academy = library.Get("dev_academy_system");
             var house1 = library.Get("tech_house_1");
             var house2 = library.Get("tech_house_2");
-            if (!library.IsLinked || library.Count != 339 || academy?.System != NodeSystemKind.Development ||
+            if (!library.IsLinked || library.Count != 318 || academy?.System != NodeSystemKind.Development ||
                 house1 == null || house2 == null || !house2.Requirements.Contains(house1) || !house1.Dependents.Contains(house2))
                 throw new InvalidOperationException($"Invalid shared node links (Count={library.Count}).");
 
@@ -30,9 +30,10 @@ namespace NewEra2.Tests
             cycle.Add("second", NodeSystemKind.Technology, null, new[] { "first" });
             ExpectInvalid(cycle.LinkAssets);
 
-            if (CityTechnologySystem.ResearchWeight(60f, 30f) <= CityTechnologySystem.ResearchWeight(120f, 30f) ||
-                CityTechnologySystem.ResearchWeight(60f, 0f) != 0d)
-                throw new InvalidOperationException("City research weight must favor shorter durations.");
+            if (CityTechnologySystem.ResearchWeight(60f) <= CityTechnologySystem.ResearchWeight(120f) ||
+                CityTechnologySystem.ResearchWeight(0f) != 0d || CityTechnologySystem.BreakthroughRate(null) <= 0f
+                || CityTechnologySystem.EurekaChance(null) != 0f)
+                throw new InvalidOperationException("Invalid breakthrough weight or unstaffed research rate.");
         }
 
         private static void ExpectInvalid(Action action)
